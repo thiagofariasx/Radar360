@@ -16,17 +16,16 @@ Logins demo: admin/admin, agenda/agenda, portaria/portaria, doca/doca
    - Build: `pip install -r requirements.txt`
    - Start: `gunicorn app:app --workers 1 --threads 8 --timeout 60`
    - Mantenha 1 worker (o cache de leitura fica na memória).
-4. Variáveis de ambiente:
-   - SHEET_ID = 1mgYHJvFJc2_C2xgGYy4wSnJgFGsTA0fzxMzPdCfPg-g
-   - GOOGLE_CREDENTIALS = conteúdo inteiro do JSON da conta de serviço
-   - SECRET_KEY = texto longo e aleatório
-   - TV_TOKEN (opcional) = código para abrir a TV sem login: https://SEU-SITE/tv?t=CODIGO
-   - TZ_NAME (opcional) = America/Fortaleza
+4. **Nenhuma variável de ambiente é obrigatória.** O código já traz o ID da planilha RADAR360.
+   Só falta a chave de acesso do Google (arquivo da conta de serviço), de um destes jeitos:
+   - Render > Environment > **Secret Files** > nome `credentials.json` > cole o conteúdo do JSON (recomendado, não vai para o GitHub); ou
+   - coloque `credentials.json` na raiz do repositório (somente se o repositório for PRIVADO).
+   Opcionais: `TV_TOKEN` (abrir a TV sem login: https://SEU-SITE/tv?t=CODIGO), `TZ_NAME` (padrão America/Fortaleza).
 
 ## Usuários e perfis
 Aba USUARIOS (USUARIO | SENHA | NOME | PERFIL | ATIVO=SIM).
 Perfis: ADMINISTRADOR, ANALISTA/AGENDAMENTO, PORTARIA, OPERAÇÃO/CONFERÊNCIA.
-A linha admin vem com ATIVO=NÃO: troque a senha e coloque SIM. Não deixe a planilha aberta para "qualquer pessoa com o link", pois as senhas ficam nela.
+Os logins e senhas dos usuários ficam SÓ nesta aba (nada de senha de usuário no Render). A linha admin vem com ATIVO=NÃO: troque a senha e coloque SIM. Não deixe a planilha aberta para "qualquer pessoa com o link", pois as senhas ficam nela.
 
 ## Regras que o sistema aplica
 - Trava de capacidade por hora de janela (veículos e paletes, valores na aba CONFIG). Só ADMINISTRADOR pode forçar.

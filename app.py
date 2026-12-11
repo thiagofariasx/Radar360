@@ -15,6 +15,8 @@ EPOCH = dt.date(1899, 12, 30)
 TV_TOKEN = os.environ.get("TV_TOKEN", "")
 DEMO = os.environ.get("RADAR_DEMO") == "1"
 CACHE_TTL = float(os.environ.get("CACHE_TTL", "6"))
+SHEET_ID = os.environ.get("SHEET_ID") or "1mgYHJvFJc2_C2xgGYy4wSnJgFGsTA0fzxMzPdCfPg-g"
+CRED_PATHS = [os.environ.get("GOOGLE_CREDENTIALS_FILE", ""), "credentials.json", "/etc/secrets/credentials.json"]
 
 ADM, ANA, POR, OPE = "ADMINISTRADOR", "ANALISTA/AGENDAMENTO", "PORTARIA", "OPERAÇÃO/CONFERÊNCIA"
 
@@ -124,11 +126,24 @@ class SheetsStore:
         import gspread
         from google.oauth2.service_account import Credentials
         raw = os.environ.get("GOOGLE_CREDENTIALS")
+        info = None
         if raw: info = json.loads(raw)
         else:
-            with open(os.environ.get("GOOGLE_CREDENTIALS_FILE", "credentials.json"), encoding="utf-8") as f: info = json.load(f)
+            for p in CRED_PATHS:
+                if p and os.path.exists(p):
+                    with open(p, encoding="utf-8") as f: info = json.load(f)
+                    break
+        if not info:
+            raise RuntimeError("Arquivo de credenciais do Google não encontrado (credentials.json ou /etc/secrets/credentials.json).")
+        if not os.environ.get("SECRET_KEY"):
+            import hashlib
+            app.secret_key = hashlib.sha256(("radar360|" + info.get("private_key", "")).encode()).hexdigest()
         creds = Credentials.from_service_account_info(info, scopes=["https://www.googleapis.com/auth/spreadsheets"])
-        self.sh = gspread.authorize(creds).open_by_key(os.environ["SHEET_ID"])
+        self.email = info.get("client_email", "")
+        try:
+            self.sh = gspread.authorize(creds).open_by_key(SHEET_ID)
+        except Exception as e:
+            raise RuntimeError(f"Não consegui abrir a planilha. Compartilhe-a como Editor com {self.email} ({type(e).__name__}).")
         self._ws = {}
     def ws(self, tab):
         if tab not in self._ws: self._ws[tab] = self.sh.worksheet(tab)
@@ -229,8 +244,20 @@ class DB:
         return {"tol": g(1, 15), "espera_crit": g(2, 60), "max_v": g(3, 4), "max_p": g(4, 40), "vida_min": g(5, 0.75),
                 "alerta_val": g(6, 90), "meta_otd": g(7, 0.9), "lists": lists}
 
-store = MemoryStore() if DEMO else (SheetsStore() if os.environ.get("SHEET_ID") else None)
-db = DB(store) if store else None
+store, db, INIT_ERR, _last_try = None, None, "", 0.0
+
+def ensure_db():
+    """Conecta na planilha na primeira necessidade (e tenta de novo a cada 10 s se falhar)."""
+    global store, db, INIT_ERR, _last_try
+    if db is not None: return db
+    if time.time() - _last_try < 10 and INIT_ERR: return None
+    _last_try = time.time()
+    try:
+        store = MemoryStore() if DEMO else SheetsStore()
+        db, INIT_ERR = DB(store), ""
+    except Exception as e:
+        INIT_ERR = str(e); app.logger.error("init planilha: %s", e)
+    return db
 
 
 # ---------------------------------------------------------------- regras de negócio
@@ -315,7 +342,7 @@ def cur(): return session.get("u")
 def api(roles=None):
     def deco(fn):
         def wrap(*a, **k):
-            if db is None: return jsonify(error="Servidor sem planilha configurada (SHEET_ID / GOOGLE_CREDENTIALS)."), 503
+            if ensure_db() is None: return jsonify(error=INIT_ERR or "Planilha indisponível."), 503
             u = cur()
             if not u: return jsonify(error="Sessão expirada. Entre novamente."), 401
             if roles and u["perfil"] not in CAN[roles]: return jsonify(error="Seu perfil não permite esta ação."), 403
@@ -351,7 +378,7 @@ def index():
 def login():
     err = ""
     if request.method == "POST":
-        if db is None: err = "Servidor sem planilha configurada."
+        if ensure_db() is None: err = INIT_ERR or "Planilha indisponível."
         else:
             try:
                 u, err = login_user(request.form.get("usuario", "").strip(), request.form.get("senha", ""))
@@ -676,7 +703,7 @@ def export_csv():
 # ---- Modo TV
 @app.route("/api/tv")
 def tv_api():
-    if db is None: return jsonify(error="sem planilha"), 503
+    if ensure_db() is None: return jsonify(error=INIT_ERR or "sem planilha"), 503
     if not tv_ok(): return jsonify(error="não autorizado"), 401
     try:
         cfg = db.config(); td = today_ser(); n = now()
