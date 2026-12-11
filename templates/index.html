@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RADAR 360</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--pri:#0891b2;--priInk:#fff;--hdr:#0b1220;--in:#f8fafc}
+[data-t=dark]{--bg:#0b1220;--card:#111a2e;--ink:#e5e7eb;--mut:#94a3b8;--line:#1f2b47;--pri:#22d3ee;--priInk:#04202a;--hdr:#070d19;--in:#0b1220}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+header{background:var(--hdr);color:#e5e7eb;display:flex;align-items:center;gap:18px;padding:0 18px;height:54px;position:sticky;top:0;z-index:5}
+.logo{font-weight:800;font-size:18px;letter-spacing:.5px}.logo b{color:#22d3ee}
+nav{display:flex;gap:2px;flex:1;overflow-x:auto}nav a{color:#94a3b8;padding:17px 12px;cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent;text-decoration:none}
+nav a.on{color:#fff;border-color:#22d3ee}nav a:hover{color:#fff}.usr{font-size:12px;color:#94a3b8;text-align:right}.usr a{color:#22d3ee;cursor:pointer;margin-left:8px}
+main{padding:16px 18px;max-width:1700px;margin:auto}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--in);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--pri);border-color:transparent}
+.b{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 10px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.b:hover{border-color:var(--pri)}.b.pri{background:var(--pri);color:var(--priInk);border-color:var(--pri);font-weight:600}.b.ok{background:#16a34a;color:#fff;border-color:#16a34a;font-weight:600}.b.bad{color:#dc2626}
+.b:disabled{opacity:.5;cursor:wait}.sp{flex:1}
+.kpis{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-width:96px;cursor:pointer}
+.kpi.on{outline:2px solid var(--pri)}.kpi small{display:block;color:var(--mut);font-size:11px}.kpi b{font-size:22px}
+.tw{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:auto}
+table{border-collapse:collapse;width:100%}th{position:sticky;top:0;background:var(--card);text-align:left;font-size:11px;text-transform:uppercase;color:var(--mut);padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}tr:hover td{background:rgba(8,145,178,.05)}
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.s-AGENDADO,.s-REAGENDADO,.s-ADIANTADO,.s-NO-PRAZO{background:#dbeafe;color:#1e40af}
+.s-NO-PÁTIO,.s-ATRASADO-NÃO-CHEGOU,.s-EM-DOCA,.s-EM-CONFERÊNCIA,.s-EM-TRATATIVA,.s-A-VENCER,.s-ABAIXO-DO-MÍNIMO,.s-MÉDIA,.s-VENCE-EM-15-DIAS{background:#fef3c7;color:#92400e}
+.s-CONCLUÍDO,.s-NO-HORÁRIO,.s-CONFORME,.s-RESOLVIDA,.s-OK,.s-ATENDIDO,.s-BAIXA{background:#dcfce7;color:#166534}
+.s-FALTOU,.s-VOLTOU,.s-CANCELADO,.s-ATRASADO,.s-VENCIDA,.s-VENCIDO,.s-ESPERA-CRÍTICA,.s-ABERTA,.s-ALTA,.s-CRÍTICA,.s-VENCIDO-NO-RECEBIMENTO{background:#fee2e2;color:#991b1b}
+.s-CANCELADA,.s-EM-ABERTO{background:#e2e8f0;color:#334155}
+[data-t=dark] .badge{filter:brightness(.95)}
+.mut{color:var(--mut)}.num{text-align:right;font-variant-numeric:tabular-nums}.act{display:flex;gap:4px;align-items:center}
+details{position:relative}summary{list-style:none;cursor:pointer;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--card)}summary::-webkit-details-marker{display:none}
+.menu{position:absolute;right:0;top:100%;margin-top:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px;z-index:3;min-width:150px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:8px 10px;border-radius:6px;cursor:pointer;font:inherit}.menu button:hover{background:var(--line)}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:0;width:min(720px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(2,6,23,.55)}.dh{padding:14px 18px;border-bottom:1px solid var(--line);font-weight:700;font-size:16px}.db{padding:16px 18px}.df{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;align-items:center}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.g label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--mut)}.g .w2{grid-column:span 2}.g .wf{grid-column:1/-1}
+.hint{font-size:12.5px;margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--in)}.hint.bad{background:#fee2e2;color:#991b1b}.err{background:#fee2e2;color:#991b1b;padding:8px 10px;border-radius:8px;margin-top:10px;font-size:13px}
+#toast{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:20}.tt{background:#0f172a;color:#fff;padding:10px 14px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:360px}.tt.e{background:#b91c1c}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-bottom:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.card small{color:var(--mut);font-size:11.5px}.card b{display:block;font-size:26px;margin-top:2px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}.bar1{height:8px;background:var(--pri);border-radius:4px}
+@media(max-width:700px){.g .w2{grid-column:auto}main{padding:10px}}
+</style></head><body>
+<header><div class="logo">RADAR <b>360</b></div>
+<nav id="nav"></nav>
+<div class="usr"><span id="who"></span><a onclick="tema()">tema</a><a href="/logout">sair</a></div></header>
+<main id="main"><p class="mut">Carregando…</p></main>
+<dialog id="dlg"></dialog><div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let B=null, view='torre', S={date:'',fs:'',fd:'',q:'',rows:[],oc:'',busy:false};
+const fmtD=iso=>iso?iso.split('-').reverse().join('/'):'', mm=m=>m===''||m==null?'':(Math.floor(m/60)?Math.floor(m/60)+'h':'')+String(m%60).padStart(2,'0')+(Math.floor(m/60)?'':'min');
+const bd=t=>t?`<span class="badge s-${esc(t).replace(/[ ()]/g,'-').replace(/-+/g,'-').replace(/-$/,'')}">${esc(t)}</span>`:'';
+function tema(){const t=document.documentElement.dataset.t==='dark'?'':'dark';document.documentElement.dataset.t=t;localStorage.setItem('r360t',t)}
+document.documentElement.dataset.t=localStorage.getItem('r360t')||'';
+function toast(m,e){const d=document.createElement('div');d.className='tt'+(e?' e':'');d.textContent=m;$('#toast').append(d);setTimeout(()=>d.remove(),e?6000:3000)}
+async function api(p,method='GET',data){
+  const r=await fetch('/api'+p,{method,headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined});
+  if(r.status===401){location='/login';throw new Error('login')}
+  const j=await r.json().catch(()=>({})); if(!r.ok){const e=new Error(j.error||'Erro');e.data=j;e.status=r.status;throw e} return j}
+const can=k=>B.can.includes(k), pode=s=>B.pode_status.includes(s);
+function dlg(html){const d=$('#dlg');d.innerHTML=html;if(!d.open)d.showModal();return d} function closeDlg(){$('#dlg').close()}
+$('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')closeDlg()});
+
+const VIEWS=[['torre','Torre de Controle'],['oc','Ocorrências'],['vu','Vida útil'],['emp','Empenhos'],['dash','Dashboard']];
+function nav(){ $('#nav').innerHTML=VIEWS.map(([k,t])=>`<a class="${view===k?'on':''}" onclick="go('${k}')">${t}</a>`).join('')+`<a href="/tv" target="_blank">Modo TV ↗</a>` }
+function go(v){view=v;nav();render()}
+async function init(){B=await api('/bootstrap');S.date=B.today;$('#who').textContent=`${B.user.nome} · ${B.user.perfil}`;
+  if(B.demo)$('#who').textContent+=' · DEMO';nav();render();
+  setInterval(()=>{if(!$('#dlg').open&&!document.hidden&&(view==='torre'))torre(true)},20000)}
+function render(){({torre,oc:ocView,vu:vuView,emp:empView,dash:dashView})[view]()}
+
+/* ------------------------------------------------ TORRE */
+async function torre(quiet){
+  if(!quiet)$('#main').innerHTML='<p class="mut">Carregando…</p>';
+  try{S.rows=(await api('/agenda?date='+S.date)).rows}catch(e){if(!quiet)toast(e.message,1);return}
+  drawTorre()}
+function drawTorre(){
+  const R=S.rows, cnt=s=>R.filter(r=>r.status===s).length, pal=R.reduce((a,r)=>a+(+r.pal||0),0);
+  const k=(t,n,st)=>`<div class="kpi ${S.fs===st?'on':''}" onclick="S.fs=S.fs==='${st}'?'':'${st}';drawTorre()"><small>${t}</small><b>${n}</b></div>`;
+  const q=S.q.toLowerCase();
+  const f=R.filter(r=>(!S.fs||r.status===S.fs)&&(!S.fd||r.doca===S.fd)&&(!q||[r.nf,r.forn,r.transp,r.placa,r.id,r.proj].join(' ').toLowerCase().includes(q)));
+  const hasFocus=document.activeElement&&document.activeElement.id==='fq';
+  $('#main').innerHTML=`
+  <div class="bar"><button class="b" onclick="dia(-1)">‹</button><input type="date" value="${S.date}" onchange="S.date=this.value;torre()"><button class="b" onclick="dia(1)">›</button><button class="b" onclick="S.date=B.today;torre()">Hoje</button>
+   <select onchange="S.fd=this.value;drawTorre()"><option value="">Todas as docas</option>${B.docas.map(d=>`<option ${S.fd===d?'selected':''}>${esc(d)}</option>`).join('')}</select>
+   <input id="fq" placeholder="Buscar NF, fornecedor, placa…" value="${esc(S.q)}" oninput="S.q=this.value;clearTimeout(S.t);S.t=setTimeout(drawTorre,250)" style="min-width:230px">
+   <span class="sp"></span><a class="b" href="/api/export.csv?de=${S.date}&ate=${S.date}">Exportar CSV</a>${can('agenda_criar')?'<button class="b pri" onclick="dlgAg()">+ Agendar</button>':''}</div>
+  <div class="kpis">${k('Total',R.length,'')}${k('Agendados',cnt('AGENDADO'),'AGENDADO')}${k('No pátio',cnt('NO PÁTIO'),'NO PÁTIO')}${k('Em doca',cnt('EM DOCA'),'EM DOCA')}${k('Conferência',cnt('EM CONFERÊNCIA'),'EM CONFERÊNCIA')}${k('Concluídos',cnt('CONCLUÍDO'),'CONCLUÍDO')}${k('Faltou',cnt('FALTOU'),'FALTOU')}<div class="kpi" style="cursor:default"><small>Paletes</small><b>${pal}</b></div></div>
+  <div class="tw"><table><thead><tr><th>Janela</th><th>Chegada</th><th>NF</th><th>Fornecedor</th><th>Transportadora</th><th>Projeto</th><th>Carga</th><th>Doca</th><th>Status</th><th>Pontual.</th><th>Espera</th><th class="num">Pal/Vol</th><th></th></tr></thead><tbody>
+  ${f.map(r=>`<tr><td><b>${r.janela||'—'}</b></td><td>${r.chegada||''}</td><td>${esc(r.nf)}</td><td>${esc(r.forn)}<div class="mut" style="font-size:11px">${esc(r.id)} ${esc(r.placa)}</div></td><td>${esc(r.transp)}</td><td>${esc(r.proj)}</td><td class="mut">${esc(r.carga)}</td><td>${esc(r.doca)}</td>
+   <td>${bd(r.status)} ${bd(r.alerta)}</td><td>${bd(r.pont)}${r.atraso?` <span class="mut">+${r.atraso}min</span>`:''}</td><td>${r.espera!==''?mm(r.espera):''}</td><td class="num">${esc(r.pal)}/${esc(r.vol)}</td><td>${acoes(r)}</td></tr>`).join('')||'<tr><td colspan=13 class="mut" style="padding:24px;text-align:center">Nenhum agendamento para os filtros.</td></tr>'}
+  </tbody></table></div>`;
+  if(hasFocus){const e=$('#fq');e.focus();e.setSelectionRange(e.value.length,e.value.length)}}
+function dia(n){const d=new Date(S.date+'T12:00:00');d.setDate(d.getDate()+n);S.date=d.toISOString().slice(0,10);torre()}
+function acoes(r){const a=[],b=(t,fn,c='')=>`<button class="b ${c}" onclick="${fn}">${t}</button>`,id=r.id;
+  if(r.status==='AGENDADO'){pode('NO PÁTIO')&&a.push(b('Check-in',`setSt('${id}','NO PÁTIO')`,'pri'));pode('FALTOU')&&a.push(b('Faltou',`askNote('${id}','FALTOU')`))}
+  if(r.status==='NO PÁTIO'){can('chamar')&&a.push(b('Chamar',`dlgDoca('${id}',1)`));pode('EM DOCA')&&a.push(b('Em doca',`dlgDoca('${id}',0)`,'pri'));pode('VOLTOU')&&a.push(b('Voltou',`askNote('${id}','VOLTOU')`))}
+  if(r.status==='EM DOCA'&&pode('EM CONFERÊNCIA'))a.push(b('Conferência',`dlgConf('${id}','EM CONFERÊNCIA')`,'pri'));
+  if(r.status==='EM CONFERÊNCIA'&&pode('CONCLUÍDO'))a.push(b('Finalizar',`dlgConf('${id}','CONCLUÍDO')`,'ok'));
+  const m=[];
+  if(can('agenda_editar')||can('operar'))m.push(`<button onclick="dlgAg('${id}')">Editar</button>`);
+  if(can('agenda_editar')&&['AGENDADO','FALTOU','VOLTOU'].includes(r.status))m.push(`<button onclick="dlgResch('${id}')">Reagendar</button>`);
+  if(can('ocorrencia'))m.push(`<button onclick="dlgOc('${id}')">Registrar ocorrência</button>`);
+  if(pode('CANCELADO')&&!['CONCLUÍDO','CANCELADO','REAGENDADO'].includes(r.status))m.push(`<button onclick="askNote('${id}','CANCELADO')">Cancelar</button>`);
+  if(m.length)a.push(`<details onblur="this.open=false"><summary>⋯</summary><div class="menu">${m.join('')}</div></details>`);
+  return `<div class="act">${a.join('')}</div>`}
+async function setSt(id,status,extra={}){try{await api(`/agenda/${id}/status`,'POST',{status,...extra});closeDlg();toast(`${id}: ${status}`);torre(true)}catch(e){toast(e.message,1);showErr(e)}}
+function showErr(e){const x=$('#derr');if(x)x.innerHTML=`<div class="err">${esc(e.message)}</div>`}
+function askNote(id,st){dlg(`<div class="dh">${st} — ${id}</div><div class="db"><label class="mut">Observação (opcional)</label><textarea id="nota" rows=3 style="width:100%"></textarea><div id="derr"></div></div><div class="df"><button class="b" onclick="closeDlg()">Voltar</button><button class="b pri" onclick="setSt('${id}','${st}',{nota:$('#nota').value})">Confirmar ${st}</button></div>`)}
+function ocupada(d){return S.rows.find(r=>r.status==='EM DOCA'&&r.doca===d)}
+function dlgDoca(id,chamar){const r=S.rows.find(x=>x.id===id);
+  dlg(`<div class="dh">${chamar?'Chamar para a doca':'Colocar em doca'} — ${esc(r.forn)} ${esc(r.placa)}</div><div class="db"><label class="mut">Doca</label><select id="doca" style="width:100%">${B.docas.map(d=>{const o=ocupada(d);return `<option value="${esc(d)}" ${o?'disabled':''} ${d===r.doca?'selected':''}>${esc(d)}${o?' — ocupada ('+esc(o.forn)+')':' — livre'}</option>`}).join('')}</select><div id="derr"></div></div>
+  <div class="df"><button class="b" onclick="closeDlg()">Voltar</button><button class="b pri" onclick="${chamar?`chamarDoca('${id}')`:`setSt('${id}','EM DOCA',{doca:$('#doca').value})`}">${chamar?'Chamar':'Confirmar'}</button></div>`)}
+async function chamarDoca(id){try{await api('/chamar','POST',{id,doca:$('#doca').value});closeDlg();toast('Chamada registrada — aparece no Modo TV');torre(true)}catch(e){showErr(e)}}
+function dlgConf(id,st){const r=S.rows.find(x=>x.id===id);
+  dlg(`<div class="dh">${st==='CONCLUÍDO'?'Finalizar recebimento':'Iniciar conferência'} — ${esc(r.forn)} NF ${esc(r.nf)}</div><div class="db"><div class="g"><label>Técnico<input id="tec" value="${esc(r.tec)}"></label><label>Conferente<input id="conf" value="${esc(r.conf)}"></label><label class="wf">Observação<textarea id="nota" rows=2></textarea></label></div><div id="derr"></div></div>
+  <div class="df"><button class="b" onclick="closeDlg()">Voltar</button><button class="b ${st==='CONCLUÍDO'?'ok':'pri'}" onclick="setSt('${id}','${st}',{tec:$('#tec').value,conf:$('#conf').value,nota:$('#nota').value})">Confirmar</button></div>`)}
+
+/* agendar / editar */
+const dl=(id,a)=>`<datalist id="${id}">${a.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
+const sel=(id,a,v,blank)=>`<select id="${id}">${blank?'<option value=""></option>':''}${a.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`;
+function dlgAg(id){const r=id?S.rows.find(x=>x.id===id):{data:S.date,janela:'',agend:'SIM',galpb:'NÃO'},full=B.user.perfil==='ADMINISTRADOR',ope=B.user.perfil==='OPERAÇÃO/CONFERÊNCIA';
+  const dis=k=>ope&&!['tec','conf','notas','doca'].includes(k)?'disabled':'';
+  dlg(`<div class="dh">${id?'Editar '+id:'Novo agendamento'}</div><div class="db"><div class="g">
+   <label>Data<input id="f_data" type="date" value="${r.data}" ${dis('data')} onchange="capHint('${id||''}')"></label><label>Janela prevista<input id="f_janela" type="time" value="${r.janela||''}" ${dis('janela')} onchange="capHint('${id||''}')"></label>
+   <label>NF<input id="f_nf" value="${esc(r.nf||'')}" ${dis('nf')}></label><label>Paletes<input id="f_pal" type="number" min=0 value="${esc(r.pal??'')}" ${dis('pal')} oninput="capHint('${id||''}')"></label><label>Volumes<input id="f_vol" type="number" min=0 value="${esc(r.vol??'')}" ${dis('vol')}></label>
+   <label class="w2">Fornecedor<input id="f_forn" list="dl_f" value="${esc(r.forn||'')}" ${dis('forn')}></label><label class="w2">Transportadora<input id="f_transp" list="dl_t" value="${esc(r.transp||'')}" ${dis('transp')}></label>
+   <label>Projeto${sel('f_proj',B.projetos,r.proj,1)}</label><label>Tipo de carga${sel('f_carga',B.cargas,r.carga,1)}</label><label>Veículo${sel('f_veic',B.veiculos,r.veic,1)}</label>
+   <label>Placa<input id="f_placa" value="${esc(r.placa||'')}" ${dis('placa')} style="text-transform:uppercase"></label><label>Motorista<input id="f_mot" value="${esc(r.mot||'')}" ${dis('mot')}></label>
+   <label>Agendado?${sel('f_agend',['SIM','NÃO'],r.agend)}</label><label>Galpão B?${sel('f_galpb',['SIM','NÃO'],r.galpb)}</label><label>Nº empenho<input id="f_emp" value="${esc(r.emp||'')}" ${dis('emp')}></label>
+   ${id&&(full||ope)?`<label>Técnico<input id="f_tec" value="${esc(r.tec||'')}"></label><label>Conferente<input id="f_conf" value="${esc(r.conf||'')}"></label>`:''}
+   ${id&&full?`<label>Doca<input id="f_doca" value="${esc(r.doca||'')}"></label><label>Chegada<input id="f_chegada" type="time" value="${r.chegada||''}"></label><label>Início descarga<input id="f_ini" type="time" value="${r.ini||''}"></label><label>Fim conferência<input id="f_fim" type="time" value="${r.fim||''}"></label>`:''}
+   <label class="wf">Notas<textarea id="f_notas" rows=2>${esc(r.notas||'')}</textarea></label></div>${dl('dl_f',B.fornecedores)}${dl('dl_t',B.transportadoras)}
+   <div id="hint" class="hint mut">Informe data e janela para ver a ocupação.</div><div id="derr"></div></div>
+   <div class="df"><span id="forcar"></span><button class="b" onclick="closeDlg()">Cancelar</button><button class="b pri" onclick="saveAg('${id||''}')">Salvar</button></div>`);
+  if(r.janela)capHint(id||'')}
+async function capHint(id){const d=$('#f_data').value,j=$('#f_janela').value,p=$('#f_pal').value||0;if(!d||!j||!$('#hint'))return;
+  try{const c=(await api(`/capacidade?data=${d}&janela=${j}&pal=${p}&ignore=${id}`)).cap;if(!c)return;
+   $('#hint').className='hint'+(c.excede?' bad':'');$('#hint').innerHTML=`Janela das ${String(c.hora).padStart(2,'0')}h com este agendamento: <b>${c.veiculos}/${c.max_veiculos}</b> veículos · <b>${c.paletes}/${c.max_paletes}</b> paletes${c.excede?' — <b>ACIMA DA CAPACIDADE</b>':''}`}catch(e){}}
+async function saveAg(id,forcar){const g=k=>{const e=$('#f_'+k);return e&&!e.disabled?e.value:undefined};const d={};
+  ['data','janela','nf','pal','vol','forn','transp','proj','carga','veic','placa','mot','agend','galpb','emp','notas','tec','conf','doca','chegada','ini','fim'].forEach(k=>{const v=g(k);if(v!==undefined)d[k]=v});if(forcar)d.forcar=true;
+  try{await api(id?`/agenda/${id}`:'/agenda',id?'PUT':'POST',d);closeDlg();toast(id?'Agendamento atualizado':'Agendamento criado');S.date=d.data||S.date;torre()}
+  catch(e){showErr(e);if(e.data&&e.data.can_force)$('#forcar').innerHTML=`<button class="b bad" onclick="saveAg('${id}',true)">Agendar mesmo assim</button>`}}
+function dlgResch(id){const r=S.rows.find(x=>x.id===id);
+  dlg(`<div class="dh">Reagendar ${id} — ${esc(r.forn)}</div><div class="db"><div class="g"><label>Nova data<input id="rd" type="date" value="${r.data}"></label><label>Nova janela<input id="rj" type="time"></label></div><p class="mut">Cria um novo agendamento copiando os dados e marca este como REAGENDADO.</p><div id="derr"></div></div><div class="df"><span id="forcar"></span><button class="b" onclick="closeDlg()">Voltar</button><button class="b pri" onclick="resch('${id}')">Reagendar</button></div>`)}
+async function resch(id,forcar){try{const j=await api(`/agenda/${id}/reagendar`,'POST',{data:$('#rd').value,janela:$('#rj').value,forcar});closeDlg();toast('Novo agendamento '+j.novo);S.date=$('#rd').value;torre()}catch(e){showErr(e);if(e.data&&e.data.can_force)$('#forcar').innerHTML=`<button class="b bad" onclick="resch('${id}',true)">Reagendar mesmo assim</button>`}}
+
+/* ------------------------------------------------ OCORRÊNCIAS */
+async function ocView(){S.ocRows=(await api('/ocorrencias')).rows;drawOc()}
+function drawOc(){const R=S.ocRows.filter(r=>!S.oc||r.status===S.oc);
+  $('#main').innerHTML=`<div class="bar"><select onchange="S.oc=this.value;drawOc()"><option value="">Todos os status</option>${['ABERTA','EM TRATATIVA','RESOLVIDA','CANCELADA'].map(s=>`<option ${S.oc===s?'selected':''}>${s}</option>`).join('')}</select><span class="sp"></span>${can('ocorrencia')?'<button class="b pri" onclick="dlgOc()">+ Nova ocorrência</button>':''}</div>
+  <div class="tw"><table><thead><tr><th>ID</th><th>Data</th><th>Tipo</th><th>Gravidade</th><th>NF / Fornecedor</th><th>Descrição</th><th>Status</th><th>Prazo</th><th></th></tr></thead><tbody>
+  ${R.map(r=>`<tr><td>${esc(r.id)}<div class="mut" style="font-size:11px">${esc(r.idag)}</div></td><td>${fmtD(r.data)} ${r.hora}</td><td>${esc(r.tipo)}</td><td>${bd(r.grav)}</td><td>${esc(r.nf)}<div class="mut" style="font-size:11px">${esc(r.forn)}</div></td><td style="max-width:360px">${esc(r.desc)}<div class="mut" style="font-size:11.5px">${esc(r.acao)}</div></td><td>${bd(r.status)}</td><td>${fmtD(r.prazo)} ${bd(r.situacao)}</td>
+  <td>${can('ocorrencia')&&!['RESOLVIDA','CANCELADA'].includes(r.status)?`<div class="act">${r.status==='ABERTA'?`<button class="b" onclick="ocSt('${r.id}','EM TRATATIVA')">Tratar</button>`:''}<button class="b ok" onclick="ocSt('${r.id}','RESOLVIDA')">Resolver</button></div>`:''}</td></tr>`).join('')||'<tr><td colspan=9 class="mut" style="padding:24px;text-align:center">Sem ocorrências.</td></tr>'}</tbody></table></div>`}
+async function ocSt(id,status){try{await api(`/ocorrencias/${id}/status`,'POST',{status});toast(id+': '+status);ocView()}catch(e){toast(e.message,1)}}
+function dlgOc(idag){dlg(`<div class="dh">Nova ocorrência</div><div class="db"><div class="g">
+  <label>Tipo${sel('o_tipo',B.tipos_oc,'',1)}</label><label>Gravidade${sel('o_grav',B.gravidades,'MÉDIA')}</label><label>ID do agendamento<input id="o_idag" value="${esc(idag||'')}" placeholder="AG-0001"></label>
+  <label>NF<input id="o_nf"></label><label class="w2">Fornecedor<input id="o_forn" list="dl_f"></label><label>Prazo p/ resolver<input id="o_prazo" type="date"></label>
+  <label class="wf">Descrição<textarea id="o_desc" rows=3></textarea></label><label class="wf">Ação imediata<input id="o_acao"></label><label class="wf">Link da evidência (foto/documento)<input id="o_link"></label></div>${dl('dl_f',B.fornecedores)}<p class="mut">Se informar o ID do agendamento, NF/fornecedor/transportadora são preenchidos automaticamente.</p><div id="derr"></div></div>
+  <div class="df"><button class="b" onclick="closeDlg()">Cancelar</button><button class="b pri" onclick="saveOc()">Registrar</button></div>`)}
+async function saveOc(){const g=k=>$('#o_'+k).value;try{const j=await api('/ocorrencias','POST',{tipo:g('tipo'),grav:g('grav'),idag:g('idag'),nf:g('nf'),forn:g('forn'),prazo:g('prazo'),desc:g('desc'),acao:g('acao'),link:g('link')});closeDlg();toast('Ocorrência '+j.id+' registrada');if(view==='oc')ocView()}catch(e){showErr(e)}}
+
+/* ------------------------------------------------ VIDA ÚTIL */
+async function vuView(){const R=(await api('/vida-util')).rows;
+  $('#main').innerHTML=`${can('vida_util')?`<div class="card" style="margin-bottom:14px"><b style="font-size:15px">Registrar lote recebido</b><div class="g" style="margin-top:10px">
+  <label>Recebimento<input id="v_data" type="date" value="${B.today}" oninput="vuCalc()"></label><label>NF<input id="v_nf"></label><label>Nº empenho<input id="v_emp"></label><label>Projeto${sel('v_proj',B.projetos,'',1)}</label><label class="w2">Fornecedor<input id="v_forn" list="dl_f"></label>
+  <label>Código produto<input id="v_cod"></label><label class="w2">Descrição<input id="v_desc"></label><label>Lote<input id="v_lote"></label><label>Fabricação<input id="v_fab" type="date" oninput="vuCalc()"></label><label>Validade<input id="v_val" type="date" oninput="vuCalc()"></label>
+  <label>Quantidade<input id="v_qtd" type="number" min=0></label><label>Mín. exigido % (opcional)<input id="v_min" type="number" min=0 max=100 placeholder="${Math.round(B.params.vida_min*100)}" oninput="vuCalc()"></label></div>${dl('dl_f',B.fornecedores)}
+  <div id="vprev" class="hint mut">Informe fabricação e validade para calcular a vida útil.</div><div id="derr"></div><div style="margin-top:10px"><button class="b pri" onclick="vuSave()">Registrar lote</button></div></div>`:''}
+  <div class="tw"><table><thead><tr><th>Recebido</th><th>NF</th><th>Empenho</th><th>Produto</th><th>Lote</th><th>Fab.</th><th>Validade</th><th class="num">Qtd</th><th class="num">Vida útil restante</th><th>Parecer</th><th>Hoje</th></tr></thead><tbody>
+  ${R.map(r=>`<tr><td>${fmtD(r.data)}</td><td>${esc(r.nf)}</td><td>${esc(r.emp)}</td><td>${esc(r.cod)}<div class="mut" style="font-size:11px">${esc(r.desc)}</div></td><td>${esc(r.lote)}</td><td>${fmtD(r.fab)}</td><td>${fmtD(r.val)}</td><td class="num">${esc(r.qtd)}</td><td class="num">${r.pct!==''?(r.pct*100).toFixed(1)+'% ('+r.restantes+'d)':''}</td><td>${bd(r.parecer)}</td><td>${bd(r.situacao)} <span class="mut">${r.dias_vencer!==''?r.dias_vencer+'d':''}</span></td></tr>`).join('')||'<tr><td colspan=11 class="mut" style="padding:24px;text-align:center">Nenhum lote registrado.</td></tr>'}</tbody></table></div>`}
+async function vuCalc(){const g=k=>$('#v_'+k).value;if(!g('fab')||!g('val'))return;try{const c=(await api('/vida-util/calc','POST',{data:g('data'),fab:g('fab'),val:g('val'),min:g('min')?g('min')/100:''})).calc;
+  $('#vprev').className='hint'+(['ABAIXO DO MÍNIMO','VENCIDO NO RECEBIMENTO'].includes(c.parecer)?' bad':'');$('#vprev').innerHTML=`Vida útil total <b>${c.total} dias</b> · restam <b>${c.restantes} dias (${(c.pct*100).toFixed(1)}%)</b> · mínimo ${(c.min_aplicado*100).toFixed(0)}% → ${bd(c.parecer)}`}catch(e){}}
+async function vuSave(){const g=k=>$('#v_'+k).value;try{const j=await api('/vida-util','POST',{data:g('data'),nf:g('nf'),emp:g('emp'),proj:g('proj'),forn:g('forn'),cod:g('cod'),desc:g('desc'),lote:g('lote'),fab:g('fab'),val:g('val'),qtd:g('qtd'),min:g('min')});toast('Lote registrado: '+j.calc.parecer,j.calc.parecer!=='CONFORME');vuView()}catch(e){showErr(e)}}
+
+/* ------------------------------------------------ EMPENHOS */
+async function empView(){const R=(await api('/empenhos')).rows;
+  $('#main').innerHTML=`<div class="bar"><span class="sp"></span>${can('empenho')?'<button class="b pri" onclick="dlgEmp()">+ Item de empenho</button>':''}</div><div class="tw"><table><thead><tr><th>Empenho</th><th>Projeto</th><th>Fornecedor</th><th>Produto</th><th class="num">Empenhado</th><th class="num">Recebido</th><th class="num">Saldo</th><th>% atendido</th><th>Prazo</th><th>Situação</th></tr></thead><tbody>
+  ${R.map(r=>`<tr><td><b>${esc(r.emp)}</b><div class="mut" style="font-size:11px">${r.nfs} NF(s) agendada(s)</div></td><td>${esc(r.proj)}</td><td>${esc(r.forn)}</td><td>${esc(r.cod)}<div class="mut" style="font-size:11px">${esc(r.desc)}</div></td><td class="num">${esc(r.qtd)}</td><td class="num">${r.recebida}</td><td class="num">${r.saldo}</td><td style="min-width:110px">${r.pct!==''?(r.pct*100).toFixed(0)+'%':''}<div class="bar1" style="width:${Math.min(100,(r.pct||0)*100)}%"></div></td><td>${fmtD(r.prazo)} <span class="mut">${r.dias!==''?r.dias+'d':''}</span></td><td>${bd(r.situacao)}</td></tr>`).join('')||'<tr><td colspan=10 class="mut" style="padding:24px;text-align:center">Nenhum empenho cadastrado.</td></tr>'}</tbody></table></div>`}
+function dlgEmp(){dlg(`<div class="dh">Item de empenho</div><div class="db"><div class="g"><label>Nº empenho<input id="e_emp"></label><label>Data<input id="e_data" type="date" value="${B.today}"></label><label>Projeto${sel('e_proj',B.projetos,'',1)}</label><label class="w2">Fornecedor<input id="e_forn" list="dl_f"></label><label>Código produto<input id="e_cod"></label><label class="w2">Descrição<input id="e_desc"></label><label>Qtd empenhada<input id="e_qtd" type="number" min=0></label><label>Prazo de entrega<input id="e_prazo" type="date"></label><label class="wf">Observações<input id="e_obs"></label></div>${dl('dl_f',B.fornecedores)}<div id="derr"></div></div><div class="df"><button class="b" onclick="closeDlg()">Cancelar</button><button class="b pri" onclick="saveEmp()">Salvar</button></div>`)}
+async function saveEmp(){const g=k=>$('#e_'+k).value;try{await api('/empenhos','POST',Object.fromEntries(['emp','data','proj','forn','cod','desc','qtd','prazo','obs'].map(k=>[k,g(k)])));closeDlg();toast('Item de empenho salvo');empView()}catch(e){showErr(e)}}
+
+/* ------------------------------------------------ DASHBOARD */
+async function dashView(){const hoje=B.today;S.de=S.de||hoje.slice(0,8)+'01';S.ate=S.ate||hoje;
+  $('#main').innerHTML=`<div class="bar"><label class="mut">De <input type="date" id="de" value="${S.de}"></label><label class="mut">Até <input type="date" id="ate" value="${S.ate}"></label><button class="b pri" onclick="S.de=$('#de').value;S.ate=$('#ate').value;dashView()">Atualizar</button><span class="sp"></span><a class="b" href="/api/export.csv?de=${S.de}&ate=${S.ate}">Exportar CSV (Excel)</a></div><div id="dd"><p class="mut">Calculando…</p></div>`;
+  const d=await api(`/dashboard?de=${S.de}&ate=${S.ate}`),c=(t,v,x='')=>`<div class="card"><small>${t}</small><b ${x}>${v}</b></div>`,mx=Math.max(1,...d.por_projeto.map(p=>p.pal));
+  $('#dd').innerHTML=`<div class="cards">${c('Agendamentos',d.total)}${c('Concluídos',d.concluidos)}${c('OTD (no horário/adiantado)',(d.otd*100).toFixed(1)+'%',`style="color:${d.otd>=d.meta_otd?'#16a34a':'#dc2626'}"`)}${c('No-show (faltou)',(d.noshow_pct*100).toFixed(1)+'%')}${c('Atraso médio',d.atraso_medio+' min')}${c('Espera média (chegada→doca)',mm(d.espera_media)||'0')}${c('Permanência média',mm(d.perm_media)||'0')}${c('Paletes',d.paletes)}${c('Volumes',d.volumes)}${c('Ocorrências no período',d.oc_periodo)}${c('Ocorrências em aberto',d.oc_abertas)}${c('Empenhos atrasados',d.emp_atrasados)}${c('Lotes fora da vida útil',d.lotes_fora)}</div>
+  <div class="two"><div class="tw"><table><thead><tr><th>Projeto</th><th class="num">Agend.</th><th class="num">Volumes</th><th class="num">Paletes</th><th></th></tr></thead><tbody>${d.por_projeto.map(p=>`<tr><td>${esc(p.projeto)}</td><td class="num">${p.agend}</td><td class="num">${p.vol}</td><td class="num">${p.pal}</td><td style="width:120px"><div class="bar1" style="width:${p.pal/mx*100}%"></div></td></tr>`).join('')||'<tr><td colspan=5 class="mut">Sem dados.</td></tr>'}</tbody></table></div>
+  <div class="tw"><table><thead><tr><th>Status</th><th class="num">Qtd</th></tr></thead><tbody>${Object.entries(d.por_status).map(([k,v])=>`<tr><td>${bd(k)}</td><td class="num">${v}</td></tr>`).join('')}</tbody></table></div></div>`}
+init().catch(e=>{if(e.message!=='login')$('#main').innerHTML=`<div class="err">${esc(e.message)}</div>`});
+</script></body></html>
