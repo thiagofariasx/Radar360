@@ -28,9 +28,11 @@ Perfis: ADMINISTRADOR, ANALISTA/AGENDAMENTO, PORTARIA, OPERAÇÃO/CONFERÊNCIA.
 Os logins e senhas dos usuários ficam SÓ nesta aba (nada de senha de usuário no Render). A linha admin vem com ATIVO=NÃO: troque a senha e coloque SIM. Não deixe a planilha aberta para "qualquer pessoa com o link", pois as senhas ficam nela.
 
 ## Regras que o sistema aplica
-- Trava de capacidade por hora de janela (veículos e paletes, valores na aba CONFIG). Só ADMINISTRADOR pode forçar.
+- Trava de capacidade por DIA (máx. agendamentos e paletes nas linhas 9 e 10 da aba CONFIG; 0 = sem limite). Só ADMINISTRADOR pode forçar.
+- Status: AGENDADO, RECEPÇÃO, RECEBENDO, CONCLUÍDO, RETIDA, FALTOU, VOLTOU (+ REAGENDADO e CANCELADO). Ao acusar o recebimento informa-se hora de chegada, motorista, telefone e conferente.
+- Aba Pesquisar NF: acha em que data/status cada NF está agendada (aceita várias NFs coladas).
 - Alerta de NF duplicada para o mesmo fornecedor.
-- Doca ocupada não aceita outro veículo.
+- Doca (opcional) ocupada não aceita outro veículo.
 - Horários de chegada, início de descarga e fim são carimbados automaticamente (fuso America/Fortaleza).
 - Toda alteração é gravada na aba AUDITORIA (usuário, campo, valor anterior e novo).
 - Edições manuais na planilha continuam funcionando; o site lê a planilha a cada ~6 s.
