@@ -22,8 +22,9 @@ ADM, ANA, POR, OPE = "ADMINISTRADOR", "ANALISTA/AGENDAMENTO", "PORTARIA", "OPERA
 
 # ---------------------------------------------------------------- colunas (ordem = ordem das colunas de ENTRADA na planilha)
 SPECS = {
-    "AGENDAMENTOS": ["id", "data", "janela", "chegada", "nf", "forn", "transp", "proj", "carga", "tel", "mot",
-                     "agend", "galpb", "doca", "status", "ini", "tec", "conf", "fim", "vol", "pal", "emp", "notas"],
+    "AGENDAMENTOS": ["id", "data", "data_real", "status", "tipo", "carga", "emp", "nf", "item", "proj", "qtd", "st_emp", "vol", "pal",
+                     "forn", "transp", "agend", "galpb", "crit", "conf100", "chegada", "mot", "tel", "resp", "temp", "doca",
+                     "conf", "ini", "fim", "tec", "ini_an", "fim_an", "workflow", "aval", "fin", "dt_entrega", "notas"],
     "CHAMADAS_DOCA": ["id", "data", "doca", "hora", "ini", "por", "status"],
     "VIDA_UTIL": ["data", "nf", "emp", "proj", "forn", "cod", "desc", "lote", "fab", "val", "qtd", "min"],
     "EMPENHOS": ["emp", "data", "proj", "forn", "cod", "desc", "qtd", "prazo", "obs"],
@@ -34,22 +35,27 @@ SPECS = {
     "FORNECEDORES": ["nome"],
     "TRANSPORTADORAS": ["nome"],
 }
-MAXROW = {"DOCAS": 31, "FORNECEDORES": 501, "TRANSPORTADORAS": 301, "USUARIOS": 201}
-DATE_KEYS = {"data", "fab", "val", "prazo", "dres"}
-TIME_KEYS = {"janela", "chegada", "ini", "fim", "hora"}
+MAXROW = {"AGENDAMENTOS": 20000, "DOCAS": 31, "FORNECEDORES": 2000, "TRANSPORTADORAS": 2000, "USUARIOS": 201}
+DATE_KEYS = {"data", "data_real", "dt_entrega", "fab", "val", "prazo", "dres"}
+TIME_KEYS = {"chegada", "ini", "fim", "ini_an", "fim_an", "hora"}
 NUM_KEYS = {"vol", "pal", "qtd", "min"}
-STATUS_LIST = ["AGENDADO", "RECEPÇÃO", "RECEBENDO", "CONCLUÍDO", "RETIDA", "REAGENDADO", "CANCELADO", "FALTOU", "VOLTOU"]
+INICIAL = "AGUARDANDO CHEGADA"
+STATUS_LIST = [INICIAL, "RECEPÇÃO", "RECEBENDO", "CONCLUÍDO", "RETIDA", "FALTOU", "VOLTOU", "REAGENDADO", "COLETADO",
+               "CARGA NÃO APRESENTADA", "AUSENTOU-SE", "AGUARDANDO RECOLHIMENTO", "CANCELADO"]
 INACTIVE = ("CANCELADO", "REAGENDADO")
-
-STATUS_PERM = {"AGENDADO": {ADM, ANA}, "RECEPÇÃO": {ADM, ANA, POR}, "RECEBENDO": {ADM, OPE}, "CONCLUÍDO": {ADM, OPE},
-               "RETIDA": {ADM, OPE, ANA}, "FALTOU": {ADM, ANA, POR}, "VOLTOU": {ADM, ANA, POR},
-               "CANCELADO": {ADM, ANA}, "REAGENDADO": {ADM, ANA}}
+_adm_ana, _all_ops = {ADM, ANA}, {ADM, ANA, POR, OPE}
+STATUS_PERM = {INICIAL: {ADM, ANA}, "RECEPÇÃO": {ADM, ANA, POR}, "RECEBENDO": {ADM, OPE}, "CONCLUÍDO": {ADM, OPE},
+               "RETIDA": {ADM, OPE, ANA}, "FALTOU": {ADM, ANA, POR}, "VOLTOU": {ADM, ANA, POR}, "AUSENTOU-SE": {ADM, ANA, POR},
+               "CARGA NÃO APRESENTADA": {ADM, ANA, POR}, "COLETADO": {ADM, ANA, OPE}, "AGUARDANDO RECOLHIMENTO": {ADM, ANA, OPE},
+               "CANCELADO": _adm_ana, "REAGENDADO": _adm_ana}
 CAN = {"agenda_criar": {ADM, ANA}, "agenda_editar": {ADM, ANA}, "chamar": {ADM, POR, OPE},
        "vida_util": {ADM, OPE}, "empenho": {ADM, ANA}, "ocorrencia": {ADM, ANA, POR, OPE}, "operar": {ADM, OPE}}
-EDIT_BASE = {"data", "nf", "forn", "transp", "proj", "carga", "agend", "galpb", "vol", "pal", "emp", "notas"}
-EDIT_ANA = EDIT_BASE | {"mot", "tel", "conf", "chegada"}
-EDIT_OPE = {"conf", "mot", "tel", "notas", "doca"}
-EDIT_POR = {"mot", "tel", "chegada", "notas"}
+# fases: 1 agendamento | 2 chegada da NF | 3 recebimento | 4 financeiro
+F1 = {"data", "tipo", "carga", "emp", "nf", "item", "proj", "qtd", "st_emp", "vol", "pal", "forn", "transp", "agend", "galpb", "crit", "conf100", "temp"}
+F2 = {"data_real", "chegada", "mot", "tel"}
+F3 = {"doca", "conf", "ini", "fim", "tec", "ini_an", "fim_an", "workflow", "aval"}
+F4 = {"fin", "dt_entrega"}
+EDIT_FIELDS = {ADM: set(SPECS["AGENDAMENTOS"]) - {"id", "resp", "status"}, ANA: F1 | F2 | F4 | {"notas"}, POR: F2 | {"notas"}, OPE: F3 | {"mot", "tel", "notas"}}
 EDIT_ALL = set(SPECS["AGENDAMENTOS"]) - {"id"}
 
 
@@ -153,7 +159,9 @@ class SheetsStore:
     def read(self, tab, ncols, maxrow):
         return [list(r) for r in self.ws(tab).get(f"A1:{colname(ncols)}{maxrow}", value_render_option="UNFORMATTED_VALUE")]
     def write(self, tab, row, values):
-        self.ws(tab).update(range_name=f"A{row}:{colname(len(values))}{row}", values=[values], value_input_option="USER_ENTERED")
+        ws = self.ws(tab)
+        if row > ws.row_count: ws.add_rows(max(1000, row - ws.row_count + 500))
+        ws.update(range_name=f"A{row}:{colname(len(values))}{row}", values=[values], value_input_option="USER_ENTERED")
     def append(self, tab, rows):
         self.ws(tab).append_rows(rows, value_input_option="USER_ENTERED", table_range="A1")
 
@@ -172,30 +180,37 @@ class MemoryStore:
         put("USUARIOS", usuario="portaria", senha="portaria", nome="Portaria", perfil=POR, ativo="SIM")
         put("USUARIOS", usuario="doca", senha="doca", nome="Conferente", perfil=OPE, ativo="SIM")
         h = lambda hh, mm=0: (hh * 60 + mm) / 1440
-        demo = [("AG-0001", td, h(6, 55), "10234", "PRATI", "TRAGETTA", "AFB", "Medicamento", "Carlos", "DOCA 01", "CONCLUÍDO", h(7, 5), h(8, 10), 12, 3),
-                ("AG-0002", td, h(8, 20), "88121", "ATHENA", "CORREIOS", "GESTÃO HOSPITALAR", "Material", "Marcos", "DOCA 02", "RECEBENDO", h(8, 30), "", 8, 1),
-                ("AG-0003", td, h(9, 5), "55012", "ONCOEXO", "FEDEX", "PROJETO JUDICIAL", "Medicamento", "Ana", "", "RECEPÇÃO", "", "", 4, 1),
-                ("AG-0004", td, "", "77881", "HIPOLABOR", "VRM LOG", "AFB", "Dieta", "", "", "AGENDADO", "", "", 40, 20),
-                ("AG-0005", td, "", "99120", "FRESENIUS", "TRAGETTA", "ESTRATÉGICO", "Material", "", "", "RETIDA", "", "", 22, 6),
-                ("AG-0006", td + 1, "", "40551", "PRATI", "TRAGETTA", "AFB", "Medicamento", "", "", "AGENDADO", "", "", 30, 8),
-                ("AG-0007", td + 1, "", "40552", "ATHENA", "FEDEX", "DIABETES", "Medicamento", "", "", "AGENDADO", "", "", 10, 2),
-                ("AG-0008", td + 3, "", "71230", "ONCOEXO", "CORREIOS", "ESPECIALIZADO", "Dieta", "", "", "AGENDADO", "", "", 6, 1),
-                ("AG-0009", td - 1, h(10), "66100", "HIPOLABOR", "VRM LOG", "AFB", "Material", "Rita", "DOCA 03", "CONCLUÍDO", h(10, 15), h(11, 30), 25, 7)]
-        for (i, dd, c, nf, f, tr, pj, ca, mo, dc, st, ini, fim, vo, pa) in demo:
-            put("AGENDAMENTOS", id=i, data=dd, chegada=c, nf=nf, forn=f, transp=tr, proj=pj, carga=ca, mot=mo,
-                agend="SIM", galpb="NÃO", doca=dc, status=st, ini=ini, fim=fim, vol=vo, pal=pa)
+        T = [("AG-0001", td, td, "NOTA FISCAL", "Medicamento", "10234", "14029 - METFORMINA 500 MG", "AFB", 2000, "TOTAL", "PRATI", "TRAGETTA", "D0", "15° - 30°", "Carlos", "11 99999-0001", "CONCLUÍDO", "Regis", "Maria", h(6, 55), h(7, 5), h(8, 10), 12, 3),
+             ("AG-0002", td, td, "NOTA FISCAL", "Material", "88121", "156 - CLORETO DE SODIO 0,9%", "GESTÃO HOSPITALAR", 800, "PARCIAL", "ATHENA", "CORREIOS", "D", "15° - 30°", "Marcos", "85 98888-0002", "RECEBENDO", "Jorge", "", h(8, 20), h(8, 30), "", 8, 1),
+             ("AG-0003", td, td, "REPOSIÇÃO", "Medicamento", "55012", "170 - VANCOMICINA 500 MG", "PROJETO JUDICIAL", 300, "TOTAL", "ONCOEXO", "FEDEX", "D+1", "02° - 08°", "Ana", "85 97777-0003", "RECEPÇÃO", "", "", h(9, 5), "", "", 4, 1),
+             ("AG-0004", td, "", "NOTA FISCAL", "Dieta", "77881", "1711 - DIETA HIPERCALORICA", "AFB", 600, "TOTAL", "HIPOLABOR", "VRM LOG", "", "15° - 25°", "", "", INICIAL, "", "", "", "", "", 40, 20),
+             ("AG-0005", td, td, "NOTA FISCAL", "Material", "99120", "1057 - AMOXICILINA 50 MG/ML", "ESTRATÉGICO", 100, "PARCIAL", "FRESENIUS", "TRAGETTA", "D+2", "15° - 30°", "Rui", "85 96666-0005", "RETIDA", "Filipe", "Bruna", h(10), h(10, 20), "", 22, 6),
+             ("AG-0006", td + 1, "", "NOTA FISCAL", "Medicamento", "40551", "14029 - METFORMINA 500 MG", "AFB", 900, "TOTAL", "PRATI", "TRAGETTA", "", "15° - 30°", "", "", INICIAL, "", "", "", "", "", 30, 8),
+             ("AG-0007", td + 1, "", "CORREIOS", "Medicamento", "40552", "BR0350542 - CANETA INSULINA", "DIABETES", 50, "TOTAL", "ATHENA", "CORREIOS", "", "02° - 08°", "", "", INICIAL, "", "", "", "", "", 10, 2),
+             ("AG-0008", td + 3, "", "NOTA FISCAL", "Dieta", "71230", "1718 - DIETA NORMO", "ESPECIALIZADO", 70, "TOTAL", "ONCOEXO", "CORREIOS", "", "15° - 30°", "", "", INICIAL, "", "", "", "", "", 6, 1),
+             ("AG-0009", td - 1, td - 1, "NOTA FISCAL", "Material", "66100", "156 - CLORETO DE SODIO", "AFB", 500, "TOTAL", "HIPOLABOR", "VRM LOG", "D0", "15° - 30°", "Rita", "85 95555-0009", "CONCLUÍDO", "Elicardo", "Bruna", h(10), h(10, 15), h(11, 30), 25, 7)]
+        for (i, dd, dr, tp, ca, nf, it, pj, qt, se, f, tr, cr, tm, mo, tl, st, cf, tc, ch, ini, fim, vo, pa) in T:
+            put("AGENDAMENTOS", id=i, data=dd, data_real=dr, status=st, tipo=tp, carga=ca, emp="EMP-2026-001", nf=nf, item=it, proj=pj, qtd=qt, st_emp=se,
+                vol=vo, pal=pa, forn=f, transp=tr, agend="SIM", galpb="NÃO", crit=cr, conf100="NÃO", chegada=ch, mot=mo, tel=tl, resp="Rafael", temp=tm,
+                conf=cf, ini=ini, fim=fim, tec=tc, aval="☆☆☆☆☆", fin="-")
         put("EMPENHOS", emp="EMP-2026-001", data=td - 20, proj="AFB", forn="PRATI", cod="789001", desc="COMPRIMIDO 500MG", qtd=2000, prazo=td + 10)
         put("VIDA_UTIL", data=td, nf="10234", emp="EMP-2026-001", proj="AFB", forn="PRATI", cod="789001", desc="COMPRIMIDO 500MG",
             lote="L26A", fab=td - 300, val=td + 430, qtd=500)
         put("OCORRENCIAS", id="OC-0001", data=td, hora=h(7, 40), idag="AG-0001", nf="10234", forn="PRATI", transp="TRAGETTA",
             tipo="AVARIA", grav="MÉDIA", desc="2 caixas amassadas na paleta 1", acao="Segregado e fotografado", por="Conferente", status="ABERTA", prazo=td + 5)
-        cfg = [[""] * 14 for _ in range(40)]
-        names = ["", "", "", "", "STATUS", "PROJETO", "TIPO DE CARGA", "TIPO DE VEÍCULO", "SIM/NÃO", "PERFIL", "TIPO DE OCORRÊNCIA", "GRAVIDADE", "STATUS OCORRÊNCIA", "STATUS CHAMADA"]
+        cfg = [[""] * 24 for _ in range(80)]
+        names = ["", "", "", "", "STATUS", "PROJETO", "TIPO DE CARGA", "", "SIM/NÃO", "PERFIL", "TIPO DE OCORRÊNCIA", "GRAVIDADE", "STATUS OCORRÊNCIA", "STATUS CHAMADA",
+                 "TIPO", "STATUS EMPENHO", "CRITICIDADE", "TEMPERATURA", "AVALIAÇÃO", "STATUS FINAN", "MACRO", "CONFERENTES", "TÉCNICOS", "RESPONSÁVEIS"]
         cfg[0] = names
         for i, v in enumerate([15, 60, 4, 40, 0.75, 90, 0.9], 1): cfg[i][1] = v
         lists = {4: STATUS_LIST, 5: ["AFB", "AFB PORTARIA 7052", "AFS", "GESTÃO HOSPITALAR", "PROJETO JUDICIAL", "ESTRATÉGICO", "ESPECIALIZADO", "DIABETES", "DST/AIDS", "ODONTOLÓGICO", "COVID", "TESOURO", "INFECÇÃO OPORTUNISTA"],
                  6: ["Material", "Dieta", "Medicamento"],
                  8: ["SIM", "NÃO"], 9: [ADM, ANA, POR, OPE],
+                 14: ["NOTA FISCAL", "REVERSA", "REPOSIÇÃO", "CORREIOS", "EMPRESTIMO", "PERMUTA", "BONIFICAÇÃO", "TROCA DE PROJETO", "COMODATO", "IMPORTADO", "DOAÇÃO"],
+                 15: ["TOTAL", "PARCIAL", "CANCELADO"], 16: ["D0", "D", "D+1", "D+2", "D+3"], 17: ["02° - 08°", "15° - 25°", "15° - 30°", "02° - 30°"],
+                 18: ["☆☆☆☆☆", "★☆☆☆☆", "★★☆☆☆", "★★★☆☆", "★★★★☆", "★★★★★"], 19: ["ENTREGUE", "-"],
+                 20: ["CBAF", "CBAF", "CBAF", "CEAF", "CESAF", "GH", "JUDICIAL", "CESAF", "CEAF", "CBAF", "CEAF"],
+                 21: ["REGIS", "ELICARDO", "FILIPE", "JORGE", "SERGIO"], 22: ["MARIA", "BRUNA", "SILVIA", "MONIQUE"], 23: ["IGOR", "RAFAEL"],
                  10: ["AVARIA", "FALTA", "SOBRA", "DIVERGÊNCIA DE NF", "LOTE/VALIDADE DIVERGENTE", "VIDA ÚTIL INSUFICIENTE", "TEMPERATURA FORA DA FAIXA", "EMBALAGEM VIOLADA", "DOCUMENTAÇÃO", "ATRASO/NO-SHOW", "OUTROS"],
                  11: ["BAIXA", "MÉDIA", "ALTA", "CRÍTICA"], 12: ["ABERTA", "EM TRATATIVA", "RESOLVIDA", "CANCELADA"], 13: ["CHAMADO", "EM ATENDIMENTO", "ATENDIDO", "NÃO COMPARECEU"]}
         for c, vals in lists.items():
@@ -240,15 +255,17 @@ class DB:
         self.cache.pop(tab, None)
         d["_row"] = row
     def config(self):
-        raw = self._raw("CONFIG", 14, 40, 30)
+        raw = self._raw("CONFIG", 24, 80, 30)
         g = lambda i, dflt: (num(raw[i][1]) if len(raw) > i and len(raw[i]) > 1 and raw[i][1] != "" else dflt)
-        lists = {}
+        lists, macros = {}, {}
         if raw:
-            for c in range(4, 14):
+            for c in range(4, 24):
                 name = raw[0][c] if len(raw[0]) > c else ""
-                lists[name] = [str(r[c]).strip() for r in raw[1:] if len(r) > c and str(r[c]).strip()]
-        return {"tol": g(1, 15), "espera_crit": g(2, 60), "vida_min": g(5, 0.75),
-                "alerta_val": g(6, 90), "meta_otd": g(7, 0.9), "max_v": g(8, 0), "max_p": g(9, 0), "lists": lists}
+                if name: lists[name] = [str(r[c]).strip() for r in raw[1:] if len(r) > c and str(r[c]).strip()]
+            for r in raw[1:]:
+                if len(r) > 20 and str(r[5]).strip() and str(r[20]).strip(): macros[str(r[5]).strip().upper()] = str(r[20]).strip()
+        return {"tol": g(1, 15), "espera_crit": g(2, 60), "vida_min": g(5, 0.75), "alerta_val": g(6, 90), "meta_otd": g(7, 0.9),
+                "max_v": g(8, 0), "max_p": g(9, 0), "lists": lists, "macros": macros}
 
 store, db, INIT_ERR, _last_try = None, None, "", 0.0
 
@@ -268,20 +285,18 @@ def ensure_db():
 
 # ---------------------------------------------------------------- regras de negócio
 def derive(r, cfg, n=None):
-    n = n or now()
-    tol = cfg["tol"]
-    out = {"pont": "", "atraso": "", "espera": "", "perm": "", "alerta": ""}
-    j, c, i, f = r["janela"], r["chegada"], r["ini"], r["fim"]
-    if is_num(j) and is_num(c):
-        d = round((c - j) * 1440, 4)
-        out["pont"] = "ADIANTADO" if d < -tol else ("NO HORÁRIO" if d <= tol else "ATRASADO")
-        out["atraso"] = max(0, round(d))
+    n = n or now(); nowm = n.hour * 60 + n.minute; td = (n.date() - EPOCH).days
+    out = {"espera": "", "conf_min": "", "an_min": "", "perm": "", "alerta": "", "macro": cfg["macros"].get(str(r["proj"]).strip().upper(), "")}
+    c, i, f, ia, fa = r["chegada"], r["ini"], r["fim"], r["ini_an"], r["fim_an"]
+    ref = r["data_real"] if is_num(r["data_real"]) else r["data"]
     if is_num(c) and is_num(i): out["espera"] = round(((i - c) % 1) * 1440)
-    if is_num(c) and is_num(f): out["perm"] = round(((f - c) % 1) * 1440)
-    if is_num(r["data"]) and int(r["data"]) == (n.date() - EPOCH).days:
-        nowm = n.hour * 60 + n.minute
-        if r["status"] == "RECEPÇÃO" and is_num(c) and nowm - c * 1440 > cfg["espera_crit"]: out["alerta"] = "ESPERA CRÍTICA"
-        elif r["status"] == "AGENDADO" and is_num(j) and not is_num(c) and nowm > j * 1440 + tol: out["alerta"] = "ATRASADO (NÃO CHEGOU)"
+    elif is_num(c) and r["status"] == "RECEPÇÃO" and is_num(ref) and int(ref) == td: out["espera"] = max(0, round(nowm - c * 1440))
+    if is_num(i) and is_num(f): out["conf_min"] = round(((f - i) % 1) * 1440)
+    if is_num(ia) and is_num(fa): out["an_min"] = round(((fa - ia) % 1) * 1440)
+    ends = [x for x in (f, fa) if is_num(x)]
+    if is_num(c) and ends: out["perm"] = round(((max(ends) - c) % 1) * 1440)
+    if r["status"] == "RECEPÇÃO" and out["espera"] != "" and out["espera"] > cfg["espera_crit"] and not is_num(i): out["alerta"] = "ESPERA CRÍTICA"
+    elif r["status"] == INICIAL and is_num(r["data"]) and int(r["data"]) < td: out["alerta"] = "ATRASADA"
     return out
 
 def full(r, cfg):
@@ -290,7 +305,7 @@ def full(r, cfg):
 def hour_of(f): return int(f * 24 + 1e-9)
 
 def capacity(rows, cfg, data, janela, pal, ignore=None):
-    """Capacidade por DIA (sem janela horária). Limite 0 na aba CONFIG = sem limite."""
+    """Capacidade por DIA. Limite 0 na aba CONFIG = sem limite."""
     if data == "": return None
     same = [r for r in rows if r["id"] != ignore and r["data"] == data and r["status"] not in INACTIVE]
     v, p = len(same) + 1, sum(num(r["pal"]) for r in same) + num(pal)
@@ -410,11 +425,13 @@ def tv():
 def bootstrap():
     cfg = db.config(); L = cfg["lists"]
     docas = [r["nome"] for r in db.rows("DOCAS") if str(r["ativa"]).upper() == "SIM"]
-    return jsonify(user=cur(), can=can_list(cur()), pode_status=[k for k, v in STATUS_PERM.items() if cur()["perfil"] in v], docas=docas, status=STATUS_LIST,
+    return jsonify(user=cur(), can=can_list(cur()), pode_status=[k for k, v in STATUS_PERM.items() if cur()["perfil"] in v], docas=docas, status=STATUS_LIST, inicial=INICIAL,
                    fornecedores=[r["nome"] for r in db.rows("FORNECEDORES")], transportadoras=[r["nome"] for r in db.rows("TRANSPORTADORAS")],
-                   projetos=L.get("PROJETO", []), cargas=L.get("TIPO DE CARGA", []),
+                   projetos=L.get("PROJETO", []), cargas=L.get("TIPO DE CARGA", []), tipos=L.get("TIPO", []), st_emp=L.get("STATUS EMPENHO", []),
+                   crits=L.get("CRITICIDADE", []), temps=L.get("TEMPERATURA", []), avals=L.get("AVALIAÇÃO", []), fins=L.get("STATUS FINAN", []),
+                   conferentes=L.get("CONFERENTES", []), tecnicos=L.get("TÉCNICOS", []), responsaveis=L.get("RESPONSÁVEIS", []),
                    tipos_oc=L.get("TIPO DE OCORRÊNCIA", []), gravidades=L.get("GRAVIDADE", []), status_oc=L.get("STATUS OCORRÊNCIA", []),
-                   params={k: cfg[k] for k in ("tol", "espera_crit", "max_v", "max_p", "vida_min", "alerta_val", "meta_otd")},
+                   params={k: cfg[k] for k in ("espera_crit", "max_v", "max_p", "vida_min", "alerta_val")},
                    today=ser2date(today_ser()), demo=DEMO)
 
 @app.route("/api/agenda")
@@ -434,10 +451,9 @@ def nf_search():
     if not terms: raise ApiError("Digite uma ou mais NFs.")
     found, hit = [], set()
     for r in db.rows("AGENDAMENTOS", fresh=True):
-        nf = str(r["nf"]).lower()
-        if not nf: continue
+        nf, emp = str(r["nf"]).lower(), str(r["emp"]).lower()
         for t in terms:
-            if t in nf:
+            if (nf and t in nf) or (emp and t in emp):
                 found.append(full(r, cfg)); hit.add(t); break
     found.sort(key=lambda r: (r["data"], r["id"]), reverse=True)
     return jsonify(rows=found[:300], nao_encontradas=[t for t in terms if t not in hit])
@@ -449,7 +465,7 @@ def cap_api():
     return jsonify(cap=capacity(rows, cfg, date2ser(request.args.get("data")), "", parse_in("pal", request.args.get("pal")), request.args.get("ignore")))
 
 def check_new(rows, cfg, rec, ignore, forcar, user):
-    cap = capacity(rows, cfg, rec["data"], rec["janela"], rec["pal"], ignore)
+    cap = capacity(rows, cfg, rec["data"], "", rec["pal"], ignore)
     if cap and cap["excede"] and not (forcar and user["perfil"] == ADM):
         d = ser2date(rec["data"]); dm = f"{d[8:10]}/{d[5:7]}"
         partes = []
@@ -460,7 +476,9 @@ def check_new(rows, cfg, rec, ignore, forcar, user):
     if rec["nf"] != "":
         dup = [r for r in rows if r["id"] != ignore and str(r["nf"]) == str(rec["nf"]) and r["forn"] == rec["forn"] and r["status"] not in INACTIVE]
         if dup and not forcar:
-            raise ApiError(f"NF {rec['nf']} do fornecedor {rec['forn']} já está agendada ({dup[0]['id']}).", 409, can_force=True)
+            raise ApiError(f"NF {rec['nf']} do fornecedor {rec['forn']} já está agendada ({dup[0]['id']}, {ser2date(dup[0]['data'])[8:10]}/{ser2date(dup[0]['data'])[5:7]}).", 409, can_force=True)
+
+def active_docas(): return [x["nome"] for x in db.rows("DOCAS") if str(x["ativa"]).upper() == "SIM"]
 
 @app.route("/api/agenda", methods=["POST"])
 @api("agenda_criar")
@@ -469,78 +487,68 @@ def agenda_create():
     with db.lock:
         rows, free = db.table("AGENDAMENTOS", fresh=True)
         rec = {k: "" for k in SPECS["AGENDAMENTOS"]}
-        for k in EDIT_BASE: rec[k] = parse_in(k, b.get(k))
-        if rec["data"] == "" or rec["forn"] == "": raise ApiError("Informe a data e o fornecedor.")
-        rec["agend"] = rec["agend"] or "SIM"; rec["galpb"] = rec["galpb"] or "NÃO"
+        for k in F1: rec[k] = parse_in(k, b.get(k))
+        if rec["data"] == "" or rec["nf"] == "" or rec["forn"] == "": raise ApiError("Informe a data, a NF e o fornecedor.")
+        rec["agend"] = rec["agend"] or "SIM"; rec["galpb"] = rec["galpb"] or "NÃO"; rec["conf100"] = rec["conf100"] or "NÃO"
+        rec["aval"] = "☆☆☆☆☆"; rec["resp"] = clean(u["nome"]); rec["notas"] = parse_in("notas", b.get("notas"))
         check_new(rows, cfg, rec, None, bool(b.get("forcar")), u)
-        rec["id"] = next_id(rows, "AG"); rec["status"] = "AGENDADO"
+        rec["id"] = next_id(rows, "AG"); rec["status"] = INICIAL
         db.save("AGENDAMENTOS", rec, free)
     audit(u, "AGENDAMENTOS", rec["id"], {}, "CRIAR")
     return jsonify(ok=True, row=full(rec, cfg))
 
-@app.route("/api/agenda/<rid>", methods=["PUT"])
-@api()
-def agenda_edit(rid):
-    b, u, cfg = body(), cur(), db.config()
-    allowed = {ADM: set(SPECS["AGENDAMENTOS"]) - {"id"}, ANA: EDIT_ANA, OPE: EDIT_OPE, POR: EDIT_POR}.get(u["perfil"], set())
-    if not allowed: raise ApiError("Seu perfil não permite editar.", 403)
+def update_ag(rid, b, u, cfg, new):
+    allowed = EDIT_FIELDS.get(u["perfil"], set())
+    if new:
+        if new not in STATUS_PERM or new == "REAGENDADO": raise ApiError("Status inválido.")
+        if u["perfil"] not in STATUS_PERM[new]: raise ApiError("Seu perfil não pode colocar este status.", 403)
+    elif not allowed: raise ApiError("Seu perfil não permite editar.", 403)
     with db.lock:
-        rows = db.rows("AGENDAMENTOS", fresh=True); r = find(rows, rid); old = dict(r)
-        for k in allowed:
-            if k in b: r[k] = parse_in(k, b[k])
-        if "doca" in b and r["doca"] != "" and r["status"] == "RECEBENDO":
-            if any(x["id"] != rid and x["status"] == "RECEBENDO" and x["doca"] == r["doca"] for x in rows): raise ApiError("Esta doca está ocupada.")
-        if any(k in b for k in ("data", "pal", "nf", "forn")) and r["status"] == "AGENDADO":
-            check_new(rows, cfg, r, rid, bool(b.get("forcar")), u)
-        db.save("AGENDAMENTOS", r, r["_row"])
-    audit(u, "AGENDAMENTOS", rid, diff(old, r, SPECS["AGENDAMENTOS"]), "EDITAR")
-    return jsonify(ok=True, row=full(r, cfg))
-
-def active_docas(): return [x["nome"] for x in db.rows("DOCAS") if str(x["ativa"]).upper() == "SIM"]
-
-@app.route("/api/agenda/<rid>/status", methods=["POST"])
-@api()
-def agenda_status(rid):
-    b, u, cfg = body(), cur(), db.config()
-    new = b.get("status")
-    if new not in STATUS_PERM or new == "REAGENDADO": raise ApiError("Status inválido.")
-    if u["perfil"] not in STATUS_PERM[new]: raise ApiError("Seu perfil não pode colocar este status.", 403)
-    with db.lock:
-        rows = db.rows("AGENDAMENTOS", fresh=True); r = find(rows, rid); old = dict(r); t = now_frac()
+        rows = db.rows("AGENDAMENTOS", fresh=True); r = find(rows, rid); old = dict(r); t = now_frac(); hoje = today_ser()
         if r["status"] in INACTIVE and u["perfil"] != ADM: raise ApiError("Agendamento encerrado; só o administrador reabre.")
-        if r["status"] == new: raise ApiError(f"Este agendamento já está {new}.")
-        for k in ("mot", "tel", "conf"):          # dados informados no momento do recebimento
-            if b.get(k): r[k] = parse_in(k, b[k])
-        hora = parse_in("chegada", b.get("chegada")) if b.get("chegada") else ""
-        if new == "RECEPÇÃO":
-            r["chegada"] = hora if hora != "" else (r["chegada"] if r["chegada"] != "" else t)
-        elif new == "RECEBENDO":
-            doca = clean(b.get("doca") or r["doca"] or "")
-            if doca:
-                if doca not in active_docas(): raise ApiError("Doca inexistente ou inativa.")
-                busy = [x for x in rows if x["id"] != rid and x["status"] == "RECEBENDO" and x["doca"] == doca]
-                if busy: raise ApiError(f"{doca} está ocupada por {busy[0]['forn']} (NF {busy[0]['nf']}).")
-                r["doca"] = doca
-            if r["chegada"] == "": r["chegada"] = hora if hora != "" else t
-            if r["ini"] == "": r["ini"] = t
-        elif new == "CONCLUÍDO":
-            if r["chegada"] == "": r["chegada"] = hora if hora != "" else t
-            if r["fim"] == "": r["fim"] = t
-        elif new == "RETIDA":
-            if not str(b.get("nota", "")).strip(): raise ApiError("Informe o motivo da retenção.")
-        if str(b.get("nota", "")).strip():
-            r["notas"] = clean((str(r["notas"]) + " | " if r["notas"] else "") + f"{now():%d/%m %H:%M} {u['nome']}: {str(b['nota']).strip()}")
-        r["status"] = new
+        for k in allowed:
+            if k in b and k != "notas": r[k] = parse_in(k, b[k])
+        if "notas" in b and "notas" in allowed: r["notas"] = parse_in("notas", b["notas"])
+        nota = str(b.get("nota", "")).strip()
+        if new and new != old["status"]:
+            if new in ("RECEPÇÃO", "RECEBENDO", "CONCLUÍDO"):
+                if r["data_real"] == "": r["data_real"] = hoje
+                if r["chegada"] == "": r["chegada"] = t
+            if new in ("RECEBENDO", "CONCLUÍDO") and r["ini"] == "": r["ini"] = t
+            if new == "CONCLUÍDO" and r["fim"] == "": r["fim"] = t
+            if new == "RETIDA" and not nota: raise ApiError("Informe o motivo da retenção.")
+            r["status"] = new
+        if nota: r["notas"] = clean((str(r["notas"]) + " | " if r["notas"] else "") + f"{now():%d/%m %H:%M} {u['nome']}: {nota}")
+        if r["doca"] != "":
+            if "doca" in b and r["doca"] not in active_docas(): raise ApiError("Doca inexistente ou inativa.")
+            if r["status"] == "RECEBENDO":
+                busy = [x for x in rows if x["id"] != rid and x["status"] == "RECEBENDO" and x["doca"] == r["doca"]]
+                if busy: raise ApiError(f"{r['doca']} está ocupada por {busy[0]['forn']} (NF {busy[0]['nf']}).")
+        if r["status"] == INICIAL and (allowed & {"data", "pal", "nf", "forn"}) and any(k in b for k in ("data", "pal", "nf", "forn")):
+            check_new(rows, cfg, r, rid, bool(b.get("forcar")), u)
         db.save("AGENDAMENTOS", r, r["_row"])
         try:                                       # chamadas de doca ligadas
             for c in db.rows("CHAMADAS_DOCA", fresh=True):
                 if c["id"] == rid and c["status"] == "CHAMADO":
-                    if new == "RECEBENDO": c["ini"], c["status"] = t, "ATENDIDO"
-                    elif new in ("FALTOU", "VOLTOU", "CANCELADO"): c["status"] = "NÃO COMPARECEU"
+                    if r["status"] == "RECEBENDO": c["ini"], c["status"] = t, "ATENDIDO"
+                    elif r["status"] in ("FALTOU", "VOLTOU", "CANCELADO", "AUSENTOU-SE", "CARGA NÃO APRESENTADA"): c["status"] = "NÃO COMPARECEU"
                     else: continue
                     db.save("CHAMADAS_DOCA", c, c["_row"])
         except Exception as e: app.logger.warning("chamada: %s", e)
-    audit(u, "AGENDAMENTOS", rid, diff(old, r, SPECS["AGENDAMENTOS"]), f"STATUS {old['status']} → {new}")
+    acao = f"STATUS {old['status']} → {r['status']}" if r["status"] != old["status"] else "EDITAR"
+    audit(u, "AGENDAMENTOS", rid, diff(old, r, SPECS["AGENDAMENTOS"]), acao)
+    return r
+
+@app.route("/api/agenda/<rid>", methods=["PUT"])
+@api()
+def agenda_edit(rid):
+    cfg = db.config(); r = update_ag(rid, body(), cur(), cfg, None)
+    return jsonify(ok=True, row=full(r, cfg))
+
+@app.route("/api/agenda/<rid>/status", methods=["POST"])
+@api()
+def agenda_status(rid):
+    b = body(); cfg = db.config(); r = update_ag(rid, b, cur(), cfg, b.get("status") or None)
     return jsonify(ok=True, row=full(r, cfg))
 
 @app.route("/api/agenda/<rid>/reagendar", methods=["POST"])
@@ -549,13 +557,13 @@ def agenda_resched(rid):
     b, u, cfg = body(), cur(), db.config()
     with db.lock:
         rows, free = db.table("AGENDAMENTOS", fresh=True); r = find(rows, rid)
-        if r["status"] not in ("AGENDADO", "FALTOU", "VOLTOU"): raise ApiError("Só é possível reagendar agendamentos não iniciados, faltou ou voltou.")
+        if r["status"] not in (INICIAL, "FALTOU", "VOLTOU", "AUSENTOU-SE", "CARGA NÃO APRESENTADA"): raise ApiError("Só é possível reagendar agendamentos que ainda não foram recebidos.")
         new = {k: "" for k in SPECS["AGENDAMENTOS"]}
-        for k in EDIT_BASE: new[k] = r[k]
+        for k in F1: new[k] = r[k]
         new["data"] = parse_in("data", b.get("data"))
         if new["data"] == "": raise ApiError("Informe a nova data.")
         check_new([x for x in rows if x["id"] != rid], cfg, new, None, bool(b.get("forcar")), u)
-        new["id"] = next_id(rows, "AG"); new["status"] = "AGENDADO"; new["notas"] = clean(f"Reagendado de {rid}")
+        new["id"] = next_id(rows, "AG"); new["status"] = INICIAL; new["aval"] = "☆☆☆☆☆"; new["resp"] = clean(u["nome"]); new["notas"] = clean(f"Reagendado de {rid}")
         db.save("AGENDAMENTOS", new, free)
         old = dict(r); r["status"] = "REAGENDADO"; r["notas"] = clean((str(r["notas"]) + " | " if r["notas"] else "") + f"Reagendado para {new['id']}")
         db.save("AGENDAMENTOS", r, r["_row"])
@@ -690,28 +698,27 @@ def dashboard(de, ate, cfg):
     ag = [r for r in db.rows("AGENDAMENTOS") if is_num(r["data"]) and de <= r["data"] <= ate]
     D = [(r, derive(r, cfg)) for r in ag]
     cnt = lambda st: sum(1 for r, _ in D if r["status"] == st)
-    pont = [d["pont"] for _, d in D if d["pont"]]
-    ok = sum(1 for p in pont if p in ("NO HORÁRIO", "ADIANTADO"))
     avg = lambda xs: round(sum(xs) / len(xs)) if xs else 0
-    atrasos = [d["atraso"] for _, d in D if d["pont"] == "ATRASADO"]
     oc = db.rows("OCORRENCIAS"); em = empenhos_calc(cfg); vu = db.rows("VIDA_UTIL")
     lotes_ruins = sum(1 for v in vu if shelf_life(v, cfg)["parecer"] in ("ABAIXO DO MÍNIMO", "VENCIDO NO RECEBIMENTO"))
-    projetos = {}
-    for r, _ in D:
-        p = projetos.setdefault(r["proj"] or "(sem projeto)", {"agend": 0, "vol": 0, "pal": 0})
-        p["agend"] += 1; p["vol"] += num(r["vol"]); p["pal"] += num(r["pal"])
+    def agrupa(chave):
+        out = {}
+        for r, d in D:
+            k = chave(r, d) or "(não informado)"
+            p = out.setdefault(k, {"agend": 0, "vol": 0, "pal": 0}); p["agend"] += 1; p["vol"] += num(r["vol"]); p["pal"] += num(r["pal"])
+        return [{"nome": k, **v} for k, v in sorted(out.items(), key=lambda kv: -kv[1]["agend"])]
     total = len(D)
     return {"total": total, "concluidos": cnt("CONCLUÍDO"), "retidas": cnt("RETIDA"), "faltou": cnt("FALTOU"), "voltou": cnt("VOLTOU"),
-            "noshow_pct": round(cnt("FALTOU") / total, 4) if total else 0, "tem_pont": bool(pont),
-            "otd": round(ok / len(pont), 4) if pont else 0, "meta_otd": cfg["meta_otd"],
-            "atraso_medio": avg(atrasos), "espera_media": avg([d["espera"] for _, d in D if d["espera"] != ""]),
+            "noshow_pct": round(cnt("FALTOU") / total, 4) if total else 0,
+            "espera_media": avg([d["espera"] for r, d in D if d["espera"] != "" and is_num(r["ini"])]),
+            "conf_media": avg([d["conf_min"] for _, d in D if d["conf_min"] != ""]), "an_media": avg([d["an_min"] for _, d in D if d["an_min"] != ""]),
             "perm_media": avg([d["perm"] for _, d in D if d["perm"] != ""]),
             "volumes": sum(num(r["vol"]) for r, _ in D), "paletes": sum(num(r["pal"]) for r, _ in D),
             "oc_periodo": sum(1 for o in oc if is_num(o["data"]) and de <= o["data"] <= ate),
             "oc_abertas": sum(1 for o in oc if o["status"] in ("ABERTA", "EM TRATATIVA")),
             "emp_atrasados": sum(1 for e in em if e["situacao"] == "ATRASADO"), "lotes_fora": lotes_ruins,
-            "por_status": {s: cnt(s) for s in STATUS_LIST},
-            "por_projeto": [{"projeto": k, **v} for k, v in sorted(projetos.items(), key=lambda kv: -kv[1]["pal"])]}
+            "por_status": {s: cnt(s) for s in STATUS_LIST if cnt(s)},
+            "por_projeto": agrupa(lambda r, d: r["proj"]), "por_macro": agrupa(lambda r, d: d["macro"]), "por_tipo": agrupa(lambda r, d: r["tipo"])}
 
 @app.route("/api/dashboard")
 @api()
@@ -725,9 +732,11 @@ def dash_api():
 def export_csv():
     cfg = db.config(); de, ate = date2ser(request.args.get("de")), date2ser(request.args.get("ate"))
     rows = [full(r, cfg) for r in db.rows("AGENDAMENTOS", fresh=True) if de != "" and ate != "" and is_num(r["data"]) and de <= r["data"] <= ate]
-    cols = SPECS["AGENDAMENTOS"] + ["pont", "atraso", "espera", "perm"]
-    head = ["ID", "DATA", "JANELA", "CHEGADA", "NF", "FORNECEDOR", "TRANSPORTADORA", "PROJETO", "TIPO CARGA", "TELEFONE", "MOTORISTA", "AGENDADO", "GALPÃO B", "DOCA",
-            "STATUS", "INÍCIO RECEBIMENTO", "TÉCNICO", "CONFERENTE", "FIM", "VOLUMES", "PALETES", "EMPENHO", "OBSERVAÇÃO", "PONTUALIDADE", "ATRASO (MIN)", "ESPERA (MIN)", "PERMANÊNCIA (MIN)"]
+    cols = SPECS["AGENDAMENTOS"] + ["macro", "espera", "conf_min", "an_min", "perm"]
+    head = ["ID", "PROGRAMADO", "DATA REAL", "STATUS", "TIPO", "TIPO DE CARGA", "EMPENHO", "NOTA FISCAL", "ITEM", "PROJETO", "QUANTIDADE", "STATUS EMPENHO", "VOLUMES", "PAL",
+            "FORNECEDOR", "TRANSPORTADORA", "AGENDADO", "GALPÃO B?", "CRITICIDADE", "100% CONF", "HORA CHEGADA NF", "MOTORISTA", "TELEFONE", "RESPONSÁVEL AGENDAMENTO", "TEMPERATURA", "DOCA",
+            "CONFERENTE", "INÍCIO CONFERÊNCIA", "FIM CONFERÊNCIA", "TÉCNICO", "INÍCIO ANÁLISE NF", "FIM ANÁLISE NF", "WORKFLOW", "AVALIAÇÃO DO RECEBIMENTO", "STATUS FINAN", "DATA ENTREGA", "OBSERVAÇÃO",
+            "MACRO", "TEMPO ESPERA (MIN)", "CONFERÊNCIA (MIN)", "ANÁLISE NF (MIN)", "PERMANÊNCIA (MIN)"]
     buf = io.StringIO(); w = csv.writer(buf, delimiter=";"); w.writerow(head)
     for r in rows: w.writerow([r.get(c, "") for c in cols])
     return Response("\ufeff" + buf.getvalue(), mimetype="text/csv; charset=utf-8", headers={"Content-Disposition": f"attachment; filename=radar360_{request.args.get('de')}_{request.args.get('ate')}.csv"})
@@ -739,11 +748,12 @@ def tv_api():
     if not tv_ok(): return jsonify(error="não autorizado"), 401
     try:
         cfg = db.config(); td = today_ser(); n = now()
-        rows = [r for r in db.rows("AGENDAMENTOS") if is_num(r["data"]) and int(r["data"]) == td]
+        isd = lambda v: is_num(v) and int(v) == td
+        rows = [r for r in db.rows("AGENDAMENTOS") if (isd(r["data"]) and r["status"] != "REAGENDADO") or isd(r["data_real"])]
         D = [(r, derive(r, cfg, n)) for r in rows]
         c = lambda st: sum(1 for r, _ in D if r["status"] == st)
-        order = {"RECEBENDO": 0, "RECEPÇÃO": 1, "RETIDA": 2, "AGENDADO": 3, "CONCLUÍDO": 4, "FALTOU": 5, "VOLTOU": 5, "CANCELADO": 6, "REAGENDADO": 6}
-        lst = sorted(D, key=lambda x: (order.get(x[0]["status"], 9), x[0]["id"]))
+        order = {"RECEBENDO": 0, "RECEPÇÃO": 1, "RETIDA": 2, INICIAL: 3, "CONCLUÍDO": 5}
+        lst = sorted(D, key=lambda x: (order.get(x[0]["status"], 6), x[0]["id"]))
         docas = []
         for d in db.rows("DOCAS"):
             if str(d["ativa"]).upper() != "SIM": continue
@@ -752,16 +762,16 @@ def tv_api():
         by_id = {r["id"]: r for r in rows}
         chamadas = []
         for ch in db.rows("CHAMADAS_DOCA"):
-            if ch["status"] == "CHAMADO" and is_num(ch["data"]) and int(ch["data"]) == td and ch["id"] in by_id:
+            if ch["status"] == "CHAMADO" and isd(ch["data"]) and ch["id"] in by_id:
                 a = by_id[ch["id"]]; chamadas.append({"forn": a["forn"], "mot": a["mot"], "doca": ch["doca"], "hora": ser2time(ch["hora"])})
-        espera = [d["espera"] for _, d in D if d["espera"] != ""]
+        espera = [d["espera"] for _, d in D if d["espera"] != "" and is_num(_["ini"])]
         return jsonify(agora=n.strftime("%H:%M"), data=n.strftime("%d/%m/%Y"),
-            kpis={"agendados": len(D), "recepcao": c("RECEPÇÃO"), "recebendo": c("RECEBENDO"), "retidas": c("RETIDA"), "concluidos": c("CONCLUÍDO"),
-                  "faltou": c("FALTOU") + c("VOLTOU"), "espera_critica": sum(1 for _, d in D if d["alerta"] == "ESPERA CRÍTICA"),
+            kpis={"aguardando": c(INICIAL), "recepcao": c("RECEPÇÃO"), "recebendo": c("RECEBENDO"), "retidas": c("RETIDA"), "concluidos": c("CONCLUÍDO"),
+                  "faltou": c("FALTOU") + c("VOLTOU") + c("AUSENTOU-SE") + c("CARGA NÃO APRESENTADA"), "espera_critica": sum(1 for _, d in D if d["alerta"] == "ESPERA CRÍTICA"),
                   "paletes": sum(num(r["pal"]) for r, _ in D), "espera_media": round(sum(espera) / len(espera)) if espera else 0},
             docas=docas, chamadas=chamadas[-4:], espera_crit=cfg["espera_crit"],
-            agenda=[{"chegada": ser2time(r["chegada"]), "nf": str(r["nf"]), "forn": r["forn"], "transp": r["transp"], "proj": r["proj"], "carga": r["carga"],
-                     "doca": r["doca"], "status": r["status"], "espera": d["espera"], "alerta": d["alerta"]} for r, d in lst])
+            agenda=[{"chegada": ser2time(r["chegada"]), "nf": str(r["nf"]), "tipo": r["tipo"], "forn": r["forn"], "transp": r["transp"], "proj": r["proj"],
+                     "status": r["status"], "espera": d["espera"], "alerta": d["alerta"], "doca": r["doca"]} for r, d in lst])
     except Exception as e:
         app.logger.exception("tv"); return jsonify(error=str(e)), 500
 

@@ -14,12 +14,12 @@
 .tb{flex:1;min-height:0;background:var(--card);border:1px solid var(--line);border-radius:.9vw;overflow:hidden;display:flex;flex-direction:column}
 table{width:100%;border-collapse:collapse;font-size:1.3vw;table-layout:auto}th{text-align:left;color:var(--mut);font-size:1vw;letter-spacing:.06em;padding:.6vw .7vw;border-bottom:2px solid #374151}td{padding:.5vw .7vw;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:16vw}
 .bg{padding:.15vw .6vw;border-radius:.5vw;font-weight:800;font-size:1.1vw}
-.AGENDADO,.REAGENDADO{background:#0c4a6e;color:#7dd3fc}.RECEPÇÃO,.RECEBENDO,.ATRASADO-NÃO-CHEGOU{background:#78350f;color:#fcd34d}.RETIDA{background:#7c2d12;color:#fdba74}.CONCLUÍDO{background:#064e3b;color:#6ee7b7}.FALTOU,.VOLTOU,.CANCELADO,.ESPERA-CRÍTICA{background:#7f1d1d;color:#fca5a5}
+.AGUARDANDO-CHEGADA,.REAGENDADO{background:#0c4a6e;color:#7dd3fc}.RECEPÇÃO,.RECEBENDO,.AGUARDANDO-RECOLHIMENTO{background:#78350f;color:#fcd34d}.RETIDA{background:#7c2d12;color:#fdba74}.CONCLUÍDO,.COLETADO{background:#064e3b;color:#6ee7b7}.FALTOU,.VOLTOU,.CANCELADO,.AUSENTOU-SE,.CARGA-NÃO-APRESENTADA,.ESPERA-CRÍTICA,.ATRASADA{background:#7f1d1d;color:#fca5a5}
 tr.crit td{background:rgba(127,29,29,.25)}.pg{position:absolute;right:2vw;bottom:.6vw;color:var(--mut);font-size:1vw}.err{color:#fca5a5;text-align:center;font-size:1.4vw}
 </style></head><body>
 <div class="top"><h1>RADAR <b>360</b> · GESTÃO À VISTA</h1><span class="d" id="dt"></span><span class="clk" id="clk">--:--</span></div>
 <div class="k" id="k"></div><div class="docas" id="docas"></div><div id="call"></div>
-<div class="tb"><table><thead><tr><th>CHEGADA</th><th>NF</th><th>FORNECEDOR</th><th>TRANSPORTADORA</th><th>PROJETO</th><th>CARGA</th><th>DOCA</th><th>STATUS</th><th>ESPERA</th><th>ALERTA</th></tr></thead><tbody id="rows"></tbody></table></div><div class="pg" id="pg"></div>
+<div class="tb"><table><thead><tr><th>CHEGADA</th><th>NF</th><th>TIPO</th><th>FORNECEDOR</th><th>TRANSPORTADORA</th><th>PROJETO</th><th>STATUS</th><th>ESPERA</th><th>ALERTA</th></tr></thead><tbody id="rows"></tbody></table></div><div class="pg" id="pg"></div>
 <script>
 const T=new URLSearchParams(location.search).get('t')||'';const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cls=s=>String(s||'').replace(/[ ()]/g,'-').replace(/-+/g,'-').replace(/-$/,''),bg=s=>s?`<span class="bg ${cls(s)}">${esc(s)}</span>`:'';
@@ -29,11 +29,11 @@ function tick(){const n=new Date();document.getElementById('clk').textContent=n.
 function fit(){const h=document.querySelector('.tb').clientHeight,rh=Math.max(30,window.innerWidth*0.0245*1.6);PER=Math.max(5,Math.floor((h-window.innerWidth*0.04)/rh))}
 function draw(){if(!D)return;document.getElementById('dt').textContent=D.data;const k=D.kpis;
   const t=(l,v,c)=>`<div class="t"><small>${l}</small><b class="${c}">${v}</b></div>`;
-  document.getElementById('k').innerHTML=t('AGENDADOS',k.agendados,'c1')+t('RECEPÇÃO',k.recepcao,'c2')+t('RECEBENDO',k.recebendo,'c2')+t('RETIDAS',k.retidas,'c2')+t('CONCLUÍDOS',k.concluidos,'c3')+t('FALTOU/VOLTOU',k.faltou,'c4')+t('ESPERA CRÍTICA',k.espera_critica,'c4')+t('PALETES',k.paletes,'c1');
+  document.getElementById('k').innerHTML=t('AGUARDANDO',k.aguardando,'c1')+t('RECEPÇÃO',k.recepcao,'c2')+t('RECEBENDO',k.recebendo,'c2')+t('RETIDAS',k.retidas,'c2')+t('CONCLUÍDOS',k.concluidos,'c3')+t('FALTOU/VOLTOU',k.faltou,'c4')+t('ESPERA CRÍTICA',k.espera_critica,'c4')+t('PALETES',k.paletes,'c1');
   document.getElementById('docas').innerHTML=D.docas.map(d=>`<div class="dc ${d.estado}"><b>${esc(d.nome)}</b><span>${d.estado}</span><i>${esc(d.forn||'\u00a0')}</i></div>`).join('');
   document.getElementById('call').innerHTML=D.chamadas.length?`<div class="call">${D.chamadas.map(c=>`<div><small>CHAMANDO · ${esc(c.hora)}</small>${esc(c.forn)} → ${esc(c.doca)}</div>`).join('')}</div>`:'';
   fit();const A=D.agenda,pages=Math.max(1,Math.ceil(A.length/PER));if(page>=pages)page=0;const sl=A.slice(page*PER,page*PER+PER);
-  document.getElementById('rows').innerHTML=sl.map(r=>`<tr class="${r.alerta==='ESPERA CRÍTICA'?'crit':''}"><td><b>${r.chegada||'—'}</b></td><td>${esc(r.nf)}</td><td>${esc(r.forn)}</td><td>${esc(r.transp)}</td><td>${esc(r.proj)}</td><td>${esc(r.carga)}</td><td>${esc(r.doca)}</td><td>${bg(r.status)}</td><td>${mm(r.espera)}</td><td>${bg(r.alerta)}</td></tr>`).join('')||'<tr><td colspan=10 style="text-align:center;color:#94a3b8;padding:3vw">Sem agendamentos para hoje.</td></tr>';
+  document.getElementById('rows').innerHTML=sl.map(r=>`<tr class="${r.alerta==='ESPERA CRÍTICA'?'crit':''}"><td><b>${r.chegada||'—'}</b></td><td>${esc(r.nf)}</td><td>${esc(r.tipo)}</td><td>${esc(r.forn)}</td><td>${esc(r.transp)}</td><td>${esc(r.proj)}</td><td>${bg(r.status)}</td><td>${mm(r.espera)}</td><td>${bg(r.alerta)}</td></tr>`).join('')||'<tr><td colspan=10 style="text-align:center;color:#94a3b8;padding:3vw">Sem agendamentos para hoje.</td></tr>';
   document.getElementById('pg').textContent=pages>1?`página ${page+1}/${pages}`:''}
 async function load(){try{const r=await fetch('/api/tv'+(T?'?t='+encodeURIComponent(T):''),{cache:'no-store'});if(r.status===401){location='/login';return}const j=await r.json();if(j.error)throw new Error(j.error);D=j;draw()}catch(e){document.getElementById('call').innerHTML=`<div class="err">Sem conexão com a planilha — tentando novamente…</div>`}}
 setInterval(tick,1000);tick();setInterval(load,10000);load();setInterval(()=>{if(D){page++;draw()}},9000);addEventListener('resize',draw);

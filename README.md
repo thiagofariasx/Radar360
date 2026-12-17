@@ -27,15 +27,23 @@ Aba USUARIOS (USUARIO | SENHA | NOME | PERFIL | ATIVO=SIM).
 Perfis: ADMINISTRADOR, ANALISTA/AGENDAMENTO, PORTARIA, OPERAÇÃO/CONFERÊNCIA.
 Os logins e senhas dos usuários ficam SÓ nesta aba (nada de senha de usuário no Render). A linha admin vem com ATIVO=NÃO: troque a senha e coloque SIM. Não deixe a planilha aberta para "qualquer pessoa com o link", pois as senhas ficam nela.
 
+## As 3 fases (colunas do Radar de Recebimento 4.0)
+1. **Agendamento** (Administrativo/Analista): data programada, tipo, tipo de carga, NF, fornecedor, transportadora, empenho, item, projeto, quantidade, status do empenho, volumes, paletes, agendado?, galpão B?, criticidade, 100% conferência, temperatura, observação. O "responsável pelo agendamento" é o usuário logado.
+2. **Chegada da NF** (Portaria/Analista): data real, hora de chegada, motorista e telefone. Muda o status para RECEPÇÃO.
+3. **Recebimento** (Operação/Conferência): conferente, início/fim da conferência, técnico(a), início/fim da análise da NF, doca (opcional), workflow, avaliação. Status RECEBENDO, CONCLUÍDO ou RETIDA (motivo obrigatório).
+Financeiro (status financeiro e data de entrega) é editado em "Editar agendamento".
+Status disponíveis: AGUARDANDO CHEGADA, RECEPÇÃO, RECEBENDO, CONCLUÍDO, RETIDA, FALTOU, VOLTOU, REAGENDADO, COLETADO, CARGA NÃO APRESENTADA, AUSENTOU-SE, AGUARDANDO RECOLHIMENTO, CANCELADO.
+Macro (CBAF, CEAF, CESAF, GH, JUDICIAL, RV, CEBUC) é calculada pelo projeto (aba CONFIG, colunas F e U).
+
 ## Regras que o sistema aplica
-- Trava de capacidade por DIA (máx. agendamentos e paletes nas linhas 9 e 10 da aba CONFIG; 0 = sem limite). Só ADMINISTRADOR pode forçar.
-- Status: AGENDADO, RECEPÇÃO, RECEBENDO, CONCLUÍDO, RETIDA, FALTOU, VOLTOU (+ REAGENDADO e CANCELADO). Ao acusar o recebimento informa-se hora de chegada, motorista, telefone e conferente.
-- Aba Pesquisar NF: acha em que data/status cada NF está agendada (aceita várias NFs coladas).
+- Trava de capacidade por DIA (linhas 9 e 10 da aba CONFIG; 0 = sem limite). Só ADMINISTRADOR pode forçar.
 - Alerta de NF duplicada para o mesmo fornecedor.
 - Doca (opcional) ocupada não aceita outro veículo.
-- Horários de chegada, início de descarga e fim são carimbados automaticamente (fuso America/Fortaleza).
+- Horários de chegada, início e fim são carimbados automaticamente (fuso America/Fortaleza) e podem ser corrigidos nos formulários.
+- Espera = chegada → início da conferência. Alerta "ESPERA CRÍTICA" em RECEPÇÃO acima do limite da aba CONFIG.
 - Toda alteração é gravada na aba AUDITORIA (usuário, campo, valor anterior e novo).
 - Edições manuais na planilha continuam funcionando; o site lê a planilha a cada ~6 s.
+- Aba Pesquisar NF: acha em que data/status cada NF (ou empenho) está agendada; aceita várias coladas.
 
 ## Fase 2 sugerida
 Hora de saída do veículo (check-out), cadastro de fornecedores/docas pelo site, anexos de ocorrência, avisos por WhatsApp/e-mail, integração com o SIGA, PostgreSQL se o volume crescer.
