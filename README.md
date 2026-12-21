@@ -35,15 +35,30 @@ Financeiro (status financeiro e data de entrega) é editado em "Editar agendamen
 Status disponíveis: AGUARDANDO CHEGADA, RECEPÇÃO, RECEBENDO, CONCLUÍDO, RETIDA, FALTOU, VOLTOU, REAGENDADO, COLETADO, CARGA NÃO APRESENTADA, AUSENTOU-SE, AGUARDANDO RECOLHIMENTO, CANCELADO.
 Macro (CBAF, CEAF, CESAF, GH, JUDICIAL, RV, CEBUC) é calculada pelo projeto (aba CONFIG, colunas F e U).
 
-## Regras que o sistema aplica
+## Empenhos, itens e conferência da NF
+- Cadastre antes: **Itens** e **Fornecedores/Transportadoras** (botão azul **+** ao lado do campo; itens também podem ser colados em lote) e depois o **Empenho** (aba Empenhos): nº no padrão `2026NE002145`, projeto, fornecedor, item, quantidade e valor unitário.
+- Ao agendar uma NF do tipo NOTA FISCAL o empenho é obrigatório e o site confere fornecedor, projeto, item, quantidade (contra o **saldo**) e valor unitário/total. Qualquer divergência só passa se o usuário escrever uma observação (ela e o usuário ficam gravados na NF e no Histórico).
+- O saldo é consumido pelas NFs ativas (Aguardando chegada, Recepção, Recebendo, Concluído, Retida). Faltou, Voltou, Reagendado, Cancelado etc. devolvem o saldo. Parcial (50 de 100) mantém o empenho aberto; 51 ou mais acusa divergência.
+
+## Histórico, ocorrências e exclusões
+- Toda criação, edição, mudança de status, cadastro e exclusão grava na aba AUDITORIA, com o **usuário** (login), campo, valor anterior e novo. A aba **Histórico** do site (Administrador e Analista) filtra por texto, aba, usuário e período.
+- Ocorrências ficam sempre ligadas a uma NF; cada tratativa/resolução exige observação e forma uma linha do tempo.
+- Exclusão de agendamento ou item de empenho: só Administrador, com motivo obrigatório (registrado no Histórico).
+
+## Desempenho
+O site lê a planilha para a memória e atualiza em segundo plano a cada ~15–60 s; as gravações vão para a planilha também em segundo plano (indicador "salvando…" no topo). Edições feitas direto na planilha aparecem no site em até ~30 s. Evite editar na planilha a mesma linha que alguém está alterando no site.
+
+## As 3 fases (colunas do Radar de Recebimento 4.0)
+1. **Agendamento**: data programada, tipo, tipo de carga, NF, fornecedor, transportadora, empenho, item, projeto, quantidade, valor unitário, volumes, paletes, agendado?, galpão B?, criticidade, 100% conferência, temperatura, observação.
+2. **Chegada da NF**: data real, hora de chegada, motorista e telefone → RECEPÇÃO.
+3. **Recebimento**: conferente, início/fim da conferência, técnico(a), início/fim da análise da NF, doca (opcional), workflow, avaliação → RECEBENDO / CONCLUÍDO / RETIDA.
+
+## Regras gerais
 - Trava de capacidade por DIA (linhas 9 e 10 da aba CONFIG; 0 = sem limite). Só ADMINISTRADOR pode forçar.
 - Alerta de NF duplicada para o mesmo fornecedor.
-- Doca (opcional) ocupada não aceita outro veículo.
 - Horários de chegada, início e fim são carimbados automaticamente (fuso America/Fortaleza) e podem ser corrigidos nos formulários.
-- Espera = chegada → início da conferência. Alerta "ESPERA CRÍTICA" em RECEPÇÃO acima do limite da aba CONFIG.
-- Toda alteração é gravada na aba AUDITORIA (usuário, campo, valor anterior e novo).
-- Edições manuais na planilha continuam funcionando; o site lê a planilha a cada ~6 s.
-- Aba Pesquisar NF: acha em que data/status cada NF (ou empenho) está agendada; aceita várias coladas.
+- Espera = chegada → início da conferência; "ESPERA CRÍTICA" em RECEPÇÃO acima do limite da aba CONFIG.
+- As abas ITENS e OCORRENCIA_HIST são criadas automaticamente pelo site no primeiro uso.
 
 ## Fase 2 sugerida
 Hora de saída do veículo (check-out), cadastro de fornecedores/docas pelo site, anexos de ocorrência, avisos por WhatsApp/e-mail, integração com o SIGA, PostgreSQL se o volume crescer.

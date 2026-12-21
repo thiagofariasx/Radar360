@@ -1,20 +1,18 @@
 # -*- coding: utf-8 -*-
-"""RADAR 360 - Agendamento e recebimento (RV Ímola). Flask + Google Sheets como BD."""
-import os, io, csv, json, re, time, hmac, threading, datetime as dt
+"""RADAR 360 - Agendamento e recebimento (RV Ímola). Flask + Google Sheets como BD (com cache em memória e gravação em segundo plano)."""
+import os, io, csv, json, re, time, hmac, atexit, queue, hashlib, threading, collections, datetime as dt
 from zoneinfo import ZoneInfo
 from flask import Flask, request, session, jsonify, render_template, redirect, Response
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY") or os.urandom(24).hex()
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
-                  SESSION_COOKIE_SECURE=bool(os.environ.get("RENDER")),
-                  PERMANENT_SESSION_LIFETIME=dt.timedelta(hours=12))
+                  SESSION_COOKIE_SECURE=bool(os.environ.get("RENDER")), PERMANENT_SESSION_LIFETIME=dt.timedelta(hours=12))
 
 TZ = ZoneInfo(os.environ.get("TZ_NAME", "America/Fortaleza"))
 EPOCH = dt.date(1899, 12, 30)
 TV_TOKEN = os.environ.get("TV_TOKEN", "")
 DEMO = os.environ.get("RADAR_DEMO") == "1"
-CACHE_TTL = float(os.environ.get("CACHE_TTL", "6"))
 SHEET_ID = os.environ.get("SHEET_ID") or "1mgYHJvFJc2_C2xgGYy4wSnJgFGsTA0fzxMzPdCfPg-g"
 CRED_PATHS = [os.environ.get("GOOGLE_CREDENTIALS_FILE", ""), "credentials.json", "/etc/secrets/credentials.json"]
 
@@ -22,52 +20,71 @@ ADM, ANA, POR, OPE = "ADMINISTRADOR", "ANALISTA/AGENDAMENTO", "PORTARIA", "OPERA
 
 # ---------------------------------------------------------------- colunas (ordem = ordem das colunas de ENTRADA na planilha)
 SPECS = {
-    "AGENDAMENTOS": ["id", "data", "data_real", "status", "tipo", "carga", "emp", "nf", "item", "proj", "qtd", "st_emp", "vol", "pal",
+    "AGENDAMENTOS": ["id", "data", "data_real", "status", "tipo", "carga", "emp", "nf", "item", "proj", "qtd", "vunit", "vtotal", "st_emp", "vol", "pal",
                      "forn", "transp", "agend", "galpb", "crit", "conf100", "chegada", "mot", "tel", "resp", "temp", "doca",
-                     "conf", "ini", "fim", "tec", "ini_an", "fim_an", "workflow", "aval", "fin", "dt_entrega", "notas"],
+                     "conf", "ini", "fim", "tec", "ini_an", "fim_an", "workflow", "aval", "fin", "dt_entrega", "div", "div_obs", "div_por", "notas"],
     "CHAMADAS_DOCA": ["id", "data", "doca", "hora", "ini", "por", "status"],
     "VIDA_UTIL": ["data", "nf", "emp", "proj", "forn", "cod", "desc", "lote", "fab", "val", "qtd", "min"],
-    "EMPENHOS": ["emp", "data", "proj", "forn", "cod", "desc", "qtd", "prazo", "obs"],
-    "OCORRENCIAS": ["id", "data", "hora", "idag", "nf", "forn", "transp", "tipo", "grav", "desc", "acao", "por",
-                    "status", "prazo", "dres", "link"],
+    "EMPENHOS": ["emp", "data", "proj", "forn", "cod", "desc", "qtd", "vunit", "obs"],
+    "OCORRENCIAS": ["id", "data", "hora", "idag", "nf", "forn", "transp", "tipo", "grav", "desc", "acao", "por", "status", "prazo", "dres", "link"],
+    "OCORRENCIA_HIST": ["oid", "ts", "user", "status", "obs"],
+    "AUDITORIA": ["ts", "user", "aba", "rid", "campo", "antes", "depois", "acao", "ref"],
     "USUARIOS": ["usuario", "senha", "nome", "perfil", "ativo"],
     "DOCAS": ["nome", "tipo", "ativa"],
     "FORNECEDORES": ["nome"],
     "TRANSPORTADORAS": ["nome"],
+    "ITENS": ["cod", "desc", "ativo"],
 }
-MAXROW = {"AGENDAMENTOS": 20000, "DOCAS": 31, "FORNECEDORES": 2000, "TRANSPORTADORAS": 2000, "USUARIOS": 201}
+HEADERS = {"OCORRENCIA_HIST": ["OCORRÊNCIA", "DATA/HORA", "USUÁRIO", "STATUS", "OBSERVAÇÃO"], "ITENS": ["CÓDIGO", "DESCRIÇÃO", "ATIVO"],
+           "AUDITORIA": ["DATA/HORA", "USUÁRIO", "ABA", "ID DO REGISTRO", "CAMPO", "VALOR ANTERIOR", "VALOR NOVO", "AÇÃO", "REFERÊNCIA"]}
+MAXROW = {"AGENDAMENTOS": 30000, "EMPENHOS": 5000, "AUDITORIA": 60000, "OCORRENCIA_HIST": 20000, "ITENS": 30000, "DOCAS": 31,
+          "FORNECEDORES": 3000, "TRANSPORTADORAS": 3000, "USUARIOS": 201}
+RAW_TABS = {"CONFIG": (24, 80)}
+TTL = {"AGENDAMENTOS": 15, "CHAMADAS_DOCA": 15, "OCORRENCIAS": 20, "OCORRENCIA_HIST": 30, "USUARIOS": 20, "EMPENHOS": 20, "VIDA_UTIL": 30, "AUDITORIA": 45}
 DATE_KEYS = {"data", "data_real", "dt_entrega", "fab", "val", "prazo", "dres"}
 TIME_KEYS = {"chegada", "ini", "fim", "ini_an", "fim_an", "hora"}
-NUM_KEYS = {"vol", "pal", "qtd", "min"}
+NUM_KEYS = {"vol", "pal", "qtd", "min", "vunit", "vtotal"}
+
 INICIAL = "AGUARDANDO CHEGADA"
 STATUS_LIST = [INICIAL, "RECEPÇÃO", "RECEBENDO", "CONCLUÍDO", "RETIDA", "FALTOU", "VOLTOU", "REAGENDADO", "COLETADO",
                "CARGA NÃO APRESENTADA", "AUSENTOU-SE", "AGUARDANDO RECOLHIMENTO", "CANCELADO"]
 INACTIVE = ("CANCELADO", "REAGENDADO")
-_adm_ana, _all_ops = {ADM, ANA}, {ADM, ANA, POR, OPE}
+CONSOME = {INICIAL, "RECEPÇÃO", "RECEBENDO", "CONCLUÍDO", "RETIDA"}     # status que consomem o saldo do empenho
+_adm_ana = {ADM, ANA}
 STATUS_PERM = {INICIAL: {ADM, ANA}, "RECEPÇÃO": {ADM, ANA, POR}, "RECEBENDO": {ADM, OPE}, "CONCLUÍDO": {ADM, OPE},
                "RETIDA": {ADM, OPE, ANA}, "FALTOU": {ADM, ANA, POR}, "VOLTOU": {ADM, ANA, POR}, "AUSENTOU-SE": {ADM, ANA, POR},
                "CARGA NÃO APRESENTADA": {ADM, ANA, POR}, "COLETADO": {ADM, ANA, OPE}, "AGUARDANDO RECOLHIMENTO": {ADM, ANA, OPE},
                "CANCELADO": _adm_ana, "REAGENDADO": _adm_ana}
-CAN = {"agenda_criar": {ADM, ANA}, "agenda_editar": {ADM, ANA}, "chamar": {ADM, POR, OPE},
-       "vida_util": {ADM, OPE}, "empenho": {ADM, ANA}, "ocorrencia": {ADM, ANA, POR, OPE}, "operar": {ADM, OPE}}
-# fases: 1 agendamento | 2 chegada da NF | 3 recebimento | 4 financeiro
-F1 = {"data", "tipo", "carga", "emp", "nf", "item", "proj", "qtd", "st_emp", "vol", "pal", "forn", "transp", "agend", "galpb", "crit", "conf100", "temp"}
+CAN = {"agenda_criar": {ADM, ANA}, "agenda_editar": {ADM, ANA}, "chamar": {ADM, POR, OPE}, "vida_util": {ADM, OPE}, "empenho": {ADM, ANA},
+       "ocorrencia": {ADM, ANA, POR, OPE}, "operar": {ADM, OPE}, "cadastro": {ADM, ANA}, "historico": {ADM, ANA}, "excluir": {ADM}}
+F1 = {"data", "tipo", "carga", "emp", "nf", "item", "proj", "qtd", "vunit", "vol", "pal", "forn", "transp", "agend", "galpb", "crit", "conf100", "temp"}
 F2 = {"data_real", "chegada", "mot", "tel"}
 F3 = {"doca", "conf", "ini", "fim", "tec", "ini_an", "fim_an", "workflow", "aval"}
 F4 = {"fin", "dt_entrega"}
-EDIT_FIELDS = {ADM: set(SPECS["AGENDAMENTOS"]) - {"id", "resp", "status"}, ANA: F1 | F2 | F4 | {"notas"}, POR: F2 | {"notas"}, OPE: F3 | {"mot", "tel", "notas"}}
-EDIT_ALL = set(SPECS["AGENDAMENTOS"]) - {"id"}
+EDIT_FIELDS = {ADM: set(SPECS["AGENDAMENTOS"]) - {"id", "resp", "status", "vtotal", "st_emp", "div", "div_obs", "div_por"},
+               ANA: F1 | F2 | F4 | {"notas"}, POR: F2 | {"notas"}, OPE: F3 | {"mot", "tel", "notas"}}
+VALIDA_KEYS = ("emp", "item", "proj", "forn", "transp", "qtd", "vunit", "tipo")
+EMP_RE = re.compile(r"^(20\d{2})NE(\d{6})$")
 
 
-# ---------------------------------------------------------------- utilidades de data/hora
+# ---------------------------------------------------------------- utilidades
 def now(): return dt.datetime.now(TZ)
 def today_ser(): return (now().date() - EPOCH).days
 def now_frac():
     n = now(); return (n.hour * 3600 + n.minute * 60) / 86400
+def now_ts():
+    n = now(); return (n.date() - EPOCH).days + (n.hour * 3600 + n.minute * 60 + n.second) / 86400
 def is_num(v): return isinstance(v, (int, float)) and not isinstance(v, bool)
 def num(v):
     try: return float(v)
     except Exception: return 0.0
+def nm(s): return re.sub(r"\s+", " ", str(s)).strip().upper()
+def norm_emp(s): return re.sub(r"[\s.\-/]", "", str(s)).upper()
+def item_cod(s):
+    s = str(s).strip(); m = re.match(r"^\s*([A-Za-z0-9./]+)\s*-\s*", s)
+    return (m[1] if m else s).upper()
+def fnum(x): x = round(float(x), 3); return str(int(x)) if x == int(x) else str(x).replace(".", ",")
+def fmoney(x): return f"{float(x):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 def date2ser(v):
     if v in ("", None): return ""
@@ -77,20 +94,16 @@ def date2ser(v):
     except Exception: pass
     m = re.match(r"(\d{1,2})/(\d{1,2})/(\d{4})", s)
     return (dt.date(int(m[3]), int(m[2]), int(m[1])) - EPOCH).days if m else ""
-
 def ser2date(v):
     if is_num(v): return (EPOCH + dt.timedelta(days=int(v))).isoformat()
     if isinstance(v, str) and v:
-        s = date2ser(v)
-        return ser2date(s) if s != "" else ""
+        s = date2ser(v); return ser2date(s) if s != "" else ""
     return ""
-
 def time2ser(v):
     if v in ("", None): return ""
     if is_num(v): return float(v) % 1
     m = re.match(r"(\d{1,2}):(\d{2})", str(v).strip())
     return (int(m[1]) * 60 + int(m[2])) / 1440 if m else ""
-
 def ser2time(v):
     if is_num(v):
         mins = int(round((float(v) % 1) * 1440)) % 1440
@@ -99,22 +112,23 @@ def ser2time(v):
         m = re.match(r"(\d{1,2}):(\d{2})", v.strip())
         if m: return f"{int(m[1]):02d}:{m[2]}"
     return ""
-
+def ts2str(v):
+    if not is_num(v): return ""
+    d = int(v); secs = int(round((v - d) * 86400)); x = dt.datetime.combine(EPOCH + dt.timedelta(days=d), dt.time()) + dt.timedelta(seconds=secs)
+    return x.strftime("%d/%m/%Y %H:%M")
 def clean(s):
     s = str(s).strip()
     return "'" + s if s and s[0] in "=+-@" else s
-
 def parse_in(k, v):
     if k in DATE_KEYS: return date2ser(v)
     if k in TIME_KEYS: return time2ser(v)
     if k in NUM_KEYS:
         if v in ("", None): return ""
         try:
-            f = float(str(v).replace(",", "."))
-            return int(f) if f == int(f) else f
+            f = float(str(v).replace(",", ".")); return int(f) if f == int(f) else f
         except Exception: return ""
+    if k == "emp": return norm_emp(v) if v else ""
     return clean(v) if v is not None else ""
-
 def pub(d):
     o = {}
     for k, v in d.items():
@@ -133,129 +147,150 @@ class SheetsStore:
     def __init__(self):
         import gspread
         from google.oauth2.service_account import Credentials
-        raw = os.environ.get("GOOGLE_CREDENTIALS")
-        info = None
+        raw = os.environ.get("GOOGLE_CREDENTIALS"); info = None
         if raw: info = json.loads(raw)
         else:
             for p in CRED_PATHS:
                 if p and os.path.exists(p):
                     with open(p, encoding="utf-8") as f: info = json.load(f)
                     break
-        if not info:
-            raise RuntimeError("Arquivo de credenciais do Google não encontrado (credentials.json ou /etc/secrets/credentials.json).")
+        if not info: raise RuntimeError("Arquivo de credenciais do Google não encontrado (credentials.json ou /etc/secrets/credentials.json).")
         if not os.environ.get("SECRET_KEY"):
-            import hashlib
             app.secret_key = hashlib.sha256(("radar360|" + info.get("private_key", "")).encode()).hexdigest()
         creds = Credentials.from_service_account_info(info, scopes=["https://www.googleapis.com/auth/spreadsheets"])
         self.email = info.get("client_email", "")
-        try:
-            self.sh = gspread.authorize(creds).open_by_key(SHEET_ID)
-        except Exception as e:
-            raise RuntimeError(f"Não consegui abrir a planilha. Compartilhe-a como Editor com {self.email} ({type(e).__name__}).")
+        try: self.sh = gspread.authorize(creds).open_by_key(SHEET_ID)
+        except Exception as e: raise RuntimeError(f"Não consegui abrir a planilha. Compartilhe-a como Editor com {self.email} ({type(e).__name__}).")
         self._ws = {}
     def ws(self, tab):
-        if tab not in self._ws: self._ws[tab] = self.sh.worksheet(tab)
+        if tab not in self._ws:
+            import gspread
+            try: self._ws[tab] = self.sh.worksheet(tab)
+            except gspread.WorksheetNotFound:
+                keys = SPECS.get(tab)
+                if not keys: raise
+                w = self.sh.add_worksheet(title=tab, rows=2000, cols=len(keys) + 1)
+                w.update(range_name=f"A1:{colname(len(keys))}1", values=[HEADERS.get(tab, [k.upper() for k in keys])], value_input_option="USER_ENTERED")
+                self._ws[tab] = w
         return self._ws[tab]
     def read(self, tab, ncols, maxrow):
         return [list(r) for r in self.ws(tab).get(f"A1:{colname(ncols)}{maxrow}", value_render_option="UNFORMATTED_VALUE")]
-    def write(self, tab, row, values):
-        ws = self.ws(tab)
-        if row > ws.row_count: ws.add_rows(max(1000, row - ws.row_count + 500))
-        ws.update(range_name=f"A{row}:{colname(len(values))}{row}", values=[values], value_input_option="USER_ENTERED")
-    def append(self, tab, rows):
-        self.ws(tab).append_rows(rows, value_input_option="USER_ENTERED", table_range="A1")
+    def write_many(self, tab, items):
+        ws = self.ws(tab); top = max(r for r, _ in items)
+        if top > ws.row_count: ws.add_rows(max(1000, top - ws.row_count + 500))
+        ws.batch_update([{"range": f"A{r}:{colname(len(v))}{r}", "values": [v]} for r, v in items], value_input_option="USER_ENTERED")
 
 class MemoryStore:
     """Modo demonstração (RADAR_DEMO=1): tudo em memória, sem Google."""
     def __init__(self):
         self.t = {}
         for tab, keys in SPECS.items(): self.t[tab] = [[k.upper() for k in keys]]
-        td = today_ser()
+        td = today_ser(); h = lambda hh, mm=0: (hh * 60 + mm) / 1440
         def put(tab, **kw): self.t[tab].append([kw.get(k, "") for k in SPECS[tab]])
         for n in ("DOCA 01", "DOCA 02", "DOCA 03", "DOCA 04"): put("DOCAS", nome=n, tipo="GERAL", ativa="SIM")
-        for n in ("PRATI", "ATHENA", "ONCOEXO", "HIPOLABOR", "FRESENIUS"): put("FORNECEDORES", nome=n)
-        for n in ("TRAGETTA", "CORREIOS", "FEDEX", "VRM LOG"): put("TRANSPORTADORAS", nome=n)
+        for n in ("PRATI", "ATHENA", "ONCOEXO", "HIPOLABOR", "FRESENIUS", "ABBVIE FARMACEUTICA"): put("FORNECEDORES", nome=n)
+        for n in ("TRAGETTA", "CORREIOS", "FEDEX", "VRM LOG", "ACETTE TRANSPORTES"): put("TRANSPORTADORAS", nome=n)
+        for c, d in (("285", "PANO DE PIA"), ("14029", "METFORMINA 500 MG"), ("156", "CLORETO DE SODIO 0,9%"), ("170", "VANCOMICINA 500 MG")): put("ITENS", cod=c, desc=d, ativo="SIM")
         put("USUARIOS", usuario="admin", senha="admin", nome="Administrador", perfil=ADM, ativo="SIM")
         put("USUARIOS", usuario="agenda", senha="agenda", nome="Analista", perfil=ANA, ativo="SIM")
         put("USUARIOS", usuario="portaria", senha="portaria", nome="Portaria", perfil=POR, ativo="SIM")
         put("USUARIOS", usuario="doca", senha="doca", nome="Conferente", perfil=OPE, ativo="SIM")
-        h = lambda hh, mm=0: (hh * 60 + mm) / 1440
-        T = [("AG-0001", td, td, "NOTA FISCAL", "Medicamento", "10234", "14029 - METFORMINA 500 MG", "AFB", 2000, "TOTAL", "PRATI", "TRAGETTA", "D0", "15° - 30°", "Carlos", "11 99999-0001", "CONCLUÍDO", "Regis", "Maria", h(6, 55), h(7, 5), h(8, 10), 12, 3),
-             ("AG-0002", td, td, "NOTA FISCAL", "Material", "88121", "156 - CLORETO DE SODIO 0,9%", "GESTÃO HOSPITALAR", 800, "PARCIAL", "ATHENA", "CORREIOS", "D", "15° - 30°", "Marcos", "85 98888-0002", "RECEBENDO", "Jorge", "", h(8, 20), h(8, 30), "", 8, 1),
-             ("AG-0003", td, td, "REPOSIÇÃO", "Medicamento", "55012", "170 - VANCOMICINA 500 MG", "PROJETO JUDICIAL", 300, "TOTAL", "ONCOEXO", "FEDEX", "D+1", "02° - 08°", "Ana", "85 97777-0003", "RECEPÇÃO", "", "", h(9, 5), "", "", 4, 1),
-             ("AG-0004", td, "", "NOTA FISCAL", "Dieta", "77881", "1711 - DIETA HIPERCALORICA", "AFB", 600, "TOTAL", "HIPOLABOR", "VRM LOG", "", "15° - 25°", "", "", INICIAL, "", "", "", "", "", 40, 20),
-             ("AG-0005", td, td, "NOTA FISCAL", "Material", "99120", "1057 - AMOXICILINA 50 MG/ML", "ESTRATÉGICO", 100, "PARCIAL", "FRESENIUS", "TRAGETTA", "D+2", "15° - 30°", "Rui", "85 96666-0005", "RETIDA", "Filipe", "Bruna", h(10), h(10, 20), "", 22, 6),
-             ("AG-0006", td + 1, "", "NOTA FISCAL", "Medicamento", "40551", "14029 - METFORMINA 500 MG", "AFB", 900, "TOTAL", "PRATI", "TRAGETTA", "", "15° - 30°", "", "", INICIAL, "", "", "", "", "", 30, 8),
-             ("AG-0007", td + 1, "", "CORREIOS", "Medicamento", "40552", "BR0350542 - CANETA INSULINA", "DIABETES", 50, "TOTAL", "ATHENA", "CORREIOS", "", "02° - 08°", "", "", INICIAL, "", "", "", "", "", 10, 2),
-             ("AG-0008", td + 3, "", "NOTA FISCAL", "Dieta", "71230", "1718 - DIETA NORMO", "ESPECIALIZADO", 70, "TOTAL", "ONCOEXO", "CORREIOS", "", "15° - 30°", "", "", INICIAL, "", "", "", "", "", 6, 1),
-             ("AG-0009", td - 1, td - 1, "NOTA FISCAL", "Material", "66100", "156 - CLORETO DE SODIO", "AFB", 500, "TOTAL", "HIPOLABOR", "VRM LOG", "D0", "15° - 30°", "Rita", "85 95555-0009", "CONCLUÍDO", "Elicardo", "Bruna", h(10), h(10, 15), h(11, 30), 25, 7)]
-        for (i, dd, dr, tp, ca, nf, it, pj, qt, se, f, tr, cr, tm, mo, tl, st, cf, tc, ch, ini, fim, vo, pa) in T:
-            put("AGENDAMENTOS", id=i, data=dd, data_real=dr, status=st, tipo=tp, carga=ca, emp="EMP-2026-001", nf=nf, item=it, proj=pj, qtd=qt, st_emp=se,
-                vol=vo, pal=pa, forn=f, transp=tr, agend="SIM", galpb="NÃO", crit=cr, conf100="NÃO", chegada=ch, mot=mo, tel=tl, resp="Rafael", temp=tm,
-                conf=cf, ini=ini, fim=fim, tec=tc, aval="☆☆☆☆☆", fin="-")
-        put("EMPENHOS", emp="EMP-2026-001", data=td - 20, proj="AFB", forn="PRATI", cod="789001", desc="COMPRIMIDO 500MG", qtd=2000, prazo=td + 10)
-        put("VIDA_UTIL", data=td, nf="10234", emp="EMP-2026-001", proj="AFB", forn="PRATI", cod="789001", desc="COMPRIMIDO 500MG",
-            lote="L26A", fab=td - 300, val=td + 430, qtd=500)
-        put("OCORRENCIAS", id="OC-0001", data=td, hora=h(7, 40), idag="AG-0001", nf="10234", forn="PRATI", transp="TRAGETTA",
-            tipo="AVARIA", grav="MÉDIA", desc="2 caixas amassadas na paleta 1", acao="Segregado e fotografado", por="Conferente", status="ABERTA", prazo=td + 5)
+        put("EMPENHOS", emp="2026NE002454", data=td - 10, proj="AFB", forn="ABBVIE FARMACEUTICA", cod="285", desc="PANO DE PIA", qtd=100, vunit=3.2)
+        put("EMPENHOS", emp="2026NE002145", data=td - 20, proj="AFB", forn="PRATI", cod="14029", desc="METFORMINA 500 MG", qtd=2000, vunit=0.45)
+        T = [("AG-0001", td, td, "NOTA FISCAL", "Material", "2026NE002454", "7575", "285 - PANO DE PIA", "AFB", 50, 3.2, "PARCIAL", "ABBVIE FARMACEUTICA", "ACETTE TRANSPORTES", "RECEPÇÃO", "PEDRO", "85 99555-4410", h(7, 58), "", "", ""),
+             ("AG-0002", td, td, "NOTA FISCAL", "Medicamento", "2026NE002145", "10234", "14029 - METFORMINA 500 MG", "AFB", 1200, 0.45, "PARCIAL", "PRATI", "TRAGETTA", "RECEBENDO", "Marcos", "85 98888-0002", h(8, 20), h(8, 30), "Jorge", ""),
+             ("AG-0003", td, "", "NOTA FISCAL", "Medicamento", "2026NE002145", "55012", "14029 - METFORMINA 500 MG", "AFB", 300, 0.45, "PARCIAL", "PRATI", "FEDEX", INICIAL, "", "", "", "", "", ""),
+             ("AG-0004", td - 1, td - 1, "NOTA FISCAL", "Material", "2026NE002145", "66100", "14029 - METFORMINA 500 MG", "AFB", 500, 0.45, "PARCIAL", "PRATI", "FEDEX", "CONCLUÍDO", "Rita", "85 95555-0009", h(10), h(10, 15), "Bruna", h(11, 30))]
+        for (i, dd, dr, tp, ca, emp, nf, it, pj, qt, vu, se, f, tr, st, mo, tl, ch, ini, cf, fim) in T:
+            put("AGENDAMENTOS", id=i, data=dd, data_real=dr, status=st, tipo=tp, carga=ca, emp=emp, nf=nf, item=it, proj=pj, qtd=qt, vunit=vu, vtotal=round(qt * vu, 2), st_emp=se,
+                vol=5, pal=2, forn=f, transp=tr, agend="SIM", galpb="NÃO", crit="D", conf100="NÃO", chegada=ch, mot=mo, tel=tl, resp="Rafael", temp="15° - 30°",
+                conf=cf, ini=ini, fim=fim, aval="☆☆☆☆☆", fin="-")
+        put("OCORRENCIAS", id="OC-0001", data=td, hora=h(7, 40), idag="AG-0002", nf="10234", forn="PRATI", transp="TRAGETTA", tipo="AVARIA", grav="MÉDIA",
+            desc="2 caixas amassadas na paleta 1", acao="Segregado e fotografado", por="Conferente", status="ABERTA")
+        put("OCORRENCIA_HIST", oid="OC-0001", ts=now_ts(), user="doca", status="ABERTA", obs="2 caixas amassadas na paleta 1")
         cfg = [[""] * 24 for _ in range(80)]
-        names = ["", "", "", "", "STATUS", "PROJETO", "TIPO DE CARGA", "", "SIM/NÃO", "PERFIL", "TIPO DE OCORRÊNCIA", "GRAVIDADE", "STATUS OCORRÊNCIA", "STATUS CHAMADA",
-                 "TIPO", "STATUS EMPENHO", "CRITICIDADE", "TEMPERATURA", "AVALIAÇÃO", "STATUS FINAN", "MACRO", "CONFERENTES", "TÉCNICOS", "RESPONSÁVEIS"]
-        cfg[0] = names
-        for i, v in enumerate([15, 60, 4, 40, 0.75, 90, 0.9], 1): cfg[i][1] = v
-        lists = {4: STATUS_LIST, 5: ["AFB", "AFB PORTARIA 7052", "AFS", "GESTÃO HOSPITALAR", "PROJETO JUDICIAL", "ESTRATÉGICO", "ESPECIALIZADO", "DIABETES", "DST/AIDS", "ODONTOLÓGICO", "COVID", "TESOURO", "INFECÇÃO OPORTUNISTA"],
-                 6: ["Material", "Dieta", "Medicamento"],
+        cfg[0] = ["", "", "", "", "STATUS", "PROJETO", "TIPO DE CARGA", "", "SIM/NÃO", "PERFIL", "TIPO DE OCORRÊNCIA", "GRAVIDADE", "STATUS OCORRÊNCIA", "STATUS CHAMADA",
+                  "TIPO", "STATUS EMPENHO", "CRITICIDADE", "TEMPERATURA", "AVALIAÇÃO", "STATUS FINAN", "MACRO", "CONFERENTES", "TÉCNICOS", "RESPONSÁVEIS"]
+        for i, v in enumerate([15, 60, 0, 0, 0.75, 90, 0.9, 0, 0], 1): cfg[i][1] = v
+        cfg[8][1] = 0; cfg[9][1] = 0
+        lists = {4: STATUS_LIST, 5: ["AFB", "AFS", "GESTÃO HOSPITALAR", "PROJETO JUDICIAL", "ESTRATÉGICO", "ESPECIALIZADO", "DIABETES"], 6: ["Material", "Dieta", "Medicamento"],
                  8: ["SIM", "NÃO"], 9: [ADM, ANA, POR, OPE],
+                 10: ["AVARIA", "FALTA", "SOBRA", "DIVERGÊNCIA DE NF", "LOTE/VALIDADE DIVERGENTE", "VIDA ÚTIL INSUFICIENTE", "TEMPERATURA FORA DA FAIXA", "EMBALAGEM VIOLADA", "DOCUMENTAÇÃO", "OUTROS"],
+                 11: ["BAIXA", "MÉDIA", "ALTA", "CRÍTICA"], 12: ["ABERTA", "EM TRATATIVA", "RESOLVIDA", "CANCELADA"], 13: ["CHAMADO", "EM ATENDIMENTO", "ATENDIDO", "NÃO COMPARECEU"],
                  14: ["NOTA FISCAL", "REVERSA", "REPOSIÇÃO", "CORREIOS", "EMPRESTIMO", "PERMUTA", "BONIFICAÇÃO", "TROCA DE PROJETO", "COMODATO", "IMPORTADO", "DOAÇÃO"],
                  15: ["TOTAL", "PARCIAL", "CANCELADO"], 16: ["D0", "D", "D+1", "D+2", "D+3"], 17: ["02° - 08°", "15° - 25°", "15° - 30°", "02° - 30°"],
-                 18: ["☆☆☆☆☆", "★☆☆☆☆", "★★☆☆☆", "★★★☆☆", "★★★★☆", "★★★★★"], 19: ["ENTREGUE", "-"],
-                 20: ["CBAF", "CBAF", "CBAF", "CEAF", "CESAF", "GH", "JUDICIAL", "CESAF", "CEAF", "CBAF", "CEAF"],
-                 21: ["REGIS", "ELICARDO", "FILIPE", "JORGE", "SERGIO"], 22: ["MARIA", "BRUNA", "SILVIA", "MONIQUE"], 23: ["IGOR", "RAFAEL"],
-                 10: ["AVARIA", "FALTA", "SOBRA", "DIVERGÊNCIA DE NF", "LOTE/VALIDADE DIVERGENTE", "VIDA ÚTIL INSUFICIENTE", "TEMPERATURA FORA DA FAIXA", "EMBALAGEM VIOLADA", "DOCUMENTAÇÃO", "ATRASO/NO-SHOW", "OUTROS"],
-                 11: ["BAIXA", "MÉDIA", "ALTA", "CRÍTICA"], 12: ["ABERTA", "EM TRATATIVA", "RESOLVIDA", "CANCELADA"], 13: ["CHAMADO", "EM ATENDIMENTO", "ATENDIDO", "NÃO COMPARECEU"]}
+                 18: ["☆☆☆☆☆", "★☆☆☆☆", "★★☆☆☆", "★★★☆☆", "★★★★☆", "★★★★★"], 19: ["ENTREGUE", "-"], 20: ["CBAF", "CBAF", "CESAF", "GH", "JUDICIAL", "CESAF", "CEAF"],
+                 21: ["REGIS", "ELICARDO", "FILIPE", "JORGE", "SERGIO"], 22: ["MARIA", "BRUNA", "SILVIA", "MONIQUE"], 23: ["IGOR", "RAFAEL"]}
         for c, vals in lists.items():
             for i, v in enumerate(vals, 1): cfg[i][c] = v
         self.t["CONFIG"] = cfg
-        self.t["AUDITORIA"] = []
-    def read(self, tab, ncols, maxrow):
-        return [list(r[:ncols]) for r in self.t[tab][:maxrow]]
-    def write(self, tab, row, values):
-        while len(self.t[tab]) < row: self.t[tab].append([])
-        self.t[tab][row - 1] = list(values)
-    def append(self, tab, rows): self.t[tab].extend(rows)
+    def read(self, tab, ncols, maxrow): return [list(r[:ncols]) for r in self.t[tab][:maxrow]]
+    def write_many(self, tab, items):
+        for row, values in items:
+            while len(self.t[tab]) < row: self.t[tab].append([])
+            self.t[tab][row - 1] = list(values)
 
 
 class DB:
+    """Cache em memória (leitura instantânea) + fila de gravação em segundo plano + atualização periódica a partir da planilha."""
     def __init__(self, store):
-        self.s, self.cache, self.lock = store, {}, threading.RLock()
-    def _raw(self, tab, ncols, maxrow, ttl):
-        e = self.cache.get(tab)
-        if e and time.time() - e[0] < ttl: return e[1]
-        raw = self.s.read(tab, ncols, maxrow)
-        self.cache[tab] = (time.time(), raw)
-        return raw
-    def table(self, tab, fresh=False):
-        """-> (linhas preenchidas como dict, primeira linha livre)"""
-        keys = SPECS[tab]
-        raw = self._raw(tab, len(keys), MAXROW.get(tab, 1001), 0 if fresh else CACHE_TTL)
-        out, free = [], None
+        self.s, self.lock, self.tabs = store, threading.RLock(), {}
+        self.llock = collections.defaultdict(threading.Lock)
+        self.q, self.pend, self.err = queue.Queue(), collections.Counter(), ""
+        threading.Thread(target=self._writer, daemon=True).start()
+        threading.Thread(target=self._refresher, daemon=True).start()
+        atexit.register(self.flush)
+
+    # ---- leitura
+    def _parse(self, tab, raw):
+        keys = SPECS[tab]; rows = {}
         for i, r in enumerate(raw[1:], start=2):
             r = list(r) + [""] * (len(keys) - len(r))
             d = {k: (v.strip() if isinstance(v, str) else ("" if v is None else v)) for k, v in zip(keys, r)}
-            d["_row"] = i
-            if d[keys[0]] == "":
-                if free is None: free = i
-                continue
-            out.append(d)
-        return out, (free or len(raw) + 1)
-    def rows(self, tab, fresh=False): return self.table(tab, fresh)[0]
+            if d[keys[0]] == "": continue
+            d["_row"] = i; rows[i] = d
+        return rows, len(raw)
+    def _read(self, tab):
+        if tab in RAW_TABS:
+            nc, mr = RAW_TABS[tab]; raw = self.s.read(tab, nc, mr)
+            return {"raw": raw, "rows": {}, "max": len(raw), "ver": 1, "ts": time.time(), "list": None, "sig": hashlib.md5(repr(raw).encode()).hexdigest()}
+        raw = self.s.read(tab, len(SPECS[tab]), MAXROW.get(tab, 1001)); rows, mx = self._parse(tab, raw)
+        return {"rows": rows, "max": mx, "ver": 1, "ts": time.time(), "list": None, "sig": hashlib.md5(repr(raw).encode()).hexdigest()}
+    def _ent(self, tab):
+        e = self.tabs.get(tab)
+        if e: return e
+        with self.llock[tab]:
+            e = self.tabs.get(tab)
+            if not e: e = self.tabs[tab] = self._read(tab)
+            return e
+    def table(self, tab, fresh=False):
+        e = self._ent(tab)
+        with self.lock:
+            if e["list"] is None: e["list"] = sorted(e["rows"].values(), key=lambda d: d["_row"])
+            used, mx = e["rows"], e["max"]
+            free = next((i for i in range(2, mx + 1) if i not in used), mx + 1)
+            return e["list"], free
+    def rows(self, tab, fresh=False): return self.table(tab)[0]
+    def ver(self, *tabs): return sum(self._ent(t)["ver"] for t in tabs)
+    def pending(self): return sum(self.pend.values())
+
+    # ---- escrita (memória primeiro; planilha em segundo plano)
     def save(self, tab, d, row):
-        vals = [d.get(k, "") for k in SPECS[tab]]
-        self.s.write(tab, row, vals)
-        self.cache.pop(tab, None)
-        d["_row"] = row
+        keys = SPECS[tab]; vals = [d.get(k, "") for k in keys]; e = self._ent(tab)
+        with self.lock:
+            d["_row"] = row
+            if d.get(keys[0]) in ("", None): e["rows"].pop(row, None)
+            else: e["rows"][row] = d
+            e["max"] = max(e["max"], row); e["ver"] += 1; e["list"] = None
+            self.pend[tab] += 1; self.q.put((tab, row, vals))
+    def add(self, tab, d):
+        with self.lock:
+            lst, free = self.table(tab); self.save(tab, d, free)
+    def add_many(self, tab, ds):
+        with self.lock:
+            for d in ds: self.add(tab, d)
     def config(self):
-        raw = self._raw("CONFIG", 24, 80, 30)
+        raw = self._ent("CONFIG")["raw"]
         g = lambda i, dflt: (num(raw[i][1]) if len(raw) > i and len(raw[i]) > 1 and raw[i][1] != "" else dflt)
         lists, macros = {}, {}
         if raw:
@@ -267,10 +302,53 @@ class DB:
         return {"tol": g(1, 15), "espera_crit": g(2, 60), "vida_min": g(5, 0.75), "alerta_val": g(6, 90), "meta_otd": g(7, 0.9),
                 "max_v": g(8, 0), "max_p": g(9, 0), "lists": lists, "macros": macros}
 
-store, db, INIT_ERR, _last_try = None, None, "", 0.0
+    # ---- segundo plano
+    def _writer(self):
+        while True:
+            batch = [self.q.get()]
+            time.sleep(0.4)                       # junta gravações próximas em uma única chamada
+            try:
+                while len(batch) < 300: batch.append(self.q.get_nowait())
+            except queue.Empty: pass
+            groups = collections.defaultdict(dict)
+            for tab, row, vals in batch: groups[tab][row] = vals
+            for tab, rows in groups.items():
+                items = sorted(rows.items()); ok = False
+                for attempt in range(6):
+                    try: self.s.write_many(tab, items); ok = True; self.err = ""; break
+                    except Exception as ex:
+                        self.err = f"{tab}: {ex}"; app.logger.error("gravação falhou (%s) tentativa %d: %s", tab, attempt + 1, ex)
+                        time.sleep(min(5 * 2 ** attempt, 60))
+                with self.lock:
+                    if not ok:
+                        e = self.tabs.get(tab)
+                        if e: e["ts"] = 0                        # força recarregar da planilha (mostra o que realmente foi salvo)
+                    self.pend[tab] -= sum(1 for b in batch if b[0] == tab)
+    def _refresher(self):
+        while True:
+            time.sleep(4)
+            for tab in list(self.tabs):
+                e = self.tabs.get(tab)
+                if not e or self.pend[tab] > 0 or time.time() - e["ts"] < TTL.get(tab, 60): continue
+                ver = e["ver"]
+                try: fresh = self._read(tab)
+                except Exception as ex:
+                    app.logger.warning("atualização de %s falhou: %s", tab, ex); e["ts"] = time.time() - TTL.get(tab, 60) + 30; continue
+                with self.lock:
+                    if self.pend[tab] > 0 or e["ver"] != ver: continue
+                    changed = fresh["sig"] != e["sig"]
+                    e.update(rows=fresh["rows"], raw=fresh.get("raw"), max=fresh["max"], ts=time.time(), list=None, sig=fresh["sig"])
+                    if changed: e["ver"] += 1
+    def warm(self):
+        for tab in ("CONFIG", "USUARIOS", "AGENDAMENTOS", "EMPENHOS", "DOCAS", "FORNECEDORES", "TRANSPORTADORAS", "ITENS", "OCORRENCIAS", "OCORRENCIA_HIST", "CHAMADAS_DOCA"):
+            try: self._ent(tab)
+            except Exception as ex: app.logger.warning("pré-carga de %s falhou: %s", tab, ex)
+    def flush(self, timeout=20):
+        end = time.time() + timeout
+        while self.pending() > 0 and time.time() < end: time.sleep(0.2)
 
+store, db, INIT_ERR, _last_try = None, None, "", 0.0
 def ensure_db():
-    """Conecta na planilha na primeira necessidade (e tenta de novo a cada 10 s se falhar)."""
     global store, db, INIT_ERR, _last_try
     if db is not None: return db
     if time.time() - _last_try < 10 and INIT_ERR: return None
@@ -278,12 +356,16 @@ def ensure_db():
     try:
         store = MemoryStore() if DEMO else SheetsStore()
         db, INIT_ERR = DB(store), ""
+        threading.Thread(target=db.warm, daemon=True).start()
     except Exception as e:
         INIT_ERR = str(e); app.logger.error("init planilha: %s", e)
     return db
 
 
 # ---------------------------------------------------------------- regras de negócio
+class ApiError(Exception):
+    def __init__(self, msg, code=400, **extra): self.msg, self.code, self.extra = msg, code, extra
+
 def derive(r, cfg, n=None):
     n = n or now(); nowm = n.hour * 60 + n.minute; td = (n.date() - EPOCH).days
     out = {"espera": "", "conf_min": "", "an_min": "", "perm": "", "alerta": "", "macro": cfg["macros"].get(str(r["proj"]).strip().upper(), "")}
@@ -299,12 +381,10 @@ def derive(r, cfg, n=None):
     elif r["status"] == INICIAL and is_num(r["data"]) and int(r["data"]) < td: out["alerta"] = "ATRASADA"
     return out
 
-def full(r, cfg):
-    o = pub(r); o.update(derive(r, cfg)); return o
+def full(r, cfg, oc=None):
+    o = pub(r); o.update(derive(r, cfg)); o["oc"] = (oc or {}).get(r["id"], 0); return o
 
-def hour_of(f): return int(f * 24 + 1e-9)
-
-def capacity(rows, cfg, data, janela, pal, ignore=None):
+def capacity(rows, cfg, data, pal, ignore=None):
     """Capacidade por DIA. Limite 0 na aba CONFIG = sem limite."""
     if data == "": return None
     same = [r for r in rows if r["id"] != ignore and r["data"] == data and r["status"] not in INACTIVE]
@@ -312,10 +392,11 @@ def capacity(rows, cfg, data, janela, pal, ignore=None):
     lv, lp = cfg["max_v"], cfg["max_p"]
     return {"veiculos": v, "max_veiculos": lv, "paletes": p, "max_paletes": lp, "excede": (lv > 0 and v > lv) or (lp > 0 and p > lp)}
 
-def audit(user, tab, rid, changes, action):
-    n = now(); ser = (n.date() - EPOCH).days + (n.hour * 3600 + n.minute * 60 + n.second) / 86400
-    rows = [[ser, user["nome"], tab, rid, k, str(a), str(b), action] for k, (a, b) in changes.items()] or [[ser, user["nome"], tab, rid, "", "", "", action]]
-    try: store.append("AUDITORIA", rows)
+def audit(user, tab, rid, changes, action, ref=""):
+    try:
+        ts = now_ts()
+        ds = [{"ts": ts, "user": user["usuario"], "aba": tab, "rid": rid, "campo": k, "antes": clean(a), "depois": clean(b), "acao": action, "ref": ref} for k, (a, b) in changes.items()]
+        db.add_many("AUDITORIA", ds or [{"ts": ts, "user": user["usuario"], "aba": tab, "rid": rid, "campo": "", "antes": "", "depois": "", "acao": action, "ref": ref}])
     except Exception as e: app.logger.warning("auditoria falhou: %s", e)
 
 def diff(old, new, keys):
@@ -344,6 +425,73 @@ def shelf_life(r, cfg):
         o["situacao"] = "VENCIDO" if dv < 0 else ("A VENCER" if dv <= cfg["alerta_val"] else "OK")
     return o
 
+def ref_ag(r): return f"NF {r['nf']} · {r['forn']}"
+
+# ---- empenhos
+def consumo_map(ignore=None):
+    m = collections.defaultdict(float)
+    for a in db.rows("AGENDAMENTOS"):
+        if a["id"] != ignore and a["status"] in CONSOME and a["emp"] != "": m[(norm_emp(a["emp"]), item_cod(a["item"]))] += num(a["qtd"])
+    return m
+
+def empenhos_calc():
+    cm = consumo_map(); ag = db.rows("AGENDAMENTOS"); nfs = collections.Counter(); divs = collections.Counter()
+    for a in ag:
+        if a["emp"] != "" and a["status"] in CONSOME:
+            nfs[(norm_emp(a["emp"]), item_cod(a["item"]))] += 1
+            if a["div"] != "": divs[(norm_emp(a["emp"]), item_cod(a["item"]))] += 1
+    out = []
+    for r in db.rows("EMPENHOS"):
+        k = (r["emp"], item_cod(r["cod"])); q, vu, used = num(r["qtd"]), num(r["vunit"]), cm.get(k, 0.0); saldo = q - used
+        o = pub(r); o.update(consumido=used, saldo=saldo, pct=round(used / q, 4) if q else 0, vtotal=round(q * vu, 2), vconsumido=round(used * vu, 2), nfs=nfs.get(k, 0), divs=divs.get(k, 0),
+                             situacao="EXCEDIDO" if saldo < -1e-9 else "CONCLUÍDO" if abs(saldo) < 1e-9 else "ABERTO" if used == 0 else "PARCIAL")
+        out.append(o)
+    return out
+
+def validar_nf(rec, ignore):
+    """-> (erros que bloqueiam, divergências que podem ser aceitas com observação, status do empenho)"""
+    erros, divs = [], []
+    if nm(rec["forn"]) not in {nm(r["nome"]) for r in db.rows("FORNECEDORES")}:
+        erros.append(f'Fornecedor "{rec["forn"]}" não está cadastrado. Use o botão (+) ao lado de Fornecedor.')
+    if rec["transp"] != "" and nm(rec["transp"]) not in {nm(r["nome"]) for r in db.rows("TRANSPORTADORAS")}:
+        erros.append(f'Transportadora "{rec["transp"]}" não está cadastrada. Use o botão (+) ao lado de Transportadora.')
+    emp = rec["emp"] = norm_emp(rec["emp"])
+    if not emp:
+        if rec["tipo"] == "NOTA FISCAL": erros.append("Informe o nº do empenho (padrão 2026NE002145).")
+        return erros, divs, rec["st_emp"]
+    if not EMP_RE.match(emp):
+        erros.append("Nº do empenho fora do padrão. Use o ano + NE + 6 dígitos, ex.: 2026NE002145."); return erros, divs, rec["st_emp"]
+    items = [r for r in db.rows("EMPENHOS") if r["emp"] == emp]
+    if not items:
+        erros.append(f"O empenho {emp} não está cadastrado. Cadastre-o primeiro na aba Empenhos."); return erros, divs, rec["st_emp"]
+    if not rec["item"]: erros.append("Informe o item da NF.")
+    if rec["qtd"] == "" or num(rec["qtd"]) <= 0: erros.append("Informe a quantidade da NF.")
+    if rec["vunit"] == "" or num(rec["vunit"]) <= 0: erros.append("Informe o valor unitário da NF.")
+    if erros: return erros, divs, rec["st_emp"]
+    cod = item_cod(rec["item"]); it = next((r for r in items if item_cod(r["cod"]) == cod), None)
+    if not it:
+        divs.append(f"O item {cod} não consta no empenho {emp}"); return erros, divs, "PARCIAL"
+    if nm(rec["forn"]) != nm(it["forn"]): divs.append(f'Fornecedor da NF ({rec["forn"]}) difere do empenho ({it["forn"]})')
+    if nm(rec["proj"]) != nm(it["proj"]): divs.append(f'Projeto da NF ({rec["proj"] or "vazio"}) difere do empenho ({it["proj"]})')
+    used = consumo_map(ignore).get((emp, cod), 0.0); saldo = num(it["qtd"]) - used; q = num(rec["qtd"])
+    if q > saldo + 1e-9: divs.append(f"Quantidade {fnum(q)} excede o saldo do empenho ({fnum(saldo)}; empenhado {fnum(it['qtd'])}, já consumido {fnum(used)})")
+    if abs(num(rec["vunit"]) - num(it["vunit"])) > 0.0049:
+        divs.append(f"Valor unitário R$ {fmoney(rec['vunit'])} difere do empenho R$ {fmoney(it['vunit'])} (valor total da NF R$ {fmoney(q * num(rec['vunit']))} contra R$ {fmoney(q * num(it['vunit']))})")
+    return erros, divs, "TOTAL" if used + q >= num(it["qtd"]) - 1e-9 else "PARCIAL"
+
+def aplicar_validacao(rec, ignore, b, u):
+    erros, divs, st = validar_nf(rec, ignore)
+    if erros: raise ApiError(" ".join(erros), 400, erros=erros)
+    if rec["qtd"] != "" and rec["vunit"] != "": rec["vtotal"] = round(num(rec["qtd"]) * num(rec["vunit"]), 2)
+    if rec["emp"]: rec["st_emp"] = st
+    if divs:
+        texto = " | ".join(divs); obs = str(b.get("div_obs", "")).strip(); ja = rec["div"] == texto and rec["div_obs"] != ""
+        if not ja:
+            if not (b.get("aceitar_div") and obs):
+                raise ApiError("Divergência com o empenho: " + "; ".join(divs), 409, divergencias=divs, precisa_aceite=True)
+            rec["div"], rec["div_obs"], rec["div_por"] = clean(texto), clean(obs), clean(u["usuario"])
+    else: rec["div"] = rec["div_obs"] = rec["div_por"] = ""
+
 
 # ---------------------------------------------------------------- autenticação
 FAILS = {}
@@ -351,7 +499,7 @@ def login_user(u, p):
     ip = request.headers.get("X-Forwarded-For", request.remote_addr or "").split(",")[0].strip()
     FAILS[ip] = [t for t in FAILS.get(ip, []) if time.time() - t < 600]
     if len(FAILS[ip]) >= 8: return None, "Muitas tentativas. Aguarde 10 minutos."
-    for r in db.rows("USUARIOS", fresh=True):
+    for r in db.rows("USUARIOS"):
         if str(r["usuario"]).lower() == u.lower() and str(r["ativo"]).upper() == "SIM" and r["senha"] != "" and hmac.compare_digest(str(r["senha"]), p):
             FAILS.pop(ip, None)
             return {"usuario": r["usuario"], "nome": r["nome"] or r["usuario"], "perfil": r["perfil"]}, ""
@@ -370,30 +518,22 @@ def api(roles=None):
             try: return fn(*a, **k)
             except ApiError as e: return jsonify(error=e.msg, **e.extra), e.code
             except Exception as e:
-                app.logger.exception("erro")
-                return jsonify(error=f"Erro ao acessar a planilha: {e}"), 500
+                app.logger.exception("erro"); return jsonify(error=f"Erro ao acessar a planilha: {e}"), 500
         wrap.__name__ = fn.__name__
         return wrap
     return deco
 
-class ApiError(Exception):
-    def __init__(self, msg, code=400, **extra): self.msg, self.code, self.extra = msg, code, extra
-
-def body():
-    return request.get_json(silent=True) or {}
-
+def body(): return request.get_json(silent=True) or {}
 def find(rows, rid, key="id"):
     for r in rows:
         if r[key] == rid: return r
     raise ApiError("Registro não encontrado.", 404)
-
 def can_list(u): return [k for k, v in CAN.items() if u["perfil"] in v]
 
 
-# ---------------------------------------------------------------- rotas: páginas
+# ---------------------------------------------------------------- páginas
 @app.route("/")
-def index():
-    return render_template("index.html") if cur() else redirect("/login")
+def index(): return render_template("index.html") if cur() else redirect("/login")
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
@@ -419,7 +559,7 @@ def tv():
     return render_template("tv.html", token=request.args.get("t", ""))
 
 
-# ---------------------------------------------------------------- API
+# ---------------------------------------------------------------- API: base
 @app.route("/api/bootstrap")
 @api()
 def bootstrap():
@@ -427,74 +567,113 @@ def bootstrap():
     docas = [r["nome"] for r in db.rows("DOCAS") if str(r["ativa"]).upper() == "SIM"]
     return jsonify(user=cur(), can=can_list(cur()), pode_status=[k for k, v in STATUS_PERM.items() if cur()["perfil"] in v], docas=docas, status=STATUS_LIST, inicial=INICIAL,
                    fornecedores=[r["nome"] for r in db.rows("FORNECEDORES")], transportadoras=[r["nome"] for r in db.rows("TRANSPORTADORAS")],
+                   itens=[f'{r["cod"]} - {r["desc"]}' for r in db.rows("ITENS")],
                    projetos=L.get("PROJETO", []), cargas=L.get("TIPO DE CARGA", []), tipos=L.get("TIPO", []), st_emp=L.get("STATUS EMPENHO", []),
                    crits=L.get("CRITICIDADE", []), temps=L.get("TEMPERATURA", []), avals=L.get("AVALIAÇÃO", []), fins=L.get("STATUS FINAN", []),
                    conferentes=L.get("CONFERENTES", []), tecnicos=L.get("TÉCNICOS", []), responsaveis=L.get("RESPONSÁVEIS", []),
                    tipos_oc=L.get("TIPO DE OCORRÊNCIA", []), gravidades=L.get("GRAVIDADE", []), status_oc=L.get("STATUS OCORRÊNCIA", []),
-                   params={k: cfg[k] for k in ("espera_crit", "max_v", "max_p", "vida_min", "alerta_val")},
-                   today=ser2date(today_ser()), demo=DEMO)
+                   params={k: cfg[k] for k in ("espera_crit", "max_v", "max_p", "vida_min", "alerta_val")}, today=ser2date(today_ser()), demo=DEMO)
+
+def oc_counts():
+    m = collections.Counter()
+    for o in db.rows("OCORRENCIAS"):
+        if o["status"] in ("ABERTA", "EM TRATATIVA") and o["idag"] != "": m[o["idag"]] += 1
+    return m
 
 @app.route("/api/agenda")
 @api()
 def agenda_list():
-    cfg = db.config(); rows = db.rows("AGENDAMENTOS")
     de, ate = date2ser(request.args.get("de") or request.args.get("date")), date2ser(request.args.get("ate") or request.args.get("date"))
-    sel = [full(r, cfg) for r in rows if de != "" and ate != "" and is_num(r["data"]) and de <= r["data"] <= ate]
+    token = f"{db.ver('AGENDAMENTOS', 'OCORRENCIAS')}-{now():%H%M}-{de}-{ate}"
+    if request.args.get("v") == token: return jsonify(unchanged=True, v=token, pend=db.pending())
+    cfg = db.config(); oc = oc_counts()
+    sel = [full(r, cfg, oc) for r in db.rows("AGENDAMENTOS") if de != "" and ate != "" and is_num(r["data"]) and de <= r["data"] <= ate]
     sel.sort(key=lambda r: (r["data"], r["id"]))
-    return jsonify(rows=sel)
+    return jsonify(rows=sel, v=token, pend=db.pending(), err=db.err)
 
-@app.route("/api/nf")
+@app.route("/api/status")
 @api()
-def nf_search():
-    cfg = db.config()
-    terms = [t.strip().lower() for t in re.split(r"[\s,;]+", request.args.get("q", "")) if t.strip()]
-    if not terms: raise ApiError("Digite uma ou mais NFs.")
+def sync_status(): return jsonify(pend=db.pending(), err=db.err)
+
+@app.route("/api/buscar")
+@api()
+def buscar():
+    """Busca em TODAS as datas: NF, empenho, fornecedor, transportadora, item, motorista, projeto, ID…  (vírgula/; = alternativas; espaços = todas as palavras)"""
+    raw = request.args.get("q", "").strip()
+    if len(raw) < 2: raise ApiError("Digite ao menos 2 caracteres.")
+    cfg = db.config(); oc = oc_counts()
+    grupos = []
+    for alt in re.split(r"[,;\n]+", raw):
+        ws = alt.split()
+        if not ws: continue
+        if len(ws) > 1 and all(re.fullmatch(r"\d{3,}", w) for w in ws): grupos.extend([[w.lower()] for w in ws])   # lista de NFs coladas
+        else: grupos.append([w.lower() for w in ws])
     found, hit = [], set()
-    for r in db.rows("AGENDAMENTOS", fresh=True):
-        nf, emp = str(r["nf"]).lower(), str(r["emp"]).lower()
-        for t in terms:
-            if (nf and t in nf) or (emp and t in emp):
-                found.append(full(r, cfg)); hit.add(t); break
+    for r in db.rows("AGENDAMENTOS"):
+        hay = " ".join(str(r[k]) for k in ("nf", "emp", "forn", "transp", "item", "mot", "proj", "id", "resp", "conf", "tec", "notas")).lower()
+        for i, g in enumerate(grupos):
+            if all(w in hay for w in g): found.append(full(r, cfg, oc)); hit.add(i); break
     found.sort(key=lambda r: (r["data"], r["id"]), reverse=True)
-    return jsonify(rows=found[:300], nao_encontradas=[t for t in terms if t not in hit])
+    return jsonify(rows=found[:400], total=len(found), nao_encontradas=[" ".join(g) for i, g in enumerate(grupos) if i not in hit])
 
 @app.route("/api/capacidade")
 @api()
 def cap_api():
-    cfg = db.config(); rows = db.rows("AGENDAMENTOS")
-    return jsonify(cap=capacity(rows, cfg, date2ser(request.args.get("data")), "", parse_in("pal", request.args.get("pal")), request.args.get("ignore")))
+    return jsonify(cap=capacity(db.rows("AGENDAMENTOS"), db.config(), date2ser(request.args.get("data")), parse_in("pal", request.args.get("pal")), request.args.get("ignore")))
 
 def check_new(rows, cfg, rec, ignore, forcar, user):
-    cap = capacity(rows, cfg, rec["data"], "", rec["pal"], ignore)
+    cap = capacity(rows, cfg, rec["data"], rec["pal"], ignore)
     if cap and cap["excede"] and not (forcar and user["perfil"] == ADM):
-        d = ser2date(rec["data"]); dm = f"{d[8:10]}/{d[5:7]}"
-        partes = []
+        d = ser2date(rec["data"]); dm = f"{d[8:10]}/{d[5:7]}"; partes = []
         if cap["max_veiculos"] > 0: partes.append(f"{cap['veiculos']} agendamentos (limite {int(cap['max_veiculos'])})")
         if cap["max_paletes"] > 0: partes.append(f"{int(cap['paletes'])} paletes (limite {int(cap['max_paletes'])})")
-        raise ApiError(f"O dia {dm} passaria da capacidade: " + " e ".join(partes) + "."
-                       + (" Um administrador pode forçar." if user["perfil"] != ADM else ""), 409, cap=cap, can_force=user["perfil"] == ADM)
+        raise ApiError(f"O dia {dm} passaria da capacidade: " + " e ".join(partes) + "." + (" Um administrador pode forçar." if user["perfil"] != ADM else ""),
+                       409, cap=cap, can_force=user["perfil"] == ADM)
     if rec["nf"] != "":
-        dup = [r for r in rows if r["id"] != ignore and str(r["nf"]) == str(rec["nf"]) and r["forn"] == rec["forn"] and r["status"] not in INACTIVE]
+        dup = [r for r in rows if r["id"] != ignore and str(r["nf"]) == str(rec["nf"]) and nm(r["forn"]) == nm(rec["forn"]) and r["status"] not in INACTIVE]
         if dup and not forcar:
-            raise ApiError(f"NF {rec['nf']} do fornecedor {rec['forn']} já está agendada ({dup[0]['id']}, {ser2date(dup[0]['data'])[8:10]}/{ser2date(dup[0]['data'])[5:7]}).", 409, can_force=True)
+            d = ser2date(dup[0]["data"])
+            raise ApiError(f"NF {rec['nf']} do fornecedor {rec['forn']} já está agendada ({dup[0]['id']}, {d[8:10]}/{d[5:7]}).", 409, can_force=True)
 
 def active_docas(): return [x["nome"] for x in db.rows("DOCAS") if str(x["ativa"]).upper() == "SIM"]
+
+@app.route("/api/empenho/<emp>")
+@api()
+def empenho_info(emp):
+    emp = norm_emp(emp)
+    if not EMP_RE.match(emp): return jsonify(ok=False, motivo="Nº do empenho fora do padrão (ex.: 2026NE002145).")
+    cm = consumo_map(request.args.get("ignore")); its = []
+    for r in db.rows("EMPENHOS"):
+        if r["emp"] == emp:
+            used = cm.get((emp, item_cod(r["cod"])), 0.0)
+            its.append({"item": f'{r["cod"]} - {r["desc"]}', "proj": r["proj"], "forn": r["forn"], "qtd": num(r["qtd"]), "vunit": num(r["vunit"]), "consumido": used, "saldo": num(r["qtd"]) - used})
+    if not its: return jsonify(ok=False, motivo=f"O empenho {emp} não está cadastrado. Cadastre-o na aba Empenhos.")
+    return jsonify(ok=True, emp=emp, itens=its)
+
+@app.route("/api/validar", methods=["POST"])
+@api()
+def validar_api():
+    b = body(); rec = {k: parse_in(k, b.get(k)) for k in SPECS["AGENDAMENTOS"]}
+    for k in ("div", "div_obs", "div_por", "st_emp"): rec[k] = ""
+    erros, divs, st = validar_nf(rec, b.get("ignore"))
+    return jsonify(erros=erros, divergencias=divs, st_emp=st, vtotal=round(num(rec["qtd"]) * num(rec["vunit"]), 2) if rec["qtd"] != "" and rec["vunit"] != "" else "")
 
 @app.route("/api/agenda", methods=["POST"])
 @api("agenda_criar")
 def agenda_create():
     b, u, cfg = body(), cur(), db.config()
     with db.lock:
-        rows, free = db.table("AGENDAMENTOS", fresh=True)
+        rows, free = db.table("AGENDAMENTOS")
         rec = {k: "" for k in SPECS["AGENDAMENTOS"]}
         for k in F1: rec[k] = parse_in(k, b.get(k))
         if rec["data"] == "" or rec["nf"] == "" or rec["forn"] == "": raise ApiError("Informe a data, a NF e o fornecedor.")
         rec["agend"] = rec["agend"] or "SIM"; rec["galpb"] = rec["galpb"] or "NÃO"; rec["conf100"] = rec["conf100"] or "NÃO"
         rec["aval"] = "☆☆☆☆☆"; rec["resp"] = clean(u["nome"]); rec["notas"] = parse_in("notas", b.get("notas"))
         check_new(rows, cfg, rec, None, bool(b.get("forcar")), u)
+        aplicar_validacao(rec, None, b, u)
         rec["id"] = next_id(rows, "AG"); rec["status"] = INICIAL
         db.save("AGENDAMENTOS", rec, free)
-    audit(u, "AGENDAMENTOS", rec["id"], {}, "CRIAR")
+    audit(u, "AGENDAMENTOS", rec["id"], {}, "CRIAR" + (" (com divergência aceita)" if rec["div"] else ""), ref_ag(rec))
     return jsonify(ok=True, row=full(rec, cfg))
 
 def update_ag(rid, b, u, cfg, new):
@@ -504,7 +683,7 @@ def update_ag(rid, b, u, cfg, new):
         if u["perfil"] not in STATUS_PERM[new]: raise ApiError("Seu perfil não pode colocar este status.", 403)
     elif not allowed: raise ApiError("Seu perfil não permite editar.", 403)
     with db.lock:
-        rows = db.rows("AGENDAMENTOS", fresh=True); r = find(rows, rid); old = dict(r); t = now_frac(); hoje = today_ser()
+        rows = db.rows("AGENDAMENTOS"); r = dict(find(rows, rid)); old = dict(r); t = now_frac(); hoje = today_ser()
         if r["status"] in INACTIVE and u["perfil"] != ADM: raise ApiError("Agendamento encerrado; só o administrador reabre.")
         for k in allowed:
             if k in b and k != "notas": r[k] = parse_in(k, b[k])
@@ -518,48 +697,63 @@ def update_ag(rid, b, u, cfg, new):
             if new == "CONCLUÍDO" and r["fim"] == "": r["fim"] = t
             if new == "RETIDA" and not nota: raise ApiError("Informe o motivo da retenção.")
             r["status"] = new
-        if nota: r["notas"] = clean((str(r["notas"]) + " | " if r["notas"] else "") + f"{now():%d/%m %H:%M} {u['nome']}: {nota}")
+        if nota: r["notas"] = clean((str(r["notas"]) + " | " if r["notas"] else "") + f"{now():%d/%m %H:%M} {u['usuario']}: {nota}")
         if r["doca"] != "":
             if "doca" in b and r["doca"] not in active_docas(): raise ApiError("Doca inexistente ou inativa.")
             if r["status"] == "RECEBENDO":
                 busy = [x for x in rows if x["id"] != rid and x["status"] == "RECEBENDO" and x["doca"] == r["doca"]]
                 if busy: raise ApiError(f"{r['doca']} está ocupada por {busy[0]['forn']} (NF {busy[0]['nf']}).")
-        if r["status"] == INICIAL and (allowed & {"data", "pal", "nf", "forn"}) and any(k in b for k in ("data", "pal", "nf", "forn")):
+        if r["status"] == INICIAL and (allowed & {"data", "pal", "nf", "forn"}) and any(r[k] != old[k] for k in ("data", "pal", "nf", "forn")):
             check_new(rows, cfg, r, rid, bool(b.get("forcar")), u)
+        if (allowed & set(VALIDA_KEYS)) and any(r[k] != old[k] for k in VALIDA_KEYS):
+            aplicar_validacao(r, rid, b, u)
         db.save("AGENDAMENTOS", r, r["_row"])
-        try:                                       # chamadas de doca ligadas
-            for c in db.rows("CHAMADAS_DOCA", fresh=True):
+        try:
+            for c in db.rows("CHAMADAS_DOCA"):
                 if c["id"] == rid and c["status"] == "CHAMADO":
+                    c = dict(c)
                     if r["status"] == "RECEBENDO": c["ini"], c["status"] = t, "ATENDIDO"
                     elif r["status"] in ("FALTOU", "VOLTOU", "CANCELADO", "AUSENTOU-SE", "CARGA NÃO APRESENTADA"): c["status"] = "NÃO COMPARECEU"
                     else: continue
                     db.save("CHAMADAS_DOCA", c, c["_row"])
         except Exception as e: app.logger.warning("chamada: %s", e)
     acao = f"STATUS {old['status']} → {r['status']}" if r["status"] != old["status"] else "EDITAR"
-    audit(u, "AGENDAMENTOS", rid, diff(old, r, SPECS["AGENDAMENTOS"]), acao)
+    audit(u, "AGENDAMENTOS", rid, diff(old, r, SPECS["AGENDAMENTOS"]), acao, ref_ag(r))
     return r
 
 @app.route("/api/agenda/<rid>", methods=["PUT"])
 @api()
 def agenda_edit(rid):
     cfg = db.config(); r = update_ag(rid, body(), cur(), cfg, None)
-    return jsonify(ok=True, row=full(r, cfg))
+    return jsonify(ok=True, row=full(r, cfg, oc_counts()))
 
 @app.route("/api/agenda/<rid>/status", methods=["POST"])
 @api()
 def agenda_status(rid):
     b = body(); cfg = db.config(); r = update_ag(rid, b, cur(), cfg, b.get("status") or None)
-    return jsonify(ok=True, row=full(r, cfg))
+    return jsonify(ok=True, row=full(r, cfg, oc_counts()))
+
+@app.route("/api/agenda/<rid>", methods=["DELETE"])
+@api("excluir")
+def agenda_delete(rid):
+    u = cur(); motivo = str(body().get("motivo", "")).strip()
+    if not motivo: raise ApiError("Informe o motivo da exclusão.")
+    with db.lock:
+        r = dict(find(db.rows("AGENDAMENTOS"), rid)); old = dict(r)
+        db.save("AGENDAMENTOS", {k: "" for k in SPECS["AGENDAMENTOS"]}, r["_row"])
+    ch = {k: (v, "") for k, v in pub(old).items() if v != "" and k != "id"}
+    audit(u, "AGENDAMENTOS", rid, ch, f"EXCLUIR — {motivo}", ref_ag(old))
+    return jsonify(ok=True)
 
 @app.route("/api/agenda/<rid>/reagendar", methods=["POST"])
 @api("agenda_editar")
 def agenda_resched(rid):
     b, u, cfg = body(), cur(), db.config()
     with db.lock:
-        rows, free = db.table("AGENDAMENTOS", fresh=True); r = find(rows, rid)
+        rows, free = db.table("AGENDAMENTOS"); r = dict(find(rows, rid))
         if r["status"] not in (INICIAL, "FALTOU", "VOLTOU", "AUSENTOU-SE", "CARGA NÃO APRESENTADA"): raise ApiError("Só é possível reagendar agendamentos que ainda não foram recebidos.")
         new = {k: "" for k in SPECS["AGENDAMENTOS"]}
-        for k in F1: new[k] = r[k]
+        for k in F1 | {"st_emp", "vtotal", "div", "div_obs", "div_por"}: new[k] = r[k]
         new["data"] = parse_in("data", b.get("data"))
         if new["data"] == "": raise ApiError("Informe a nova data.")
         check_new([x for x in rows if x["id"] != rid], cfg, new, None, bool(b.get("forcar")), u)
@@ -567,7 +761,7 @@ def agenda_resched(rid):
         db.save("AGENDAMENTOS", new, free)
         old = dict(r); r["status"] = "REAGENDADO"; r["notas"] = clean((str(r["notas"]) + " | " if r["notas"] else "") + f"Reagendado para {new['id']}")
         db.save("AGENDAMENTOS", r, r["_row"])
-    audit(u, "AGENDAMENTOS", rid, diff(old, r, ["status", "notas"]), f"REAGENDAR → {new['id']}")
+    audit(u, "AGENDAMENTOS", rid, diff(old, r, ["status", "notas"]), f"REAGENDAR → {new['id']}", ref_ag(r))
     return jsonify(ok=True, novo=new["id"])
 
 @app.route("/api/chamar", methods=["POST"])
@@ -575,131 +769,227 @@ def agenda_resched(rid):
 def chamar():
     b, u = body(), cur()
     with db.lock:
-        r = find(db.rows("AGENDAMENTOS", fresh=True), b.get("id"))
+        r = find(db.rows("AGENDAMENTOS"), b.get("id"))
         if r["status"] != "RECEPÇÃO": raise ApiError("Só é possível chamar veículos que estão em RECEPÇÃO.")
         doca = clean(b.get("doca") or "")
         if doca not in active_docas(): raise ApiError("Escolha uma doca válida.")
-        rows, free = db.table("CHAMADAS_DOCA", fresh=True)
-        for c in rows:
-            if c["id"] == r["id"] and c["status"] == "CHAMADO": c["status"] = "NÃO COMPARECEU"; db.save("CHAMADAS_DOCA", c, c["_row"])
-        rows, free = db.table("CHAMADAS_DOCA", fresh=True)
-        db.save("CHAMADAS_DOCA", {"id": r["id"], "data": today_ser(), "doca": doca, "hora": now_frac(), "ini": "", "por": u["nome"], "status": "CHAMADO"}, free)
-    audit(u, "CHAMADAS_DOCA", r["id"], {}, f"CHAMAR {doca}")
+        for c in db.rows("CHAMADAS_DOCA"):
+            if c["id"] == r["id"] and c["status"] == "CHAMADO": c = dict(c); c["status"] = "NÃO COMPARECEU"; db.save("CHAMADAS_DOCA", c, c["_row"])
+        db.add("CHAMADAS_DOCA", {"id": r["id"], "data": today_ser(), "doca": doca, "hora": now_frac(), "ini": "", "por": u["usuario"], "status": "CHAMADO"})
+    audit(u, "CHAMADAS_DOCA", r["id"], {}, f"CHAMAR {doca}", ref_ag(r))
     return jsonify(ok=True)
 
-# ---- ocorrências
+
+# ---------------------------------------------------------------- cadastros (fornecedor, transportadora, item)
+@app.route("/api/cadastro/<tipo>", methods=["POST"])
+@api("cadastro")
+def cadastro(tipo):
+    b, u = body(), cur()
+    with db.lock:
+        if tipo in ("fornecedor", "transportadora"):
+            tab = "FORNECEDORES" if tipo == "fornecedor" else "TRANSPORTADORAS"; nome = nm(b.get("nome", ""))
+            if len(nome) < 2: raise ApiError("Informe o nome.")
+            if any(nm(r["nome"]) == nome for r in db.rows(tab)): raise ApiError("Já existe um cadastro com esse nome.")
+            db.add(tab, {"nome": clean(nome)}); valor = nome; rid = nome
+        elif tipo == "item":
+            cod = str(b.get("cod", "")).strip().upper(); desc = nm(b.get("desc", ""))
+            if not cod or not desc: raise ApiError("Informe o código e a descrição do item.")
+            if any(item_cod(r["cod"]) == cod for r in db.rows("ITENS")): raise ApiError(f"Já existe um item com o código {cod}.")
+            db.add("ITENS", {"cod": clean(cod), "desc": clean(desc), "ativo": "SIM"}); valor = f"{cod} - {desc}"; rid = cod; tab = "ITENS"
+        else: raise ApiError("Tipo de cadastro inválido.", 404)
+    audit(u, tab, rid, {}, "CADASTRAR", valor)
+    return jsonify(ok=True, valor=valor)
+
+@app.route("/api/cadastro/item/lote", methods=["POST"])
+@api("cadastro")
+def cadastro_lote():
+    u = cur(); novos, ignorados = [], 0
+    with db.lock:
+        have = {item_cod(r["cod"]) for r in db.rows("ITENS")}
+        for ln in str(body().get("texto", "")).splitlines():
+            ln = ln.strip()
+            if not ln: continue
+            m = re.match(r"^([A-Za-z0-9./]+)\s*(?:-|;|\t)\s*(.+)$", ln)
+            if not m: ignorados += 1; continue
+            cod, desc = m[1].upper(), nm(m[2])
+            if cod in have or not desc: ignorados += 1; continue
+            have.add(cod); novos.append({"cod": clean(cod), "desc": clean(desc), "ativo": "SIM"})
+        db.add_many("ITENS", novos)
+    audit(u, "ITENS", "lote", {}, f"CADASTRAR {len(novos)} ITENS (importação)", f"{ignorados} ignorados")
+    return jsonify(ok=True, novos=len(novos), ignorados=ignorados, itens=[f'{r["cod"]} - {r["desc"]}' for r in db.rows("ITENS")])
+
+
+# ---------------------------------------------------------------- ocorrências (sempre ligadas a uma NF; cada tratativa tem observação)
+def oc_hist(oid):
+    return [{"quando": ts2str(h["ts"]), "user": h["user"], "status": h["status"], "obs": h["obs"]} for h in db.rows("OCORRENCIA_HIST") if h["oid"] == oid]
+
 @app.route("/api/ocorrencias")
 @api()
 def oc_list():
-    rows = [pub(r) for r in db.rows("OCORRENCIAS")]
-    td = ser2date(today_ser())
+    last = {}
+    for h in db.rows("OCORRENCIA_HIST"): last[h["oid"]] = h
+    rows = [pub(r) for r in db.rows("OCORRENCIAS")]; td = ser2date(today_ser())
     for r in rows:
-        done = r["status"] in ("RESOLVIDA", "CANCELADA")
-        r["situacao"] = "" if done else ("VENCIDA" if r["prazo"] and r["prazo"] < td else "NO PRAZO")
+        r["situacao"] = "" if r["status"] in ("RESOLVIDA", "CANCELADA") else ("VENCIDA" if r["prazo"] and r["prazo"] < td else "NO PRAZO" if r["prazo"] else "")
+        h = last.get(r["id"]); r["ult"] = f'{h["obs"]} — {h["user"]}, {ts2str(h["ts"])}' if h else ""
     rows.sort(key=lambda r: (r["data"], r["id"]), reverse=True)
     return jsonify(rows=rows)
+
+@app.route("/api/ocorrencias/<rid>/hist")
+@api()
+def oc_hist_api(rid): return jsonify(rows=oc_hist(rid))
 
 @app.route("/api/ocorrencias", methods=["POST"])
 @api("ocorrencia")
 def oc_create():
     b, u = body(), cur()
     with db.lock:
-        rows, free = db.table("OCORRENCIAS", fresh=True)
+        rows, free = db.table("OCORRENCIAS")
         rec = {k: parse_in(k, b.get(k)) for k in SPECS["OCORRENCIAS"]}
+        if not rec["idag"]: raise ApiError("A ocorrência precisa estar vinculada a uma NF: informe/escolha o agendamento.")
+        ag = find(db.rows("AGENDAMENTOS"), rec["idag"])
         if not rec["tipo"] or not rec["desc"]: raise ApiError("Informe o tipo e a descrição.")
-        if rec["idag"]:
-            ag = find(db.rows("AGENDAMENTOS"), rec["idag"])
-            rec["nf"], rec["forn"], rec["transp"] = rec["nf"] or ag["nf"], rec["forn"] or ag["forn"], rec["transp"] or ag["transp"]
+        rec["nf"], rec["forn"], rec["transp"] = ag["nf"], ag["forn"], ag["transp"]
         rec["id"] = next_id(rows, "OC"); rec["data"] = rec["data"] or today_ser(); rec["hora"] = rec["hora"] if rec["hora"] != "" else now_frac()
-        rec["grav"] = rec["grav"] or "MÉDIA"; rec["por"] = u["nome"]; rec["status"] = "ABERTA"; rec["dres"] = ""
+        rec["grav"] = rec["grav"] or "MÉDIA"; rec["por"] = u["usuario"]; rec["status"] = "ABERTA"; rec["dres"] = ""
         db.save("OCORRENCIAS", rec, free)
-    audit(u, "OCORRENCIAS", rec["id"], {}, "CRIAR")
+        db.add("OCORRENCIA_HIST", {"oid": rec["id"], "ts": now_ts(), "user": u["usuario"], "status": "ABERTA", "obs": clean(rec["desc"])})
+    audit(u, "OCORRENCIAS", rec["id"], {}, "CRIAR", f"NF {rec['nf']} · {rec['forn']} · {rec['tipo']}")
     return jsonify(ok=True, id=rec["id"])
 
 @app.route("/api/ocorrencias/<rid>/status", methods=["POST"])
 @api("ocorrencia")
 def oc_status(rid):
-    b, u = body(), cur()
+    b, u = body(), cur(); obs = str(b.get("obs", "")).strip()
     if b.get("status") not in ("ABERTA", "EM TRATATIVA", "RESOLVIDA", "CANCELADA"): raise ApiError("Status inválido.")
+    if not obs: raise ApiError("Escreva a observação desta tratativa/resolução.")
     with db.lock:
-        r = find(db.rows("OCORRENCIAS", fresh=True), rid); old = dict(r)
+        r = dict(find(db.rows("OCORRENCIAS"), rid)); old = dict(r)
         r["status"] = b["status"]; r["dres"] = today_ser() if b["status"] in ("RESOLVIDA", "CANCELADA") else ""
-        if b.get("acao"): r["acao"] = clean(b["acao"])
         db.save("OCORRENCIAS", r, r["_row"])
-    audit(u, "OCORRENCIAS", rid, diff(old, r, ["status", "acao", "dres"]), "STATUS")
+        db.add("OCORRENCIA_HIST", {"oid": rid, "ts": now_ts(), "user": u["usuario"], "status": b["status"], "obs": clean(obs)})
+    audit(u, "OCORRENCIAS", rid, diff(old, r, ["status", "dres"]), f"{b['status']}: {obs}", f"NF {r['nf']} · {r['forn']}")
     return jsonify(ok=True)
 
-# ---- vida útil
+
+# ---------------------------------------------------------------- vida útil
 @app.route("/api/vida-util")
 @api()
 def vu_list():
-    cfg = db.config(); rows = db.rows("VIDA_UTIL")[-300:]
-    out = []
-    for r in rows:
+    cfg = db.config(); out = []
+    for r in db.rows("VIDA_UTIL")[-300:]:
         o = pub(r); o.update(shelf_life(r, cfg)); out.append(o)
-    out.reverse()
-    return jsonify(rows=out)
+    out.reverse(); return jsonify(rows=out)
 
 @app.route("/api/vida-util/calc", methods=["POST"])
 @api()
 def vu_calc():
-    b, cfg = body(), db.config()
-    return jsonify(calc=shelf_life({k: parse_in(k, b.get(k)) for k in ("data", "fab", "val", "min")}, cfg))
+    b = body(); return jsonify(calc=shelf_life({k: parse_in(k, b.get(k)) for k in ("data", "fab", "val", "min")}, db.config()))
 
 @app.route("/api/vida-util", methods=["POST"])
 @api("vida_util")
 def vu_create():
     b, u, cfg = body(), cur(), db.config()
     with db.lock:
-        rows, free = db.table("VIDA_UTIL", fresh=True)
         rec = {k: parse_in(k, b.get(k)) for k in SPECS["VIDA_UTIL"]}
         if rec["min"] != "": rec["min"] = num(rec["min"]) / 100
         rec["data"] = rec["data"] or today_ser()
         if not (rec["cod"] and rec["lote"] and rec["fab"] != "" and rec["val"] != "" and rec["qtd"] != ""): raise ApiError("Informe código, lote, fabricação, validade e quantidade.")
         if rec["val"] <= rec["fab"]: raise ApiError("A validade deve ser posterior à fabricação.")
-        db.save("VIDA_UTIL", rec, free)
-    audit(u, "VIDA_UTIL", f"{rec['cod']}/{rec['lote']}", {}, "CRIAR")
+        db.add("VIDA_UTIL", rec)
+    audit(u, "VIDA_UTIL", f"{rec['cod']}/{rec['lote']}", {}, "CRIAR", f"NF {rec['nf']} · {rec['forn']}")
     return jsonify(ok=True, calc=shelf_life(rec, cfg))
 
-# ---- empenhos
-def empenhos_calc(cfg):
-    em, vu, ag = db.rows("EMPENHOS"), db.rows("VIDA_UTIL"), db.rows("AGENDAMENTOS")
-    out = []
-    for r in em:
-        rec = sum(num(v["qtd"]) for v in vu if v["emp"] == r["emp"] and str(v["cod"]) == str(r["cod"]))
-        o = pub(r); q = num(r["qtd"]); saldo = q - rec
-        dias = int(r["prazo"] - today_ser()) if is_num(r["prazo"]) else ""
-        o.update(recebida=rec, saldo=saldo, pct=round(rec / q, 4) if q else "", nfs=sum(1 for a in ag if a["emp"] == r["emp"]), dias=dias,
-                 situacao="ATENDIDO" if saldo <= 0 else ("EM ABERTO" if dias == "" else "ATRASADO" if dias < 0 else "VENCE EM 15 DIAS" if dias <= 15 else "EM ABERTO"))
-        out.append(o)
-    return out
 
+# ---------------------------------------------------------------- empenhos (cadastro prévio; saldo consumido pelas NFs)
 @app.route("/api/empenhos")
 @api()
-def em_list():
-    return jsonify(rows=empenhos_calc(db.config()))
+def em_list(): return jsonify(rows=empenhos_calc())
+
+@app.route("/api/empenhos/<emp>/<cod>/nfs")
+@api()
+def em_nfs(emp, cod):
+    emp, cod = norm_emp(emp), item_cod(cod)
+    rows = [pub(a) for a in db.rows("AGENDAMENTOS") if norm_emp(a["emp"]) == emp and item_cod(a["item"]) == cod]
+    rows.sort(key=lambda r: (r["data"], r["id"])); return jsonify(rows=[{k: r[k] for k in ("id", "data", "nf", "status", "qtd", "vunit", "vtotal", "div", "div_obs", "div_por")} | {"consome": r["status"] in CONSOME} for r in rows])
+
+def emp_dados(b, criar=True):
+    rec = {k: parse_in(k, b.get(k)) for k in SPECS["EMPENHOS"]}
+    if not EMP_RE.match(rec["emp"]): raise ApiError("Nº do empenho fora do padrão. Use ano + NE + 6 dígitos, ex.: 2026NE002145.")
+    if not rec["proj"]: raise ApiError("Informe o projeto.")
+    if nm(rec["forn"]) not in {nm(r["nome"]) for r in db.rows("FORNECEDORES")}: raise ApiError("Fornecedor não cadastrado. Use o botão (+) ao lado de Fornecedor.")
+    cod = item_cod(rec["cod"]); it = next((r for r in db.rows("ITENS") if item_cod(r["cod"]) == cod), None)
+    if not cod or not it: raise ApiError("Item não cadastrado. Use o botão (+) ao lado de Item.")
+    rec["cod"], rec["desc"] = it["cod"], it["desc"]
+    if rec["qtd"] == "" or num(rec["qtd"]) <= 0: raise ApiError("Informe a quantidade do empenho.")
+    if rec["vunit"] == "" or num(rec["vunit"]) <= 0: raise ApiError("Informe o valor unitário.")
+    rec["data"] = rec["data"] or today_ser()
+    return rec
 
 @app.route("/api/empenhos", methods=["POST"])
 @api("empenho")
 def em_create():
     b, u = body(), cur()
     with db.lock:
-        rows, free = db.table("EMPENHOS", fresh=True)
-        rec = {k: parse_in(k, b.get(k)) for k in SPECS["EMPENHOS"]}
-        rec["data"] = rec["data"] or today_ser()
-        if not (rec["emp"] and rec["cod"] and rec["qtd"] != ""): raise ApiError("Informe nº do empenho, código do produto e quantidade.")
-        if any(r["emp"] == rec["emp"] and str(r["cod"]) == str(rec["cod"]) for r in rows): raise ApiError("Já existe este item neste empenho.")
+        rec = emp_dados(b); rows, free = db.table("EMPENHOS")
+        if any(r["emp"] == rec["emp"] and item_cod(r["cod"]) == item_cod(rec["cod"]) for r in rows): raise ApiError("Esse item já está cadastrado neste empenho.")
+        outros = [r for r in rows if r["emp"] == rec["emp"]]
+        if outros and (nm(outros[0]["forn"]) != nm(rec["forn"]) or nm(outros[0]["proj"]) != nm(rec["proj"])): raise ApiError(f"O empenho {rec['emp']} já existe com outro fornecedor/projeto ({outros[0]['forn']} / {outros[0]['proj']}).")
         db.save("EMPENHOS", rec, free)
-    audit(u, "EMPENHOS", rec["emp"], {}, "CRIAR ITEM " + str(rec["cod"]))
+    audit(u, "EMPENHOS", rec["emp"], {}, "CADASTRAR ITEM " + str(rec["cod"]), f"{rec['forn']} · {rec['desc']} · {fnum(rec['qtd'])} un · R$ {fmoney(rec['vunit'])}")
     return jsonify(ok=True)
 
-# ---- dashboard / exportação
+@app.route("/api/empenhos/<emp>/<cod>", methods=["PUT"])
+@api("empenho")
+def em_edit(emp, cod):
+    b, u = body(), cur(); emp, cod = norm_emp(emp), item_cod(cod)
+    with db.lock:
+        r = dict(next((x for x in db.rows("EMPENHOS") if x["emp"] == emp and item_cod(x["cod"]) == cod), None) or find([], 0))
+        old = dict(r); new = {**r, **{k: v for k, v in emp_dados({**pub(r), **b}).items() if k in ("proj", "forn", "qtd", "vunit", "obs", "data")}}
+        used = consumo_map().get((emp, cod), 0.0)
+        if num(new["qtd"]) < used - 1e-9: raise ApiError(f"A quantidade não pode ser menor que a já consumida pelas NFs ({fnum(used)}).")
+        db.save("EMPENHOS", new, r["_row"])
+    audit(u, "EMPENHOS", emp, diff(old, new, ["proj", "forn", "qtd", "vunit", "obs", "data"]), "EDITAR ITEM " + cod, f"{new['forn']} · {new['desc']}")
+    return jsonify(ok=True)
+
+@app.route("/api/empenhos/<emp>/<cod>", methods=["DELETE"])
+@api("excluir")
+def em_delete(emp, cod):
+    u = cur(); emp, cod = norm_emp(emp), item_cod(cod); motivo = str(body().get("motivo", "")).strip()
+    if not motivo: raise ApiError("Informe o motivo da exclusão.")
+    with db.lock:
+        r = next((x for x in db.rows("EMPENHOS") if x["emp"] == emp and item_cod(x["cod"]) == cod), None)
+        if not r: raise ApiError("Registro não encontrado.", 404)
+        if consumo_map().get((emp, cod), 0.0) > 0: raise ApiError("Este item já tem NFs vinculadas; não pode ser excluído.")
+        old = dict(r); db.save("EMPENHOS", {k: "" for k in SPECS["EMPENHOS"]}, r["_row"])
+    audit(u, "EMPENHOS", emp, {k: (v, "") for k, v in pub(old).items() if v != "" and k != "emp"}, f"EXCLUIR ITEM {cod} — {motivo}", f"{old['forn']} · {old['desc']}")
+    return jsonify(ok=True)
+
+
+# ---------------------------------------------------------------- histórico (auditoria)
+@app.route("/api/historico")
+@api("historico")
+def historico():
+    q, aba, user = nm(request.args.get("q", "")), request.args.get("aba", ""), nm(request.args.get("user", ""))
+    de, ate = date2ser(request.args.get("de")), date2ser(request.args.get("ate")); out = []
+    for r in reversed(db.rows("AUDITORIA")):
+        if aba and r["aba"] != aba: continue
+        if user and nm(r["user"]) != user: continue
+        if de != "" and is_num(r["ts"]) and r["ts"] < de: continue
+        if ate != "" and is_num(r["ts"]) and r["ts"] >= ate + 1: continue
+        if q and q not in nm(" ".join(str(r[k]) for k in ("rid", "campo", "antes", "depois", "acao", "ref", "user"))): continue
+        out.append({"quando": ts2str(r["ts"]), "user": r["user"], "aba": r["aba"], "rid": r["rid"], "campo": r["campo"], "antes": r["antes"], "depois": r["depois"], "acao": r["acao"], "ref": r["ref"]})
+        if len(out) >= 600: break
+    return jsonify(rows=out, abas=sorted({r["aba"] for r in db.rows("AUDITORIA")}), users=sorted({r["user"] for r in db.rows("AUDITORIA")}))
+
+
+# ---------------------------------------------------------------- dashboard / exportação / TV
 def dashboard(de, ate, cfg):
     ag = [r for r in db.rows("AGENDAMENTOS") if is_num(r["data"]) and de <= r["data"] <= ate]
     D = [(r, derive(r, cfg)) for r in ag]
     cnt = lambda st: sum(1 for r, _ in D if r["status"] == st)
     avg = lambda xs: round(sum(xs) / len(xs)) if xs else 0
-    oc = db.rows("OCORRENCIAS"); em = empenhos_calc(cfg); vu = db.rows("VIDA_UTIL")
+    oc = db.rows("OCORRENCIAS"); vu = db.rows("VIDA_UTIL")
     lotes_ruins = sum(1 for v in vu if shelf_life(v, cfg)["parecer"] in ("ABAIXO DO MÍNIMO", "VENCIDO NO RECEBIMENTO"))
     def agrupa(chave):
         out = {}
@@ -714,9 +1004,9 @@ def dashboard(de, ate, cfg):
             "conf_media": avg([d["conf_min"] for _, d in D if d["conf_min"] != ""]), "an_media": avg([d["an_min"] for _, d in D if d["an_min"] != ""]),
             "perm_media": avg([d["perm"] for _, d in D if d["perm"] != ""]),
             "volumes": sum(num(r["vol"]) for r, _ in D), "paletes": sum(num(r["pal"]) for r, _ in D),
-            "oc_periodo": sum(1 for o in oc if is_num(o["data"]) and de <= o["data"] <= ate),
-            "oc_abertas": sum(1 for o in oc if o["status"] in ("ABERTA", "EM TRATATIVA")),
-            "emp_atrasados": sum(1 for e in em if e["situacao"] == "ATRASADO"), "lotes_fora": lotes_ruins,
+            "valor_total": round(sum(num(r["vtotal"]) for r, _ in D if r["status"] in CONSOME), 2), "nfs_div": sum(1 for r, _ in D if r["div"] != ""),
+            "oc_periodo": sum(1 for o in oc if is_num(o["data"]) and de <= o["data"] <= ate), "oc_abertas": sum(1 for o in oc if o["status"] in ("ABERTA", "EM TRATATIVA")),
+            "emp_excedidos": sum(1 for e in empenhos_calc() if e["situacao"] == "EXCEDIDO"), "lotes_fora": lotes_ruins,
             "por_status": {s: cnt(s) for s in STATUS_LIST if cnt(s)},
             "por_projeto": agrupa(lambda r, d: r["proj"]), "por_macro": agrupa(lambda r, d: d["macro"]), "por_tipo": agrupa(lambda r, d: r["tipo"])}
 
@@ -727,21 +1017,6 @@ def dash_api():
     if de == "" or ate == "": raise ApiError("Informe o período.")
     return jsonify(dashboard(de, ate, db.config()))
 
-@app.route("/api/export.csv")
-@api()
-def export_csv():
-    cfg = db.config(); de, ate = date2ser(request.args.get("de")), date2ser(request.args.get("ate"))
-    rows = [full(r, cfg) for r in db.rows("AGENDAMENTOS", fresh=True) if de != "" and ate != "" and is_num(r["data"]) and de <= r["data"] <= ate]
-    cols = SPECS["AGENDAMENTOS"] + ["macro", "espera", "conf_min", "an_min", "perm"]
-    head = ["ID", "PROGRAMADO", "DATA REAL", "STATUS", "TIPO", "TIPO DE CARGA", "EMPENHO", "NOTA FISCAL", "ITEM", "PROJETO", "QUANTIDADE", "STATUS EMPENHO", "VOLUMES", "PAL",
-            "FORNECEDOR", "TRANSPORTADORA", "AGENDADO", "GALPÃO B?", "CRITICIDADE", "100% CONF", "HORA CHEGADA NF", "MOTORISTA", "TELEFONE", "RESPONSÁVEL AGENDAMENTO", "TEMPERATURA", "DOCA",
-            "CONFERENTE", "INÍCIO CONFERÊNCIA", "FIM CONFERÊNCIA", "TÉCNICO", "INÍCIO ANÁLISE NF", "FIM ANÁLISE NF", "WORKFLOW", "AVALIAÇÃO DO RECEBIMENTO", "STATUS FINAN", "DATA ENTREGA", "OBSERVAÇÃO",
-            "MACRO", "TEMPO ESPERA (MIN)", "CONFERÊNCIA (MIN)", "ANÁLISE NF (MIN)", "PERMANÊNCIA (MIN)"]
-    buf = io.StringIO(); w = csv.writer(buf, delimiter=";"); w.writerow(head)
-    for r in rows: w.writerow([r.get(c, "") for c in cols])
-    return Response("\ufeff" + buf.getvalue(), mimetype="text/csv; charset=utf-8", headers={"Content-Disposition": f"attachment; filename=radar360_{request.args.get('de')}_{request.args.get('ate')}.csv"})
-
-# ---- Modo TV
 @app.route("/api/tv")
 def tv_api():
     if ensure_db() is None: return jsonify(error=INIT_ERR or "sem planilha"), 503
@@ -759,12 +1034,11 @@ def tv_api():
             if str(d["ativa"]).upper() != "SIM": continue
             occ = next((r for r in rows if r["status"] == "RECEBENDO" and r["doca"] == d["nome"]), None)
             docas.append({"nome": d["nome"], "estado": "OCUPADA" if occ else "LIVRE", "forn": occ["forn"] if occ else ""})
-        by_id = {r["id"]: r for r in rows}
-        chamadas = []
+        by_id = {r["id"]: r for r in rows}; chamadas = []
         for ch in db.rows("CHAMADAS_DOCA"):
             if ch["status"] == "CHAMADO" and isd(ch["data"]) and ch["id"] in by_id:
                 a = by_id[ch["id"]]; chamadas.append({"forn": a["forn"], "mot": a["mot"], "doca": ch["doca"], "hora": ser2time(ch["hora"])})
-        espera = [d["espera"] for _, d in D if d["espera"] != "" and is_num(_["ini"])]
+        espera = [d["espera"] for r, d in D if d["espera"] != "" and is_num(r["ini"])]
         return jsonify(agora=n.strftime("%H:%M"), data=n.strftime("%d/%m/%Y"),
             kpis={"aguardando": c(INICIAL), "recepcao": c("RECEPÇÃO"), "recebendo": c("RECEBENDO"), "retidas": c("RETIDA"), "concluidos": c("CONCLUÍDO"),
                   "faltou": c("FALTOU") + c("VOLTOU") + c("AUSENTOU-SE") + c("CARGA NÃO APRESENTADA"), "espera_critica": sum(1 for _, d in D if d["alerta"] == "ESPERA CRÍTICA"),
@@ -782,4 +1056,4 @@ def headers(r):
     return r
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=DEMO)
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=False, threaded=True)
