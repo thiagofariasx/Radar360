@@ -62,3 +62,13 @@ O site lê a planilha para a memória e atualiza em segundo plano a cada ~15–6
 
 ## Fase 2 sugerida
 Hora de saída do veículo (check-out), cadastro de fornecedores/docas pelo site, anexos de ocorrência, avisos por WhatsApp/e-mail, integração com o SIGA, PostgreSQL se o volume crescer.
+
+
+## Novidades desta versão
+- **Torre de Controle removida**: tudo no Calendário (busca global, filtros por status/projeto/texto, cartões compactos ou detalhados, caixa "arquivo" para NFs antigas).
+- **Ações da NF**: botão principal (Acusar chegada / Iniciar recebimento / Concluir) + ícones coloridos (editar, dados, status, ocorrência…) + menu ⋯.
+- **Nº AG-0001 oculto** na tela (continua existindo internamente).
+- **Empenho com vários itens**: aba `EMPENHOS` (uma linha por item). Ao digitar o nº do empenho no agendamento, fornecedor e projeto são preenchidos e aparece a lista de itens com saldo; marque os itens e as quantidades que estão chegando. Botão (+) ao lado de "Nº do empenho" cadastra um empenho novo.
+- **Empenho só para NOTA FISCAL e BONIFICAÇÃO** (outros tipos não exigem).
+- **Itens da NF** ficam na aba `NF_ITENS` (criada automaticamente).
+- **Histórico que não pesa**: a auditoria grava 1 linha por evento e vira uma aba por mês (`AUDITORIA_AAAA-MM`). Administrador pode arquivar NFs concluídas há mais de 30 dias (`AGENDAMENTOS_ARQ`, `NF_ITENS_ARQ`).

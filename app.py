@@ -34,13 +34,19 @@ SPECS = {
     "FORNECEDORES": ["nome"],
     "TRANSPORTADORAS": ["nome"],
     "ITENS": ["cod", "desc", "ativo"],
+    "NF_ITENS": ["id", "emp", "cod", "desc", "qtd", "vunit", "vtotal", "div"],
 }
-HEADERS = {"OCORRENCIA_HIST": ["OCORRÊNCIA", "DATA/HORA", "USUÁRIO", "STATUS", "OBSERVAÇÃO"], "ITENS": ["CÓDIGO", "DESCRIÇÃO", "ATIVO"],
+SPECS["AGENDAMENTOS_ARQ"] = SPECS["AGENDAMENTOS"]; SPECS["NF_ITENS_ARQ"] = SPECS["NF_ITENS"]
+HEADERS = {"NF_ITENS": ["ID DO AGENDAMENTO", "EMPENHO", "CÓDIGO", "DESCRIÇÃO", "QUANTIDADE", "VALOR UNIT.", "VALOR TOTAL", "DIVERGÊNCIA"], "OCORRENCIA_HIST": ["OCORRÊNCIA", "DATA/HORA", "USUÁRIO", "STATUS", "OBSERVAÇÃO"], "ITENS": ["CÓDIGO", "DESCRIÇÃO", "ATIVO"],
            "AUDITORIA": ["DATA/HORA", "USUÁRIO", "ABA", "ID DO REGISTRO", "CAMPO", "VALOR ANTERIOR", "VALOR NOVO", "AÇÃO", "REFERÊNCIA"]}
-MAXROW = {"AGENDAMENTOS": 30000, "EMPENHOS": 5000, "AUDITORIA": 60000, "OCORRENCIA_HIST": 20000, "ITENS": 30000, "DOCAS": 31,
+MAXROW = {"NF_ITENS": 200000, "AGENDAMENTOS": 30000, "EMPENHOS": 5000, "AUDITORIA": 60000, "OCORRENCIA_HIST": 20000, "ITENS": 30000, "DOCAS": 31,
           "FORNECEDORES": 3000, "TRANSPORTADORAS": 3000, "USUARIOS": 201}
 RAW_TABS = {"CONFIG": (24, 80)}
-TTL = {"AGENDAMENTOS": 15, "CHAMADAS_DOCA": 15, "OCORRENCIAS": 20, "OCORRENCIA_HIST": 30, "USUARIOS": 20, "EMPENHOS": 20, "VIDA_UTIL": 30, "AUDITORIA": 45}
+TTL = {"AGENDAMENTOS": 20, "NF_ITENS": 20, "CHAMADAS_DOCA": 15, "OCORRENCIAS": 20, "OCORRENCIA_HIST": 600, "USUARIOS": 20, "EMPENHOS": 20, "VIDA_UTIL": 30, "AUDITORIA": 10 ** 9}
+WINDOWED = {"AGENDAMENTOS", "NF_ITENS"}      # atualização parcial (só as linhas mais recentes); completa a cada FULL_REFRESH
+WINDOW, FULL_REFRESH = 1500, 1800
+TIPOS_EMP = {"NOTA FISCAL", "BONIFICAÇÃO"}   # só estes tipos usam empenho
+ATIVOS = {"AGUARDANDO CHEGADA", "RECEPÇÃO", "RECEBENDO", "RETIDA", "AGUARDANDO RECOLHIMENTO"}
 DATE_KEYS = {"data", "data_real", "dt_entrega", "fab", "val", "prazo", "dres"}
 TIME_KEYS = {"chegada", "ini", "fim", "ini_an", "fim_an", "hora"}
 NUM_KEYS = {"vol", "pal", "qtd", "min", "vunit", "vtotal"}
@@ -57,13 +63,13 @@ STATUS_PERM = {INICIAL: {ADM, ANA}, "RECEPÇÃO": {ADM, ANA, POR}, "RECEBENDO": 
                "CANCELADO": _adm_ana, "REAGENDADO": _adm_ana}
 CAN = {"agenda_criar": {ADM, ANA}, "agenda_editar": {ADM, ANA}, "chamar": {ADM, POR, OPE}, "vida_util": {ADM, OPE}, "empenho": {ADM, ANA},
        "ocorrencia": {ADM, ANA, POR, OPE}, "operar": {ADM, OPE}, "cadastro": {ADM, ANA}, "historico": {ADM, ANA}, "excluir": {ADM}}
-F1 = {"data", "tipo", "carga", "emp", "nf", "item", "proj", "qtd", "vunit", "vol", "pal", "forn", "transp", "agend", "galpb", "crit", "conf100", "temp"}
+F1 = {"data", "tipo", "carga", "emp", "nf", "proj", "vol", "pal", "forn", "transp", "agend", "galpb", "crit", "conf100", "temp"}
 F2 = {"data_real", "chegada", "mot", "tel"}
 F3 = {"doca", "conf", "ini", "fim", "tec", "ini_an", "fim_an", "workflow", "aval"}
 F4 = {"fin", "dt_entrega"}
 EDIT_FIELDS = {ADM: set(SPECS["AGENDAMENTOS"]) - {"id", "resp", "status", "vtotal", "st_emp", "div", "div_obs", "div_por"},
                ANA: F1 | F2 | F4 | {"notas"}, POR: F2 | {"notas"}, OPE: F3 | {"mot", "tel", "notas"}}
-VALIDA_KEYS = ("emp", "item", "proj", "forn", "transp", "qtd", "vunit", "tipo")
+VALIDA_KEYS = ("emp", "proj", "forn", "transp", "tipo")
 EMP_RE = re.compile(r"^(20\d{2})NE(\d{6})$")
 
 
@@ -170,11 +176,23 @@ class SheetsStore:
                 keys = SPECS.get(tab)
                 if not keys: raise
                 w = self.sh.add_worksheet(title=tab, rows=2000, cols=len(keys) + 1)
-                w.update(range_name=f"A1:{colname(len(keys))}1", values=[HEADERS.get(tab, [k.upper() for k in keys])], value_input_option="USER_ENTERED")
+                hdr = HEADERS.get(tab, [k.upper() for k in keys])
+                if tab.endswith("_ARQ"): hdr = self.ws(tab[:-4]).row_values(1)[:len(keys)]
+                w.update(range_name=f"A1:{colname(len(keys))}1", values=[hdr], value_input_option="USER_ENTERED")
                 self._ws[tab] = w
         return self._ws[tab]
     def read(self, tab, ncols, maxrow):
         return [list(r) for r in self.ws(tab).get(f"A1:{colname(ncols)}{maxrow}", value_render_option="UNFORMATTED_VALUE")]
+    def read_rows(self, tab, ncols, r0, r1):
+        return [list(r) for r in self.ws(tab).get(f"A{r0}:{colname(ncols)}{r1}", value_render_option="UNFORMATTED_VALUE")]
+    def append_rows(self, tab, rows):
+        ws = self.ws(tab)
+        for i in range(0, len(rows), 400): ws.append_rows(rows[i:i + 400], value_input_option="USER_ENTERED", table_range="A1")
+    def tab_names(self):
+        if time.time() - getattr(self, "_tn_ts", 0) > 60: self._tn = [w.title for w in self.sh.worksheets()]; self._tn_ts = time.time()
+        return self._tn
+    def rotate_tab(self, tab, new):
+        ws = self.ws(tab); ws.update_title(new); self._ws.pop(tab, None); self._tn_ts = 0; self.ws(tab)
     def write_many(self, tab, items):
         ws = self.ws(tab); top = max(r for r, _ in items)
         if top > ws.row_count: ws.add_rows(max(1000, top - ws.row_count + 500))
@@ -190,12 +208,14 @@ class MemoryStore:
         for n in ("DOCA 01", "DOCA 02", "DOCA 03", "DOCA 04"): put("DOCAS", nome=n, tipo="GERAL", ativa="SIM")
         for n in ("PRATI", "ATHENA", "ONCOEXO", "HIPOLABOR", "FRESENIUS", "ABBVIE FARMACEUTICA"): put("FORNECEDORES", nome=n)
         for n in ("TRAGETTA", "CORREIOS", "FEDEX", "VRM LOG", "ACETTE TRANSPORTES"): put("TRANSPORTADORAS", nome=n)
-        for c, d in (("285", "PANO DE PIA"), ("14029", "METFORMINA 500 MG"), ("156", "CLORETO DE SODIO 0,9%"), ("170", "VANCOMICINA 500 MG")): put("ITENS", cod=c, desc=d, ativo="SIM")
+        for c, d in (("285", "PANO DE PIA"), ("14029", "METFORMINA 500 MG"), ("156", "CLORETO DE SODIO 0,9%"), ("170", "VANCOMICINA 500 MG"), ("290", "SABAO LIQUIDO 5L"), ("291", "ESPONJA DUPLA FACE")): put("ITENS", cod=c, desc=d, ativo="SIM")
         put("USUARIOS", usuario="admin", senha="admin", nome="Administrador", perfil=ADM, ativo="SIM")
         put("USUARIOS", usuario="agenda", senha="agenda", nome="Analista", perfil=ANA, ativo="SIM")
         put("USUARIOS", usuario="portaria", senha="portaria", nome="Portaria", perfil=POR, ativo="SIM")
         put("USUARIOS", usuario="doca", senha="doca", nome="Conferente", perfil=OPE, ativo="SIM")
         put("EMPENHOS", emp="2026NE002454", data=td - 10, proj="AFB", forn="ABBVIE FARMACEUTICA", cod="285", desc="PANO DE PIA", qtd=100, vunit=3.2)
+        put("EMPENHOS", emp="2026NE002454", data=td - 10, proj="AFB", forn="ABBVIE FARMACEUTICA", cod="290", desc="SABAO LIQUIDO 5L", qtd=200, vunit=1.5)
+        put("EMPENHOS", emp="2026NE002454", data=td - 10, proj="AFB", forn="ABBVIE FARMACEUTICA", cod="291", desc="ESPONJA DUPLA FACE", qtd=300, vunit=0.8)
         put("EMPENHOS", emp="2026NE002145", data=td - 20, proj="AFB", forn="PRATI", cod="14029", desc="METFORMINA 500 MG", qtd=2000, vunit=0.45)
         T = [("AG-0001", td, td, "NOTA FISCAL", "Material", "2026NE002454", "7575", "285 - PANO DE PIA", "AFB", 50, 3.2, "PARCIAL", "ABBVIE FARMACEUTICA", "ACETTE TRANSPORTES", "RECEPÇÃO", "PEDRO", "85 99555-4410", h(7, 58), "", "", ""),
              ("AG-0002", td, td, "NOTA FISCAL", "Medicamento", "2026NE002145", "10234", "14029 - METFORMINA 500 MG", "AFB", 1200, 0.45, "PARCIAL", "PRATI", "TRAGETTA", "RECEBENDO", "Marcos", "85 98888-0002", h(8, 20), h(8, 30), "Jorge", ""),
@@ -205,6 +225,8 @@ class MemoryStore:
             put("AGENDAMENTOS", id=i, data=dd, data_real=dr, status=st, tipo=tp, carga=ca, emp=emp, nf=nf, item=it, proj=pj, qtd=qt, vunit=vu, vtotal=round(qt * vu, 2), st_emp=se,
                 vol=5, pal=2, forn=f, transp=tr, agend="SIM", galpb="NÃO", crit="D", conf100="NÃO", chegada=ch, mot=mo, tel=tl, resp="Rafael", temp="15° - 30°",
                 conf=cf, ini=ini, fim=fim, aval="☆☆☆☆☆", fin="-")
+            cd_, ds_ = it.split(" - ", 1)
+            put("NF_ITENS", id=i, emp=emp, cod=cd_, desc=ds_, qtd=qt, vunit=vu, vtotal=round(qt * vu, 2))
         put("OCORRENCIAS", id="OC-0001", data=td, hora=h(7, 40), idag="AG-0002", nf="10234", forn="PRATI", transp="TRAGETTA", tipo="AVARIA", grav="MÉDIA",
             desc="2 caixas amassadas na paleta 1", acao="Segregado e fotografado", por="Conferente", status="ABERTA")
         put("OCORRENCIA_HIST", oid="OC-0001", ts=now_ts(), user="doca", status="ABERTA", obs="2 caixas amassadas na paleta 1")
@@ -225,6 +247,10 @@ class MemoryStore:
             for i, v in enumerate(vals, 1): cfg[i][c] = v
         self.t["CONFIG"] = cfg
     def read(self, tab, ncols, maxrow): return [list(r[:ncols]) for r in self.t[tab][:maxrow]]
+    def read_rows(self, tab, ncols, r0, r1): return [list(r[:ncols]) for r in self.t[tab][r0 - 1:r1]]
+    def append_rows(self, tab, rows): self.t[tab].extend(list(r) for r in rows)
+    def tab_names(self): return list(self.t)
+    def rotate_tab(self, tab, new): self.t[new] = self.t[tab]; self.t[tab] = [self.t[new][0]]
     def write_many(self, tab, items):
         for row, values in items:
             while len(self.t[tab]) < row: self.t[tab].append([])
@@ -242,9 +268,9 @@ class DB:
         atexit.register(self.flush)
 
     # ---- leitura
-    def _parse(self, tab, raw):
+    def _parse(self, tab, raw, first=2):
         keys = SPECS[tab]; rows = {}
-        for i, r in enumerate(raw[1:], start=2):
+        for i, r in enumerate(raw[1:], start=first):
             r = list(r) + [""] * (len(keys) - len(r))
             d = {k: (v.strip() if isinstance(v, str) else ("" if v is None else v)) for k, v in zip(keys, r)}
             if d[keys[0]] == "": continue
@@ -253,9 +279,25 @@ class DB:
     def _read(self, tab):
         if tab in RAW_TABS:
             nc, mr = RAW_TABS[tab]; raw = self.s.read(tab, nc, mr)
-            return {"raw": raw, "rows": {}, "max": len(raw), "ver": 1, "ts": time.time(), "list": None, "sig": hashlib.md5(repr(raw).encode()).hexdigest()}
+            return {"raw": raw, "rows": {}, "max": len(raw), "ver": 1, "ts": time.time(), "full_ts": time.time(), "list": None, "sig": hashlib.md5(repr(raw).encode()).hexdigest()}
         raw = self.s.read(tab, len(SPECS[tab]), MAXROW.get(tab, 1001)); rows, mx = self._parse(tab, raw)
-        return {"rows": rows, "max": mx, "ver": 1, "ts": time.time(), "list": None, "sig": hashlib.md5(repr(raw).encode()).hexdigest()}
+        return {"rows": rows, "max": mx, "ver": 1, "ts": time.time(), "full_ts": time.time(), "list": None, "sig": hashlib.md5(repr(raw).encode()).hexdigest()}
+    def read_extra(self, tab, spec_tab, ttl=600):
+        """Lê uma aba de arquivo/mês antigo sob demanda (não fica no cache principal)."""
+        c = self.__dict__.setdefault("extra", {}); hit = c.get(tab)
+        if hit and time.time() - hit[0] < ttl: return hit[1]
+        if tab not in self.s.tab_names(): return []
+        keys = SPECS[spec_tab]; raw = self.s.read(tab, len(keys), MAXROW.get(spec_tab, 60000))
+        saved = SPECS.get(tab); SPECS[tab] = keys
+        try: rows, _ = self._parse(tab, raw)
+        finally:
+            if saved is None: SPECS.pop(tab, None)
+        out = sorted(rows.values(), key=lambda d: d["_row"]); c[tab] = (time.time(), out); return out
+    def rotate(self, tab, new):
+        end = time.time() + 30
+        while self.pend[tab] > 0 and time.time() < end: time.sleep(0.2)
+        self.s.rotate_tab(tab, new)
+        with self.lock: self.tabs.pop(tab, None)
     def _ent(self, tab):
         e = self.tabs.get(tab)
         if e: return e
@@ -331,16 +373,26 @@ class DB:
                 e = self.tabs.get(tab)
                 if not e or self.pend[tab] > 0 or time.time() - e["ts"] < TTL.get(tab, 60): continue
                 ver = e["ver"]
-                try: fresh = self._read(tab)
+                try:
+                    if tab in WINDOWED and time.time() - e.get("full_ts", 0) < FULL_REFRESH:
+                        start = max(2, e["max"] - WINDOW); raw = self.s.read_rows(tab, len(SPECS[tab]), start, e["max"] + 500)
+                        rows, _ = self._parse(tab, [[]] + raw, first=start); sig = hashlib.md5(repr(raw).encode()).hexdigest()
+                        part = (start, rows, start - 1 + len(raw), sig); fresh = None
+                    else: fresh = self._read(tab); part = None
                 except Exception as ex:
                     app.logger.warning("atualização de %s falhou: %s", tab, ex); e["ts"] = time.time() - TTL.get(tab, 60) + 30; continue
                 with self.lock:
                     if self.pend[tab] > 0 or e["ver"] != ver: continue
-                    changed = fresh["sig"] != e["sig"]
-                    e.update(rows=fresh["rows"], raw=fresh.get("raw"), max=fresh["max"], ts=time.time(), list=None, sig=fresh["sig"])
+                    if part:
+                        start, rows, mx, sig = part; changed = sig != e.get("wsig")
+                        for rn in [k for k in e["rows"] if k >= start]: del e["rows"][rn]
+                        e["rows"].update(rows); e["max"] = max(mx, start); e["wsig"] = sig; e["ts"] = time.time(); e["list"] = None
+                    else:
+                        changed = fresh["sig"] != e["sig"]
+                        e.update(rows=fresh["rows"], raw=fresh.get("raw"), max=fresh["max"], ts=time.time(), full_ts=time.time(), list=None, sig=fresh["sig"]); e.pop("wsig", None)
                     if changed: e["ver"] += 1
     def warm(self):
-        for tab in ("CONFIG", "USUARIOS", "AGENDAMENTOS", "EMPENHOS", "DOCAS", "FORNECEDORES", "TRANSPORTADORAS", "ITENS", "OCORRENCIAS", "OCORRENCIA_HIST", "CHAMADAS_DOCA"):
+        for tab in ("CONFIG", "USUARIOS", "AGENDAMENTOS", "NF_ITENS", "EMPENHOS", "DOCAS", "FORNECEDORES", "TRANSPORTADORAS", "ITENS", "OCORRENCIAS", "OCORRENCIA_HIST", "CHAMADAS_DOCA"):
             try: self._ent(tab)
             except Exception as ex: app.logger.warning("pré-carga de %s falhou: %s", tab, ex)
     def flush(self, timeout=20):
@@ -382,7 +434,7 @@ def derive(r, cfg, n=None):
     return out
 
 def full(r, cfg, oc=None):
-    o = pub(r); o.update(derive(r, cfg)); o["oc"] = (oc or {}).get(r["id"], 0); return o
+    o = pub(r); o.update(derive(r, cfg)); o["oc"] = (oc or {}).get(r["id"], 0); o["n_itens"] = len(lines_of(r)); return o
 
 def capacity(rows, cfg, data, pal, ignore=None):
     """Capacidade por DIA. Limite 0 na aba CONFIG = sem limite."""
@@ -392,11 +444,26 @@ def capacity(rows, cfg, data, pal, ignore=None):
     lv, lp = cfg["max_v"], cfg["max_p"]
     return {"veiculos": v, "max_veiculos": lv, "paletes": p, "max_paletes": lp, "excede": (lv > 0 and v > lv) or (lp > 0 and p > lp)}
 
+AUD = {"ym": None, "lock": threading.Lock()}
+def ts2ym(ts): return (EPOCH + dt.timedelta(days=int(ts))).strftime("%Y-%m")
+def audit_rotate():
+    """No 1º evento de um novo mês, a aba AUDITORIA vira AUDITORIA_AAAA-MM e uma aba nova e leve é criada."""
+    ym = now().strftime("%Y-%m")
+    with AUD["lock"]:
+        if AUD["ym"] == ym: return
+        lst = db.rows("AUDITORIA")
+        if AUD["ym"] is None: AUD["ym"] = ts2ym(lst[-1]["ts"]) if lst and is_num(lst[-1]["ts"]) else ym
+        if AUD["ym"] != ym and lst: db.rotate("AUDITORIA", f"AUDITORIA_{AUD['ym']}")
+        AUD["ym"] = ym
+
 def audit(user, tab, rid, changes, action, ref=""):
+    """Um registro por evento (não um por campo) para o histórico crescer devagar."""
     try:
-        ts = now_ts()
-        ds = [{"ts": ts, "user": user["usuario"], "aba": tab, "rid": rid, "campo": k, "antes": clean(a), "depois": clean(b), "acao": action, "ref": ref} for k, (a, b) in changes.items()]
-        db.add_many("AUDITORIA", ds or [{"ts": ts, "user": user["usuario"], "aba": tab, "rid": rid, "campo": "", "antes": "", "depois": "", "acao": action, "ref": ref}])
+        audit_rotate()
+        ks = list(changes)
+        db.add("AUDITORIA", {"ts": now_ts(), "user": user["usuario"], "aba": tab, "rid": rid, "campo": clean(", ".join(ks)[:300]),
+                             "antes": clean(" | ".join(f"{k}: {changes[k][0]}" for k in ks)[:1500]), "depois": clean(" | ".join(f"{k}: {changes[k][1]}" for k in ks)[:1500]),
+                             "acao": clean(str(action)[:500]), "ref": clean(str(ref)[:300])})
     except Exception as e: app.logger.warning("auditoria falhou: %s", e)
 
 def diff(old, new, keys):
@@ -427,19 +494,72 @@ def shelf_life(r, cfg):
 
 def ref_ag(r): return f"NF {r['nf']} · {r['forn']}"
 
-# ---- empenhos
+# ---- itens da NF (uma NF pode ter dezenas de itens) e empenhos
+_LI = {"k": None, "idx": {}}
+def lines_idx():
+    k = db.ver("NF_ITENS")
+    if _LI["k"] != k:
+        idx = collections.defaultdict(list)
+        for l in db.rows("NF_ITENS"): idx[l["id"]].append(l)
+        _LI["k"], _LI["idx"] = k, idx
+    return _LI["idx"]
+
+def lines_of(r):
+    """Linhas de item da NF; NFs antigas (uma linha só, sem NF_ITENS) geram uma linha virtual a partir dos campos da própria NF."""
+    ls = lines_idx().get(r["id"])
+    if ls: return [{"emp": norm_emp(l["emp"]), "cod": l["cod"], "desc": l["desc"], "qtd": l["qtd"], "vunit": l["vunit"], "vtotal": l["vtotal"], "div": l["div"]} for l in ls]
+    if r["item"] != "":
+        cd = item_cod(r["item"]); ds = str(r["item"]).split(" - ", 1)[1] if " - " in str(r["item"]) else ""
+        return [{"emp": norm_emp(r["emp"]), "cod": cd, "desc": ds, "qtd": r["qtd"], "vunit": r["vunit"], "vtotal": r["vtotal"], "div": r["div"]}]
+    return []
+
+def existing_lines(r): return [{"item": f'{l["cod"]} - {l["desc"]}', "cod": item_cod(l["cod"]), "qtd": l["qtd"], "vunit": l["vunit"]} for l in lines_of(r)]
+
+def parse_lines(b):
+    out = []
+    for x in (b.get("itens") or []):
+        item = str(x.get("item", "")).strip(); q = parse_in("qtd", x.get("qtd")); v = parse_in("vunit", x.get("vunit"))
+        if not item and q == "": continue
+        out.append({"item": item, "cod": item_cod(item), "qtd": q, "vunit": v})
+    return out
+
+def set_lines(rid, out):
+    old = [r for r in db.rows("NF_ITENS") if r["id"] == rid]; blank = {k: "" for k in SPECS["NF_ITENS"]}
+    rows = [{"id": rid, "emp": o["emp"], "cod": clean(o["cod"]), "desc": clean(o["desc"]), "qtd": o["qtd"], "vunit": o["vunit"], "vtotal": o["vtotal"], "div": clean(o["div"])} for o in out]
+    for i, d in enumerate(rows):
+        if i < len(old): db.save("NF_ITENS", d, old[i]["_row"])
+        else: db.add("NF_ITENS", d)
+    for r in old[len(rows):]: db.save("NF_ITENS", dict(blank), r["_row"])
+
+_CM = {"k": None, "m": {}}
+def consumo_base():
+    k = (db.ver("AGENDAMENTOS"), db.ver("NF_ITENS"))
+    if _CM["k"] != k:
+        m = collections.defaultdict(float)
+        for a in db.rows("AGENDAMENTOS"):
+            if a["status"] in CONSOME:
+                for l in lines_of(a):
+                    if l["emp"]: m[(norm_emp(l["emp"]), item_cod(l["cod"]))] += num(l["qtd"])
+        _CM["k"], _CM["m"] = k, m
+    return _CM["m"]
+
 def consumo_map(ignore=None):
-    m = collections.defaultdict(float)
-    for a in db.rows("AGENDAMENTOS"):
-        if a["id"] != ignore and a["status"] in CONSOME and a["emp"] != "": m[(norm_emp(a["emp"]), item_cod(a["item"]))] += num(a["qtd"])
+    m = dict(consumo_base())
+    if ignore:
+        a = next((x for x in db.rows("AGENDAMENTOS") if x["id"] == ignore), None)
+        if a and a["status"] in CONSOME:
+            for l in lines_of(a):
+                if l["emp"]: kk = (norm_emp(l["emp"]), item_cod(l["cod"])); m[kk] = m.get(kk, 0.0) - num(l["qtd"])
     return m
 
 def empenhos_calc():
-    cm = consumo_map(); ag = db.rows("AGENDAMENTOS"); nfs = collections.Counter(); divs = collections.Counter()
-    for a in ag:
-        if a["emp"] != "" and a["status"] in CONSOME:
-            nfs[(norm_emp(a["emp"]), item_cod(a["item"]))] += 1
-            if a["div"] != "": divs[(norm_emp(a["emp"]), item_cod(a["item"]))] += 1
+    cm = consumo_base(); nfs = collections.Counter(); divs = collections.Counter()
+    for a in db.rows("AGENDAMENTOS"):
+        if a["status"] in CONSOME:
+            for l in lines_of(a):
+                if l["emp"]:
+                    kk = (norm_emp(l["emp"]), item_cod(l["cod"])); nfs[kk] += 1
+                    if l["div"]: divs[kk] += 1
     out = []
     for r in db.rows("EMPENHOS"):
         k = (r["emp"], item_cod(r["cod"])); q, vu, used = num(r["qtd"]), num(r["vunit"]), cm.get(k, 0.0); saldo = q - used
@@ -448,49 +568,70 @@ def empenhos_calc():
         out.append(o)
     return out
 
-def validar_nf(rec, ignore):
-    """-> (erros que bloqueiam, divergências que podem ser aceitas com observação, status do empenho)"""
-    erros, divs = [], []
+def validar_nf(rec, lines, ignore):
+    """-> (erros que bloqueiam, divergências que podem ser aceitas com observação, linhas normalizadas, status do empenho)"""
+    erros, divs, out = [], [], []
     if nm(rec["forn"]) not in {nm(r["nome"]) for r in db.rows("FORNECEDORES")}:
         erros.append(f'Fornecedor "{rec["forn"]}" não está cadastrado. Use o botão (+) ao lado de Fornecedor.')
     if rec["transp"] != "" and nm(rec["transp"]) not in {nm(r["nome"]) for r in db.rows("TRANSPORTADORAS")}:
         erros.append(f'Transportadora "{rec["transp"]}" não está cadastrada. Use o botão (+) ao lado de Transportadora.')
-    emp = rec["emp"] = norm_emp(rec["emp"])
-    if not emp:
-        if rec["tipo"] == "NOTA FISCAL": erros.append("Informe o nº do empenho (padrão 2026NE002145).")
-        return erros, divs, rec["st_emp"]
-    if not EMP_RE.match(emp):
-        erros.append("Nº do empenho fora do padrão. Use o ano + NE + 6 dígitos, ex.: 2026NE002145."); return erros, divs, rec["st_emp"]
-    items = [r for r in db.rows("EMPENHOS") if r["emp"] == emp]
-    if not items:
-        erros.append(f"O empenho {emp} não está cadastrado. Cadastre-o primeiro na aba Empenhos."); return erros, divs, rec["st_emp"]
-    if not rec["item"]: erros.append("Informe o item da NF.")
-    if rec["qtd"] == "" or num(rec["qtd"]) <= 0: erros.append("Informe a quantidade da NF.")
-    if rec["vunit"] == "" or num(rec["vunit"]) <= 0: erros.append("Informe o valor unitário da NF.")
-    if erros: return erros, divs, rec["st_emp"]
-    cod = item_cod(rec["item"]); it = next((r for r in items if item_cod(r["cod"]) == cod), None)
-    if not it:
-        divs.append(f"O item {cod} não consta no empenho {emp}"); return erros, divs, "PARCIAL"
-    if nm(rec["forn"]) != nm(it["forn"]): divs.append(f'Fornecedor da NF ({rec["forn"]}) difere do empenho ({it["forn"]})')
-    if nm(rec["proj"]) != nm(it["proj"]): divs.append(f'Projeto da NF ({rec["proj"] or "vazio"}) difere do empenho ({it["proj"]})')
-    used = consumo_map(ignore).get((emp, cod), 0.0); saldo = num(it["qtd"]) - used; q = num(rec["qtd"])
-    if q > saldo + 1e-9: divs.append(f"Quantidade {fnum(q)} excede o saldo do empenho ({fnum(saldo)}; empenhado {fnum(it['qtd'])}, já consumido {fnum(used)})")
-    if abs(num(rec["vunit"]) - num(it["vunit"])) > 0.0049:
-        divs.append(f"Valor unitário R$ {fmoney(rec['vunit'])} difere do empenho R$ {fmoney(it['vunit'])} (valor total da NF R$ {fmoney(q * num(rec['vunit']))} contra R$ {fmoney(q * num(it['vunit']))})")
-    return erros, divs, "TOTAL" if used + q >= num(it["qtd"]) - 1e-9 else "PARCIAL"
+    usa_emp = rec["tipo"] in TIPOS_EMP
+    emp = rec["emp"] = norm_emp(rec["emp"]) if usa_emp else ""
+    if usa_emp and not emp: erros.append("Informe o nº do empenho (padrão 2026NE002145).")
+    if not lines: erros.append("Informe ao menos um item da NF.")
+    cad = {item_cod(r["cod"]): r for r in db.rows("ITENS")}; emp_items = {}
+    if emp:
+        if not EMP_RE.match(emp): erros.append("Nº do empenho fora do padrão. Use ano + NE + 6 dígitos, ex.: 2026NE002145.")
+        else:
+            emp_items = {item_cod(r["cod"]): r for r in db.rows("EMPENHOS") if r["emp"] == emp}
+            if not emp_items: erros.append(f"O empenho {emp} não está cadastrado. Cadastre-o primeiro (botão + ao lado do nº do empenho).")
+    seen = set()
+    for ln in lines:
+        cod = ln["cod"]
+        if cod in seen: erros.append(f"O item {cod} está repetido na NF.")
+        seen.add(cod)
+        if ln["qtd"] == "" or num(ln["qtd"]) <= 0: erros.append(f"Item {cod}: informe a quantidade.")
+        if emp and (ln["vunit"] == "" or num(ln["vunit"]) <= 0): erros.append(f"Item {cod}: informe o valor unitário.")
+        if cod not in cad and cod not in emp_items: erros.append(f"Item {cod} não está cadastrado. Use o botão (+) ao lado de Item.")
+    if erros: return erros, divs, [], rec["st_emp"]
+    cm = consumo_map(ignore); first = next(iter(emp_items.values()), None)
+    if first:
+        if nm(rec["forn"]) != nm(first["forn"]): divs.append(f'Fornecedor da NF ({rec["forn"]}) difere do empenho ({first["forn"]})')
+        if nm(rec["proj"]) != nm(first["proj"]): divs.append(f'Projeto da NF ({rec["proj"] or "vazio"}) difere do empenho ({first["proj"]})')
+    qin = {}
+    for ln in lines:
+        cod = ln["cod"]; it = emp_items.get(cod); c = cad.get(cod); ld = []; q = num(ln["qtd"]); v = ln["vunit"]
+        if emp:
+            if not it: ld.append(f"Item {cod} não consta no empenho {emp}")
+            else:
+                used = cm.get((emp, cod), 0.0); saldo = num(it["qtd"]) - used; qin[cod] = q
+                if q > saldo + 1e-9: ld.append(f"Item {cod}: quantidade {fnum(q)} excede o saldo ({fnum(saldo)}; empenhado {fnum(it['qtd'])}, já consumido {fnum(used)})")
+                if abs(num(v) - num(it["vunit"])) > 0.0049:
+                    ld.append(f"Item {cod}: valor unitário R$ {fmoney(v)} difere do empenho R$ {fmoney(it['vunit'])} (total R$ {fmoney(q * num(v))} contra R$ {fmoney(q * num(it['vunit']))})")
+        ref = it or c or {}
+        out.append({"emp": emp, "cod": ref.get("cod", cod), "desc": ref.get("desc", ""), "qtd": ln["qtd"], "vunit": v, "vtotal": round(q * num(v), 2) if v != "" else "", "div": " ; ".join(ld)})
+        divs.extend(ld)
+    st = ""
+    if emp and emp_items:
+        st = "TOTAL" if all(num(i["qtd"]) - cm.get((emp, c2), 0.0) - qin.get(c2, 0.0) <= 1e-9 for c2, i in emp_items.items()) else "PARCIAL"
+    return erros, divs, out, st
 
-def aplicar_validacao(rec, ignore, b, u):
-    erros, divs, st = validar_nf(rec, ignore)
+def resumo(rec, out):
+    if len(out) == 1: rec["item"] = f'{out[0]["cod"]} - {out[0]["desc"]}'; rec["vunit"] = out[0]["vunit"]
+    else: rec["item"] = f'{len(out)} ITENS: ' + ", ".join(str(o["cod"]) for o in out)[:200]; rec["vunit"] = ""
+    rec["qtd"] = sum(num(o["qtd"]) for o in out); rec["vtotal"] = round(sum(num(o["vtotal"]) for o in out), 2)
+
+def aplicar_validacao(rec, lines, ignore, b, u):
+    erros, divs, out, st = validar_nf(rec, lines, ignore)
     if erros: raise ApiError(" ".join(erros), 400, erros=erros)
-    if rec["qtd"] != "" and rec["vunit"] != "": rec["vtotal"] = round(num(rec["qtd"]) * num(rec["vunit"]), 2)
-    if rec["emp"]: rec["st_emp"] = st
+    resumo(rec, out); rec["st_emp"] = st if rec["emp"] else ""
     if divs:
         texto = " | ".join(divs); obs = str(b.get("div_obs", "")).strip(); ja = rec["div"] == texto and rec["div_obs"] != ""
         if not ja:
-            if not (b.get("aceitar_div") and obs):
-                raise ApiError("Divergência com o empenho: " + "; ".join(divs), 409, divergencias=divs, precisa_aceite=True)
-            rec["div"], rec["div_obs"], rec["div_por"] = clean(texto), clean(obs), clean(u["usuario"])
+            if not (b.get("aceitar_div") and obs): raise ApiError("Divergência com o empenho: " + "; ".join(divs), 409, divergencias=divs, precisa_aceite=True)
+            rec["div"], rec["div_obs"], rec["div_por"] = clean(texto)[:1500], clean(obs), clean(u["usuario"])
     else: rec["div"] = rec["div_obs"] = rec["div_por"] = ""
+    return out
 
 
 # ---------------------------------------------------------------- autenticação
@@ -572,7 +713,7 @@ def bootstrap():
                    crits=L.get("CRITICIDADE", []), temps=L.get("TEMPERATURA", []), avals=L.get("AVALIAÇÃO", []), fins=L.get("STATUS FINAN", []),
                    conferentes=L.get("CONFERENTES", []), tecnicos=L.get("TÉCNICOS", []), responsaveis=L.get("RESPONSÁVEIS", []),
                    tipos_oc=L.get("TIPO DE OCORRÊNCIA", []), gravidades=L.get("GRAVIDADE", []), status_oc=L.get("STATUS OCORRÊNCIA", []),
-                   params={k: cfg[k] for k in ("espera_crit", "max_v", "max_p", "vida_min", "alerta_val")}, today=ser2date(today_ser()), demo=DEMO)
+                   params={k: cfg[k] for k in ("espera_crit", "max_v", "max_p", "vida_min", "alerta_val")}, tipos_emp=sorted(TIPOS_EMP), today=ser2date(today_ser()), demo=DEMO)
 
 def oc_counts():
     m = collections.Counter()
@@ -583,11 +724,14 @@ def oc_counts():
 @app.route("/api/agenda")
 @api()
 def agenda_list():
-    de, ate = date2ser(request.args.get("de") or request.args.get("date")), date2ser(request.args.get("ate") or request.args.get("date"))
-    token = f"{db.ver('AGENDAMENTOS', 'OCORRENCIAS')}-{now():%H%M}-{de}-{ate}"
+    de, ate = date2ser(request.args.get("de") or request.args.get("date")), date2ser(request.args.get("ate") or request.args.get("date")); arq = request.args.get("arq") == "1"
+    token = f"{db.ver('AGENDAMENTOS', 'OCORRENCIAS', 'NF_ITENS')}-{now():%H%M}-{de}-{ate}-{int(arq)}"
     if request.args.get("v") == token: return jsonify(unchanged=True, v=token, pend=db.pending())
-    cfg = db.config(); oc = oc_counts()
-    sel = [full(r, cfg, oc) for r in db.rows("AGENDAMENTOS") if de != "" and ate != "" and is_num(r["data"]) and de <= r["data"] <= ate]
+    cfg = db.config(); oc = oc_counts(); inr = lambda r: de != "" and ate != "" and is_num(r["data"]) and de <= r["data"] <= ate
+    sel = [full(r, cfg, oc) for r in db.rows("AGENDAMENTOS") if inr(r)]
+    if arq:
+        for r in db.read_extra("AGENDAMENTOS_ARQ", "AGENDAMENTOS"):
+            if inr(r): o = pub(r); o.update(derive(r, cfg)); o.update(oc=0, n_itens=0, arq=True); sel.append(o)
     sel.sort(key=lambda r: (r["data"], r["id"]))
     return jsonify(rows=sel, v=token, pend=db.pending(), err=db.err)
 
@@ -598,21 +742,26 @@ def sync_status(): return jsonify(pend=db.pending(), err=db.err)
 @app.route("/api/buscar")
 @api()
 def buscar():
-    """Busca em TODAS as datas: NF, empenho, fornecedor, transportadora, item, motorista, projeto, ID…  (vírgula/; = alternativas; espaços = todas as palavras)"""
+    """Busca em TODAS as datas: NF, empenho, fornecedor, transportadora, item, motorista, projeto…  (vírgula/; = alternativas; espaços = todas as palavras)"""
     raw = request.args.get("q", "").strip()
     if len(raw) < 2: raise ApiError("Digite ao menos 2 caracteres.")
-    cfg = db.config(); oc = oc_counts()
-    grupos = []
+    cfg = db.config(); oc = oc_counts(); idx = lines_idx(); grupos = []
     for alt in re.split(r"[,;\n]+", raw):
         ws = alt.split()
         if not ws: continue
         if len(ws) > 1 and all(re.fullmatch(r"\d{3,}", w) for w in ws): grupos.extend([[w.lower()] for w in ws])   # lista de NFs coladas
         else: grupos.append([w.lower() for w in ws])
     found, hit = [], set()
-    for r in db.rows("AGENDAMENTOS"):
-        hay = " ".join(str(r[k]) for k in ("nf", "emp", "forn", "transp", "item", "mot", "proj", "id", "resp", "conf", "tec", "notas")).lower()
+    def teste(r, extra=""):
+        hay = (" ".join(str(r[k]) for k in ("nf", "emp", "forn", "transp", "item", "mot", "proj", "resp", "conf", "tec", "notas")) + " " + extra).lower()
         for i, g in enumerate(grupos):
-            if all(w in hay for w in g): found.append(full(r, cfg, oc)); hit.add(i); break
+            if all(w in hay for w in g): hit.add(i); return True
+        return False
+    for r in db.rows("AGENDAMENTOS"):
+        if teste(r, " ".join(f'{l["cod"]} {l["desc"]}' for l in idx.get(r["id"], []))): found.append(full(r, cfg, oc))
+    if request.args.get("arq") == "1":
+        for r in db.read_extra("AGENDAMENTOS_ARQ", "AGENDAMENTOS"):
+            if teste(r): o = pub(r); o.update(derive(r, cfg)); o.update(oc=0, n_itens=0, arq=True); found.append(o)
     found.sort(key=lambda r: (r["data"], r["id"]), reverse=True)
     return jsonify(rows=found[:400], total=len(found), nao_encontradas=[" ".join(g) for i, g in enumerate(grupos) if i not in hit])
 
@@ -646,17 +795,22 @@ def empenho_info(emp):
     for r in db.rows("EMPENHOS"):
         if r["emp"] == emp:
             used = cm.get((emp, item_cod(r["cod"])), 0.0)
-            its.append({"item": f'{r["cod"]} - {r["desc"]}', "proj": r["proj"], "forn": r["forn"], "qtd": num(r["qtd"]), "vunit": num(r["vunit"]), "consumido": used, "saldo": num(r["qtd"]) - used})
-    if not its: return jsonify(ok=False, motivo=f"O empenho {emp} não está cadastrado. Cadastre-o na aba Empenhos.")
-    return jsonify(ok=True, emp=emp, itens=its)
+            its.append({"item": f'{r["cod"]} - {r["desc"]}', "cod": r["cod"], "proj": r["proj"], "forn": r["forn"], "qtd": num(r["qtd"]), "vunit": num(r["vunit"]), "consumido": used, "saldo": num(r["qtd"]) - used})
+    if not its: return jsonify(ok=False, motivo=f"O empenho {emp} não está cadastrado. Use o botão (+) ao lado do nº do empenho para cadastrá-lo.")
+    return jsonify(ok=True, emp=emp, forn=its[0]["forn"], proj=its[0]["proj"], itens=its)
+
+@app.route("/api/agenda/<rid>/itens")
+@api()
+def agenda_itens(rid):
+    r = find(db.rows("AGENDAMENTOS"), rid); return jsonify(itens=[{"item": f'{l["cod"]} - {l["desc"]}', "qtd": l["qtd"], "vunit": l["vunit"], "vtotal": l["vtotal"], "div": l["div"]} for l in lines_of(r)])
 
 @app.route("/api/validar", methods=["POST"])
 @api()
 def validar_api():
     b = body(); rec = {k: parse_in(k, b.get(k)) for k in SPECS["AGENDAMENTOS"]}
     for k in ("div", "div_obs", "div_por", "st_emp"): rec[k] = ""
-    erros, divs, st = validar_nf(rec, b.get("ignore"))
-    return jsonify(erros=erros, divergencias=divs, st_emp=st, vtotal=round(num(rec["qtd"]) * num(rec["vunit"]), 2) if rec["qtd"] != "" and rec["vunit"] != "" else "")
+    erros, divs, out, st = validar_nf(rec, parse_lines(b), b.get("ignore"))
+    return jsonify(erros=erros, divergencias=divs, st_emp=st, vtotal=round(sum(num(o["vtotal"]) for o in out), 2))
 
 @app.route("/api/agenda", methods=["POST"])
 @api("agenda_criar")
@@ -670,10 +824,10 @@ def agenda_create():
         rec["agend"] = rec["agend"] or "SIM"; rec["galpb"] = rec["galpb"] or "NÃO"; rec["conf100"] = rec["conf100"] or "NÃO"
         rec["aval"] = "☆☆☆☆☆"; rec["resp"] = clean(u["nome"]); rec["notas"] = parse_in("notas", b.get("notas"))
         check_new(rows, cfg, rec, None, bool(b.get("forcar")), u)
-        aplicar_validacao(rec, None, b, u)
+        out = aplicar_validacao(rec, parse_lines(b), None, b, u)
         rec["id"] = next_id(rows, "AG"); rec["status"] = INICIAL
-        db.save("AGENDAMENTOS", rec, free)
-    audit(u, "AGENDAMENTOS", rec["id"], {}, "CRIAR" + (" (com divergência aceita)" if rec["div"] else ""), ref_ag(rec))
+        db.save("AGENDAMENTOS", rec, free); set_lines(rec["id"], out)
+    audit(u, "AGENDAMENTOS", rec["id"], {}, f"CRIAR ({len(out)} item(ns))" + (" com divergência aceita" if rec["div"] else ""), ref_ag(rec))
     return jsonify(ok=True, row=full(rec, cfg))
 
 def update_ag(rid, b, u, cfg, new):
@@ -683,7 +837,7 @@ def update_ag(rid, b, u, cfg, new):
         if u["perfil"] not in STATUS_PERM[new]: raise ApiError("Seu perfil não pode colocar este status.", 403)
     elif not allowed: raise ApiError("Seu perfil não permite editar.", 403)
     with db.lock:
-        rows = db.rows("AGENDAMENTOS"); r = dict(find(rows, rid)); old = dict(r); t = now_frac(); hoje = today_ser()
+        rows = db.rows("AGENDAMENTOS"); r = dict(find(rows, rid)); old = dict(r); t = now_frac(); hoje = today_ser(); out = None
         if r["status"] in INACTIVE and u["perfil"] != ADM: raise ApiError("Agendamento encerrado; só o administrador reabre.")
         for k in allowed:
             if k in b and k != "notas": r[k] = parse_in(k, b[k])
@@ -705,9 +859,10 @@ def update_ag(rid, b, u, cfg, new):
                 if busy: raise ApiError(f"{r['doca']} está ocupada por {busy[0]['forn']} (NF {busy[0]['nf']}).")
         if r["status"] == INICIAL and (allowed & {"data", "pal", "nf", "forn"}) and any(r[k] != old[k] for k in ("data", "pal", "nf", "forn")):
             check_new(rows, cfg, r, rid, bool(b.get("forcar")), u)
-        if (allowed & set(VALIDA_KEYS)) and any(r[k] != old[k] for k in VALIDA_KEYS):
-            aplicar_validacao(r, rid, b, u)
+        if (allowed & set(VALIDA_KEYS)) and ("itens" in b or any(r[k] != old[k] for k in VALIDA_KEYS)):
+            out = aplicar_validacao(r, parse_lines(b) if "itens" in b else existing_lines(r), rid, b, u)
         db.save("AGENDAMENTOS", r, r["_row"])
+        if out is not None: set_lines(rid, out)
         try:
             for c in db.rows("CHAMADAS_DOCA"):
                 if c["id"] == rid and c["status"] == "CHAMADO":
@@ -717,8 +872,10 @@ def update_ag(rid, b, u, cfg, new):
                     else: continue
                     db.save("CHAMADAS_DOCA", c, c["_row"])
         except Exception as e: app.logger.warning("chamada: %s", e)
+    ch = diff(old, r, [k for k in SPECS["AGENDAMENTOS"] if k not in ("item", "qtd", "vunit", "vtotal")])
+    if out is not None: ch["itens"] = ("", f"{len(out)} item(ns), total R$ {fmoney(r['vtotal'] or 0)}")
     acao = f"STATUS {old['status']} → {r['status']}" if r["status"] != old["status"] else "EDITAR"
-    audit(u, "AGENDAMENTOS", rid, diff(old, r, SPECS["AGENDAMENTOS"]), acao, ref_ag(r))
+    audit(u, "AGENDAMENTOS", rid, ch, acao, ref_ag(r))
     return r
 
 @app.route("/api/agenda/<rid>", methods=["PUT"])
@@ -741,6 +898,7 @@ def agenda_delete(rid):
     with db.lock:
         r = dict(find(db.rows("AGENDAMENTOS"), rid)); old = dict(r)
         db.save("AGENDAMENTOS", {k: "" for k in SPECS["AGENDAMENTOS"]}, r["_row"])
+        for l in [x for x in db.rows("NF_ITENS") if x["id"] == rid]: db.save("NF_ITENS", {k: "" for k in SPECS["NF_ITENS"]}, l["_row"])
     ch = {k: (v, "") for k, v in pub(old).items() if v != "" and k != "id"}
     audit(u, "AGENDAMENTOS", rid, ch, f"EXCLUIR — {motivo}", ref_ag(old))
     return jsonify(ok=True)
@@ -753,12 +911,12 @@ def agenda_resched(rid):
         rows, free = db.table("AGENDAMENTOS"); r = dict(find(rows, rid))
         if r["status"] not in (INICIAL, "FALTOU", "VOLTOU", "AUSENTOU-SE", "CARGA NÃO APRESENTADA"): raise ApiError("Só é possível reagendar agendamentos que ainda não foram recebidos.")
         new = {k: "" for k in SPECS["AGENDAMENTOS"]}
-        for k in F1 | {"st_emp", "vtotal", "div", "div_obs", "div_por"}: new[k] = r[k]
+        for k in F1 | {"item", "qtd", "vunit", "st_emp", "vtotal", "div", "div_obs", "div_por"}: new[k] = r[k]
         new["data"] = parse_in("data", b.get("data"))
         if new["data"] == "": raise ApiError("Informe a nova data.")
         check_new([x for x in rows if x["id"] != rid], cfg, new, None, bool(b.get("forcar")), u)
         new["id"] = next_id(rows, "AG"); new["status"] = INICIAL; new["aval"] = "☆☆☆☆☆"; new["resp"] = clean(u["nome"]); new["notas"] = clean(f"Reagendado de {rid}")
-        db.save("AGENDAMENTOS", new, free)
+        db.save("AGENDAMENTOS", new, free); set_lines(new["id"], lines_of(r))
         old = dict(r); r["status"] = "REAGENDADO"; r["notas"] = clean((str(r["notas"]) + " | " if r["notas"] else "") + f"Reagendado para {new['id']}")
         db.save("AGENDAMENTOS", r, r["_row"])
     audit(u, "AGENDAMENTOS", rid, diff(old, r, ["status", "notas"]), f"REAGENDAR → {new['id']}", ref_ag(r))
@@ -909,11 +1067,15 @@ def em_list(): return jsonify(rows=empenhos_calc())
 @app.route("/api/empenhos/<emp>/<cod>/nfs")
 @api()
 def em_nfs(emp, cod):
-    emp, cod = norm_emp(emp), item_cod(cod)
-    rows = [pub(a) for a in db.rows("AGENDAMENTOS") if norm_emp(a["emp"]) == emp and item_cod(a["item"]) == cod]
-    rows.sort(key=lambda r: (r["data"], r["id"])); return jsonify(rows=[{k: r[k] for k in ("id", "data", "nf", "status", "qtd", "vunit", "vtotal", "div", "div_obs", "div_por")} | {"consome": r["status"] in CONSOME} for r in rows])
+    emp, cod = norm_emp(emp), item_cod(cod); out = []
+    for a in db.rows("AGENDAMENTOS"):
+        for l in lines_of(a):
+            if norm_emp(l["emp"]) == emp and item_cod(l["cod"]) == cod:
+                out.append({"data": ser2date(a["data"]), "nf": a["nf"], "status": a["status"], "qtd": l["qtd"], "vunit": l["vunit"], "vtotal": l["vtotal"], "div": l["div"],
+                            "div_obs": a["div_obs"], "div_por": a["div_por"], "consome": a["status"] in CONSOME})
+    out.sort(key=lambda r: r["data"]); return jsonify(rows=out)
 
-def emp_dados(b, criar=True):
+def emp_dados(b):
     rec = {k: parse_in(k, b.get(k)) for k in SPECS["EMPENHOS"]}
     if not EMP_RE.match(rec["emp"]): raise ApiError("Nº do empenho fora do padrão. Use ano + NE + 6 dígitos, ex.: 2026NE002145.")
     if not rec["proj"]: raise ApiError("Informe o projeto.")
@@ -929,15 +1091,25 @@ def emp_dados(b, criar=True):
 @app.route("/api/empenhos", methods=["POST"])
 @api("empenho")
 def em_create():
-    b, u = body(), cur()
+    """Cria o empenho com N itens de uma vez (ou acrescenta itens a um empenho já cadastrado)."""
+    b, u = body(), cur(); itens = b.get("itens") or ([{"cod": b.get("cod"), "qtd": b.get("qtd"), "vunit": b.get("vunit")}] if b.get("cod") else [])
+    emp = norm_emp(b.get("emp", ""))
+    if not EMP_RE.match(emp): raise ApiError("Nº do empenho fora do padrão. Use ano + NE + 6 dígitos, ex.: 2026NE002145.")
+    if not itens: raise ApiError("Inclua ao menos um item no empenho.")
     with db.lock:
-        rec = emp_dados(b); rows, free = db.table("EMPENHOS")
-        if any(r["emp"] == rec["emp"] and item_cod(r["cod"]) == item_cod(rec["cod"]) for r in rows): raise ApiError("Esse item já está cadastrado neste empenho.")
-        outros = [r for r in rows if r["emp"] == rec["emp"]]
-        if outros and (nm(outros[0]["forn"]) != nm(rec["forn"]) or nm(outros[0]["proj"]) != nm(rec["proj"])): raise ApiError(f"O empenho {rec['emp']} já existe com outro fornecedor/projeto ({outros[0]['forn']} / {outros[0]['proj']}).")
-        db.save("EMPENHOS", rec, free)
-    audit(u, "EMPENHOS", rec["emp"], {}, "CADASTRAR ITEM " + str(rec["cod"]), f"{rec['forn']} · {rec['desc']} · {fnum(rec['qtd'])} un · R$ {fmoney(rec['vunit'])}")
-    return jsonify(ok=True)
+        rows, _ = db.table("EMPENHOS"); existing = [r for r in rows if r["emp"] == emp]
+        head = {k: b.get(k) for k in ("emp", "data", "proj", "forn", "obs")}; novos = []; seen = {item_cod(r["cod"]) for r in existing}
+        for x in itens:
+            try: rec = emp_dados({**head, "cod": x.get("cod"), "qtd": x.get("qtd"), "vunit": x.get("vunit")})
+            except ApiError as e: raise ApiError(f"Item {str(x.get('cod') or '—')[:30]}: {e.msg}") from None
+            c = item_cod(rec["cod"])
+            if c in seen: raise ApiError(f"O item {c} está repetido ou já cadastrado neste empenho.")
+            seen.add(c); novos.append(rec)
+        if existing and (nm(existing[0]["forn"]) != nm(novos[0]["forn"]) or nm(existing[0]["proj"]) != nm(novos[0]["proj"])):
+            raise ApiError(f"O empenho {emp} já existe com outro fornecedor/projeto ({existing[0]['forn']} / {existing[0]['proj']}).")
+        for rec in novos: db.add("EMPENHOS", rec)
+    audit(u, "EMPENHOS", emp, {}, f"CADASTRAR {len(novos)} ITEM(NS)" + (" (empenho existente)" if existing else ""), f"{novos[0]['forn']} · {fmoney(sum(num(r['qtd']) * num(r['vunit']) for r in novos))} em valor")
+    return jsonify(ok=True, n=len(novos))
 
 @app.route("/api/empenhos/<emp>/<cod>", methods=["PUT"])
 @api("empenho")
@@ -971,16 +1143,37 @@ def em_delete(emp, cod):
 @api("historico")
 def historico():
     q, aba, user = nm(request.args.get("q", "")), request.args.get("aba", ""), nm(request.args.get("user", ""))
-    de, ate = date2ser(request.args.get("de")), date2ser(request.args.get("ate")); out = []
-    for r in reversed(db.rows("AUDITORIA")):
+    de, ate = date2ser(request.args.get("de")), date2ser(request.args.get("ate")); mes = request.args.get("mes", ""); atual = now().strftime("%Y-%m")
+    base = db.read_extra(f"AUDITORIA_{mes}", "AUDITORIA") if mes and mes != atual else db.rows("AUDITORIA")
+    meses = [atual] + sorted([t[10:] for t in store.tab_names() if t.startswith("AUDITORIA_")], reverse=True); out = []
+    for r in reversed(base):
         if aba and r["aba"] != aba: continue
         if user and nm(r["user"]) != user: continue
         if de != "" and is_num(r["ts"]) and r["ts"] < de: continue
         if ate != "" and is_num(r["ts"]) and r["ts"] >= ate + 1: continue
         if q and q not in nm(" ".join(str(r[k]) for k in ("rid", "campo", "antes", "depois", "acao", "ref", "user"))): continue
-        out.append({"quando": ts2str(r["ts"]), "user": r["user"], "aba": r["aba"], "rid": r["rid"], "campo": r["campo"], "antes": r["antes"], "depois": r["depois"], "acao": r["acao"], "ref": r["ref"]})
+        out.append({"quando": ts2str(r["ts"]), "user": r["user"], "aba": r["aba"], "ref": r["ref"], "campo": r["campo"], "antes": r["antes"], "depois": r["depois"], "acao": r["acao"]})
         if len(out) >= 600: break
-    return jsonify(rows=out, abas=sorted({r["aba"] for r in db.rows("AUDITORIA")}), users=sorted({r["user"] for r in db.rows("AUDITORIA")}))
+    return jsonify(rows=out, abas=sorted({r["aba"] for r in base}), users=sorted({r["user"] for r in base}), meses=meses, mes=mes or atual)
+
+@app.route("/api/arquivar", methods=["POST"])
+@api("excluir")
+def arquivar():
+    """Move NFs antigas e já encerradas para a aba AGENDAMENTOS_ARQ (e seus itens para NF_ITENS_ARQ) para manter o sistema leve."""
+    u = cur(); corte = date2ser(body().get("antes"))
+    if corte == "": raise ApiError("Informe a data limite (NFs anteriores a ela serão arquivadas).")
+    if corte > today_ser() - 30: raise ApiError("Por segurança só é possível arquivar NFs com mais de 30 dias.")
+    with db.lock:
+        rows = [r for r in db.rows("AGENDAMENTOS") if is_num(r["data"]) and r["data"] < corte and r["status"] not in ATIVOS]
+        if not rows: return jsonify(ok=True, n=0)
+        ids = {r["id"] for r in rows}; its = [l for l in db.rows("NF_ITENS") if l["id"] in ids]
+        store.append_rows("AGENDAMENTOS_ARQ", [[r.get(k, "") for k in SPECS["AGENDAMENTOS"]] for r in rows])
+        if its: store.append_rows("NF_ITENS_ARQ", [[l.get(k, "") for k in SPECS["NF_ITENS"]] for l in its])
+        for r in rows: db.save("AGENDAMENTOS", {k: "" for k in SPECS["AGENDAMENTOS"]}, r["_row"])
+        for l in its: db.save("NF_ITENS", {k: "" for k in SPECS["NF_ITENS"]}, l["_row"])
+        db.__dict__.get("extra", {}).pop("AGENDAMENTOS_ARQ", None)
+    audit(u, "AGENDAMENTOS", "arquivo", {}, f"ARQUIVAR {len(rows)} NFs anteriores a {ser2date(corte)}", f"{len(its)} itens")
+    return jsonify(ok=True, n=len(rows))
 
 
 # ---------------------------------------------------------------- dashboard / exportação / TV
