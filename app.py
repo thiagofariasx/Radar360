@@ -20,13 +20,22 @@ PERFIS = [ADM, TEC, OPE, CLI]
 ANA, POR = TEC, OPE                                    # nomes antigos (compatibilidade interna)
 LEGADO = {"ADMINISTRADOR": ADM, "ADM": ADM, "ANALISTA/AGENDAMENTO": TEC, "ANALISTA": TEC, "TECNICO": TEC, "TÉCNICO": TEC,
           "PORTARIA": OPE, "OPERAÇÃO/CONFERÊNCIA": OPE, "OPERADOR": OPE, "OPERACAO": OPE, "CLIENTE": CLI}
+PROJ_MACRO = {"AFB": "CBAF", "AFS": "CBAF", "SAUDE DA MULHER": "CBAF", "PORTARIA Nº 3.385 INCREMENTO AFB": "CBAF", "SAUDE MENTAL": "CBAF",
+              "PORTARIA GM/MS Nº 5.832": "CBAF", "PORTARIA GM/MS Nº 7052/2025": "CBAF",
+              "CEAF": "CEAF", "TESOURO": "CEAF", "COVID": "CEAF", "ESPECIALIZADO": "CEAF", "ONCOLÓGICO": "CEAF",
+              "CESAF": "CESAF", "DST/AIDS": "CESAF", "ESTRATÉGICO": "CESAF", "HEPATITE": "CESAF", "INFECÇÃO OPORTUNISTA": "CESAF", "DIABETES": "CESAF",
+              "COAD": "GH", "GESTÃO HOSPITALAR": "GH", "ODONTOLÓGICO": "GH", "PROJETO OSTOMIZADO": "GH",
+              "MS DEMANDA JUDICIAL": "JUDICIAL", "PROJETO JUDICIAL": "JUDICIAL"}
+def proj_macro(cfg, p):
+    p = str(p or "").strip().upper()
+    return cfg["macros"].get(p) or PROJ_MACRO.get(p, "")
 def norm_perfil(p): return LEGADO.get(str(p or "").strip().upper(), CLI)
 
 # ---------------------------------------------------------------- colunas (ordem = ordem das colunas de ENTRADA na planilha)
 SPECS = {
     "AGENDAMENTOS": ["id", "data", "data_real", "status", "tipo", "carga", "emp", "nf", "item", "proj", "qtd", "vunit", "vtotal", "st_emp", "vol", "pal",
                      "forn", "transp", "agend", "galpb", "crit", "conf100", "chegada", "mot", "tel", "resp", "temp", "doca",
-                     "conf", "ini", "fim", "tec", "ini_an", "fim_an", "workflow", "aval", "fin", "dt_entrega", "div", "div_obs", "div_por", "notas"],
+                     "conf", "ini", "fim", "tec", "ini_an", "fim_an", "workflow", "aval", "fin", "dt_entrega", "div", "div_obs", "div_por", "notas", "fin_para"],
     "CHAMADAS_DOCA": ["id", "data", "doca", "hora", "ini", "por", "status"],
     "VIDA_UTIL": ["data", "nf", "emp", "proj", "forn", "cod", "desc", "lote", "fab", "val", "qtd", "min"],
     "EMPENHOS": ["emp", "data", "proj", "forn", "cod", "desc", "qtd", "vunit", "obs"],
@@ -57,6 +66,7 @@ DATE_KEYS = {"data", "data_real", "dt_entrega", "fab", "val", "prazo", "dres"}
 TIME_KEYS = {"chegada", "ini", "fim", "ini_an", "fim_an", "hora"}
 NUM_KEYS = {"vol", "pal", "qtd", "min", "vunit", "vtotal"}
 
+APP_VERSION = "1.0"
 INICIAL = "AGUARDANDO CHEGADA"
 STATUS_LIST = [INICIAL, "RECEPÇÃO", "RECEBENDO", "CONCLUÍDO", "RETIDA", "FALTOU", "VOLTOU", "REAGENDADO", "COLETADO",
                "CARGA NÃO APRESENTADA", "AUSENTOU-SE", "AGUARDANDO RECOLHIMENTO", "CANCELADO"]
@@ -73,6 +83,8 @@ PERMS = {
     "ocorrencia":    ("Registrar e tratar ocorrências", 1, 1, 1, 0, 0),
     "empenho":       ("Cadastrar e editar empenhos", 1, 1, 1, 0, 0),
     "cadastro":      ("Cadastrar fornecedores, transportadoras e itens", 1, 1, 1, 0, 0),
+    "financeiro":    ("Informar entrega ao financeiro ($)", 1, 1, 1, 0, 0),
+    "agenda_hist":   ("Ver o histórico de cada agendamento", 1, 1, 1, 0, 0),
     "criticidade":   ("Alterar a criticidade do agendamento", 1, 1, 1, 1, 0),
     "excluir":       ("Excluir agendamentos", 1, 1, 0, 0, 0),
     "reabrir":       ("Reabrir agendamento encerrado e forçar capacidade", 1, 0, 0, 0, 0),
@@ -93,14 +105,22 @@ def perm_table():
         out[k] = d
     return out
 def has(perfil, key): return bool(perm_table().get(key, {}).get(perfil))
-ALL_EDIT = set(SPECS["AGENDAMENTOS"]) - {"id", "resp", "status", "vtotal", "st_emp", "div", "div_obs", "div_por"}
+ALL_EDIT = set(SPECS["AGENDAMENTOS"]) - {"id", "resp", "status", "vtotal", "st_emp", "div", "div_obs", "div_por", "fin", "dt_entrega", "fin_para"}
+FECHADOS = {"CONCLUÍDO", "COLETADO"}                                   # recebimento encerrado
+EM_RECEB = {"RECEBENDO", "RETIDA", "AGUARDANDO RECOLHIMENTO"}          # recebimento já acusado
+TEC_FIELDS = {"tec", "ini_an", "fim_an", "workflow", "aval"}           # análise técnica
 def edit_fields(perfil):
     if has(perfil, "agenda_editar"): return set(ALL_EDIT)
     return {"crit"} if has(perfil, "criticidade") else set()
 F1 = {"data", "tipo", "carga", "emp", "nf", "proj", "vol", "pal", "forn", "transp", "agend", "galpb", "crit", "conf100", "temp"}
 F2 = {"data_real", "chegada", "mot", "tel"}
 F3 = {"doca", "conf", "ini", "fim", "tec", "ini_an", "fim_an", "workflow", "aval"}
-F4 = {"fin", "dt_entrega"}
+F4 = {"fin", "dt_entrega", "fin_para"}
+def lock_fields(status, allowed):
+    """Depois de acusado o recebimento a NF deixa de ser editada: só a parte técnica (e a criticidade) continua aberta."""
+    if status in FECHADOS: return allowed & (TEC_FIELDS | {"crit"})
+    if status in EM_RECEB: return allowed - (F1 - {"crit"}) - F2
+    return allowed
 VALIDA_KEYS = ("emp", "proj", "forn", "transp", "tipo")
 EMP_RE = re.compile(r"^(20\d{2})NE(\d{6})$")
 
@@ -225,6 +245,10 @@ class SheetsStore:
         return self._tn
     def rotate_tab(self, tab, new):
         ws = self.ws(tab); ws.update_title(new); self._ws.pop(tab, None); self._tn_ts = 0; self.ws(tab)
+    def ensure_col(self, tab, n, title):
+        ws = self.ws(tab)
+        if ws.col_count < n: ws.add_cols(n - ws.col_count)
+        if not str(ws.cell(1, n).value or "").strip(): ws.update_cell(1, n, title)
     def write_many(self, tab, items):
         ws = self.ws(tab); top = max(r for r, _ in items)
         if top > ws.row_count: ws.add_rows(max(1000, top - ws.row_count + 500))
@@ -267,13 +291,13 @@ class MemoryStore:
                   "TIPO", "STATUS EMPENHO", "CRITICIDADE", "TEMPERATURA", "AVALIAÇÃO", "STATUS FINAN", "MACRO", "CONFERENTES", "TÉCNICOS", "RESPONSÁVEIS"]
         for i, v in enumerate([15, 60, 0, 0, 0.75, 90, 0.9, 0, 0], 1): cfg[i][1] = v
         cfg[8][1] = 0; cfg[9][1] = 0
-        lists = {4: STATUS_LIST, 5: ["AFB", "AFS", "GESTÃO HOSPITALAR", "PROJETO JUDICIAL", "ESTRATÉGICO", "ESPECIALIZADO", "DIABETES"], 6: ["Material", "Dieta", "Medicamento"],
+        lists = {4: STATUS_LIST, 5: list(PROJ_MACRO), 6: ["Material", "Dieta", "Medicamento"],
                  8: ["SIM", "NÃO"], 9: PERFIS,
                  10: ["AVARIA", "FALTA", "SOBRA", "DIVERGÊNCIA DE NF", "LOTE/VALIDADE DIVERGENTE", "VIDA ÚTIL INSUFICIENTE", "TEMPERATURA FORA DA FAIXA", "EMBALAGEM VIOLADA", "DOCUMENTAÇÃO", "OUTROS"],
                  11: ["BAIXA", "MÉDIA", "ALTA", "CRÍTICA"], 12: ["ABERTA", "EM TRATATIVA", "RESOLVIDA", "CANCELADA"], 13: ["CHAMADO", "EM ATENDIMENTO", "ATENDIDO", "NÃO COMPARECEU"],
                  14: ["NOTA FISCAL", "REVERSA", "REPOSIÇÃO", "CORREIOS", "EMPRESTIMO", "PERMUTA", "BONIFICAÇÃO", "TROCA DE PROJETO", "COMODATO", "IMPORTADO", "DOAÇÃO"],
                  15: ["TOTAL", "PARCIAL", "CANCELADO"], 16: ["D0", "D", "D+1", "D+2", "D+3"], 17: ["02° - 08°", "15° - 25°", "15° - 30°", "02° - 30°"],
-                 18: ["☆☆☆☆☆", "★☆☆☆☆", "★★☆☆☆", "★★★☆☆", "★★★★☆", "★★★★★"], 19: ["ENTREGUE", "-"], 20: ["CBAF", "CBAF", "CESAF", "GH", "JUDICIAL", "CESAF", "CEAF"],
+                 18: ["☆☆☆☆☆", "★☆☆☆☆", "★★☆☆☆", "★★★☆☆", "★★★★☆", "★★★★★"], 19: ["ENTREGUE", "-"], 20: list(PROJ_MACRO.values()),
                  21: ["REGIS", "ELICARDO", "FILIPE", "JORGE", "SERGIO"], 22: ["MARIA", "BRUNA", "SILVIA", "MONIQUE"], 23: ["IGOR", "RAFAEL"]}
         for c, vals in lists.items():
             for i, v in enumerate(vals, 1): cfg[i][c] = v
@@ -424,6 +448,9 @@ class DB:
                         e.update(rows=fresh["rows"], raw=fresh.get("raw"), max=fresh["max"], ts=time.time(), full_ts=time.time(), list=None, sig=fresh["sig"]); e.pop("wsig", None)
                     if changed: e["ver"] += 1
     def warm(self):
+        try:
+            if hasattr(self.s, "ensure_col"): self.s.ensure_col("AGENDAMENTOS", len(SPECS["AGENDAMENTOS"]), "ENTREGUE AO FINANCEIRO PARA")
+        except Exception as ex: app.logger.warning("cabeçalho fin_para: %s", ex)
         for tab in ("CONFIG", "USUARIOS", "PERMISSOES", "EQUIPE", "AGENDAMENTOS", "NF_ITENS", "EMPENHOS", "DOCAS", "FORNECEDORES", "TRANSPORTADORAS", "ITENS", "OCORRENCIAS", "OCORRENCIA_HIST", "CHAMADAS_DOCA"):
             try: self._ent(tab)
             except Exception as ex: app.logger.warning("pré-carga de %s falhou: %s", tab, ex)
@@ -452,7 +479,7 @@ class ApiError(Exception):
 
 def derive(r, cfg, n=None):
     n = n or now(); nowm = n.hour * 60 + n.minute; td = (n.date() - EPOCH).days
-    out = {"espera": "", "conf_min": "", "an_min": "", "perm": "", "alerta": "", "macro": cfg["macros"].get(str(r["proj"]).strip().upper(), "")}
+    out = {"espera": "", "conf_min": "", "an_min": "", "perm": "", "alerta": "", "macro": proj_macro(cfg, r["proj"])}
     c, i, f, ia, fa = r["chegada"], r["ini"], r["fim"], r["ini_an"], r["fim_an"]
     ref = r["data_real"] if is_num(r["data_real"]) else r["data"]
     if is_num(c) and is_num(i): out["espera"] = round(((i - c) % 1) * 1440)
@@ -728,7 +755,7 @@ def login():
                 u, err = login_user(request.form.get("usuario", "").strip(), request.form.get("senha", ""))
                 if u: session.permanent = True; session["u"] = u; return redirect("/")
             except Exception as e: err = f"Erro ao ler a aba USUARIOS: {e}"
-    return render_template("login.html", err=err, demo=DEMO)
+    return render_template("login.html", err=err, demo=DEMO, versao=APP_VERSION)
 
 @app.route("/logout")
 def logout():
@@ -742,7 +769,7 @@ def bootstrap():
     return jsonify(user=cur(), can=can_list(cur()), pode_status=(STATUS_ALL if has(cur()["perfil"], "status") else []), docas=docas, galpoes=[{"nome": g, "docas": [f"{g} · Doca {n}" for n in range(1, k + 1)]} for g, k in GALPOES], status=STATUS_LIST, inicial=INICIAL,
                    fornecedores=[r["nome"] for r in db.rows("FORNECEDORES")], transportadoras=[r["nome"] for r in db.rows("TRANSPORTADORAS")],
                    itens=[f'{r["cod"]} - {r["desc"]}' for r in db.rows("ITENS")],
-                   projetos=L.get("PROJETO", []), cargas=L.get("TIPO DE CARGA", []), tipos=L.get("TIPO", []), st_emp=L.get("STATUS EMPENHO", []),
+                   projetos=L.get("PROJETO", []) + [p for p in PROJ_MACRO if p not in {str(x).strip().upper() for x in L.get("PROJETO", [])}], proj_macro={p: proj_macro(cfg, p) for p in set(PROJ_MACRO) | {str(x).strip().upper() for x in L.get("PROJETO", [])}}, versao=APP_VERSION, cargas=L.get("TIPO DE CARGA", []), tipos=L.get("TIPO", []), st_emp=L.get("STATUS EMPENHO", []),
                    crits=L.get("CRITICIDADE", []), temps=L.get("TEMPERATURA", []), avals=L.get("AVALIAÇÃO", []), fins=L.get("STATUS FINAN", []),
                    conferentes=eq["conferentes"], tecnicos=eq["tecnicos"], responsaveis=L.get("RESPONSÁVEIS", []),
                    tipos_oc=L.get("TIPO DE OCORRÊNCIA", []), gravidades=L.get("GRAVIDADE", []), status_oc=L.get("STATUS OCORRÊNCIA", []),
@@ -873,10 +900,16 @@ def update_ag(rid, b, u, cfg, new):
     elif not allowed: raise ApiError("Seu perfil não permite editar.", 403)
     with db.lock:
         rows = db.rows("AGENDAMENTOS"); r = dict(find(rows, rid)); old = dict(r); t = now_frac(); hoje = today_ser(); out = None
-        if r["status"] in INACTIVE and not has(u["perfil"], "reabrir"): raise ApiError("Agendamento encerrado; só o administrador reabre.")
+        if (r["status"] in INACTIVE or (r["status"] in FECHADOS and new and new != r["status"])) and not has(u["perfil"], "reabrir"): raise ApiError("Agendamento encerrado; só o administrador reabre.")
+        allowed = lock_fields(r["status"], allowed)
+        if not new and not allowed: raise ApiError("Recebimento já concluído: este agendamento não pode mais ser editado.", 403)
+        for k in (ALL_EDIT & set(b)) - allowed:
+            if k in ("notas", "nota", "itens"): continue
+            if pub({k: parse_in(k, b[k])})[k] != pub({k: old[k]})[k]:
+                raise ApiError("Recebimento já acusado: este campo não pode mais ser alterado." if r["status"] in EM_RECEB else "Recebimento concluído: só a parte técnica e a criticidade podem ser ajustadas.", 403)
         for k in allowed:
             if k in b and k != "notas": r[k] = parse_in(k, b[k])
-        if "notas" in b and "notas" in allowed: r["notas"] = parse_in("notas", b["notas"])
+        if "notas" in b and "notas" in allowed and r["status"] not in FECHADOS | EM_RECEB: r["notas"] = parse_in("notas", b["notas"])
         nota = str(b.get("nota", "")).strip()
         if new and new != old["status"]:
             if new in ("RECEPÇÃO", "RECEBENDO", "CONCLUÍDO"):
@@ -910,7 +943,7 @@ def update_ag(rid, b, u, cfg, new):
     ch = diff(old, r, [k for k in SPECS["AGENDAMENTOS"] if k not in ("item", "qtd", "vunit", "vtotal")])
     if out is not None: ch["itens"] = ("", f"{len(out)} item(ns), total R$ {fmoney(r['vtotal'] or 0)}")
     acao = f"STATUS {old['status']} → {r['status']}" if r["status"] != old["status"] else "EDITAR"
-    audit(u, "AGENDAMENTOS", rid, ch, acao, ref_ag(r))
+    if ch or acao != "EDITAR": audit(u, "AGENDAMENTOS", rid, ch, acao, ref_ag(r))
     return r
 
 @app.route("/api/agenda/<rid>", methods=["PUT"])
@@ -923,6 +956,56 @@ def agenda_edit(rid):
 @api()
 def agenda_status(rid):
     b = body(); cfg = db.config(); r = update_ag(rid, b, cur(), cfg, b.get("status") or None)
+    return jsonify(ok=True, row=full(r, cfg, oc_counts()))
+
+LABELS = {"data": "Data programada", "data_real": "Data real", "status": "Status", "tipo": "Tipo", "carga": "Tipo de carga", "emp": "Empenho", "nf": "Nota fiscal",
+          "proj": "Projeto", "vol": "Volumes", "pal": "Paletes", "forn": "Fornecedor", "transp": "Transportadora", "agend": "Agendado?", "galpb": "Galpão B?",
+          "crit": "Criticidade", "conf100": "100% conferência", "chegada": "Hora de chegada", "mot": "Motorista", "tel": "Telefone", "temp": "Temperatura",
+          "doca": "Doca", "conf": "Conferente", "ini": "Início da conferência", "fim": "Fim da conferência", "tec": "Técnico(a)", "ini_an": "Início da análise",
+          "fim_an": "Fim da análise", "workflow": "Workflow", "aval": "Avaliação", "fin": "Financeiro", "dt_entrega": "Data de entrega ao financeiro",
+          "fin_para": "Entregue ao financeiro para", "notas": "Observação", "itens": "Itens da NF", "resp": "Responsável"}
+def parse_chg(txt):
+    ks = "|".join(sorted(map(re.escape, SPECS["AGENDAMENTOS"] + ["itens"]), key=len, reverse=True))
+    out = {}
+    for part in re.split(rf" \| (?=(?:{ks}):(?: |$))", str(txt or "")):
+        m = re.match(rf"^({ks}): ?(.*)$", part, re.S)
+        if m: out[m[1]] = m[2]
+    return out
+
+@app.route("/api/agenda/<rid>/historico")
+@api("agenda_hist")
+def agenda_hist(rid):
+    """Tudo o que foi feito neste agendamento (mês atual + meses arquivados da auditoria)."""
+    atual = now().strftime("%Y-%m"); bases = [db.rows("AUDITORIA")]
+    for t in sorted((t for t in store.tab_names() if t.startswith("AUDITORIA_")), reverse=True):
+        try: bases.append(db.read_extra(t, "AUDITORIA"))
+        except Exception as e: app.logger.warning("hist %s: %s", t, e)
+    ev = []
+    for base in bases:
+        for r in base:
+            if r["aba"] != "AGENDAMENTOS" or str(r["rid"]) != rid: continue
+            a, d = parse_chg(r["antes"]), parse_chg(r["depois"])
+            ks = [k.strip() for k in str(r["campo"]).split(",") if k.strip()]
+            ev.append({"ts": r["ts"], "quando": ts2str(r["ts"]), "user": r["user"], "acao": r["acao"],
+                       "mudancas": [{"campo": LABELS.get(k, k), "antes": a.get(k, ""), "depois": d.get(k, "")} for k in ks]})
+    ev.sort(key=lambda e: e["ts"] if is_num(e["ts"]) else 0, reverse=True)
+    return jsonify(rows=ev[:300])
+
+@app.route("/api/agenda/<rid>/financeiro", methods=["POST"])
+@api("financeiro")
+def agenda_fin(rid):
+    u = cur(); b = body(); cfg = db.config()
+    with db.lock:
+        r = dict(find(db.rows("AGENDAMENTOS"), rid)); old = dict(r)
+        if r["status"] not in FECHADOS: raise ApiError("Só dá para informar a entrega ao financeiro depois que o recebimento for concluído.")
+        if b.get("desfazer"): r["fin"], r["dt_entrega"], r["fin_para"] = "-", "", ""; acao = "FINANCEIRO · ENTREGA DESFEITA"
+        else:
+            para = clean(str(b.get("para", ""))).strip()
+            if not para: raise ApiError("Informe para quem foi entregue ao financeiro.")
+            r["fin"], r["fin_para"] = "ENTREGUE", para[:80]; r["dt_entrega"] = date2ser(b.get("data")) if b.get("data") else today_ser()
+            acao = f"FINANCEIRO · ENTREGUE A {r['fin_para']}"
+        db.save("AGENDAMENTOS", r, r["_row"])
+    audit(u, "AGENDAMENTOS", rid, diff(old, r, ["fin", "dt_entrega", "fin_para"]), acao, ref_ag(r))
     return jsonify(ok=True, row=full(r, cfg, oc_counts()))
 
 @app.route("/api/agenda/<rid>", methods=["DELETE"])

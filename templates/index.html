@@ -222,6 +222,34 @@ body{animation:fadein .5s ease both}@keyframes fadein{from{opacity:0}}
 .pt tr.rcv td:first-child{box-shadow:inset 4px 0 #ff9f1a}.pt tr:hover td:not(.pc){background:var(--tint)}
 .pt tr.sub td{background:#dfe5f0;font-weight:800;border-top:1px solid #9fb0cf}.pt tr.tot td{background:#d6dde9;font-weight:800;border-top:3px solid #111;font-size:14px}.pt td.ptl{text-align:left}
 [data-t=dark] .pt tr.sub td,[data-t=dark] .pt tr.tot td{background:#17294a;border-top-color:#4a6fa8}
+
+/* ---- lote 5: projetos coloridos, criticidade, financeiro, histórico, painel */
+.kv .pjc,.kv .crc,.kv .fnc{display:inline-block;width:fit-content}
+.pjc{display:inline-block;padding:2px 10px;border-radius:999px;font-size:11.5px;font-weight:800;line-height:1.55;white-space:nowrap;letter-spacing:.01em}
+.m-CBAF{background:#1d5c99;color:#fff}.m-CEAF{background:#ffe600;color:#2b2600}.m-CESAF{background:#8e24ff;color:#fff}.m-GH{background:#2f9e55;color:#fff}.m-JUDICIAL{background:#000;color:#fff;box-shadow:0 0 0 1px #444 inset}.m-X{background:#e5e7eb;color:#111}
+.crc{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;white-space:nowrap}.cr-0{background:#2b2b2b;color:#fff}.cr-p{background:#2e9d57;color:#fff}.cr-d{background:#e5e7eb;color:#111}
+.fnc{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;background:#dcfce7;color:#14532d;white-space:nowrap}
+[data-t=dark] .fnc{background:#14532d;color:#dcfce7}
+.i-fin{border-color:#86efac;background:#f0fdf4;color:#15803d;font-weight:900;font-size:15px}.i-fin.on{background:#16a34a;border-color:#16a34a;color:#fff}.i-hist{border-color:#cbd5e1;background:#f8fafc}
+[data-t=dark] .i-fin{background:#052e16}[data-t=dark] .i-hist{background:#1e293b}
+.lockb{margin:8px 0;padding:8px 12px;border-radius:10px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:12.5px;font-weight:600}
+[data-t=dark] .lockb{background:#431407;border-color:#7c2d12;color:#fdba74}
+.rw-b{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.tl{position:relative;margin-left:8px;padding-left:18px;border-left:2px solid var(--line)}.te{position:relative;margin:0 0 16px}.te i{position:absolute;left:-26px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--pri);box-shadow:0 0 0 4px var(--card)}
+.th{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.th span{color:var(--mut);font-size:12px}.tc{font-size:13px;margin-top:4px;word-break:break-word}.tc small{display:block;color:var(--mut);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:700}.tc s{color:var(--mut)}
+/* painel operacional mais bonito (mesmas colunas e cores da planilha) */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--k);border-radius:14px;padding:12px 16px;box-shadow:0 1px 2px rgba(4,34,74,.05)}.kpi b{display:block;font-size:26px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}.kpi span{font-size:12px;color:var(--mut);font-weight:600}
+.ptw{border-radius:18px;border:1px solid var(--line);box-shadow:0 10px 30px rgba(4,34,74,.08);background:var(--card);overflow:auto;max-height:calc(100vh - 230px)}
+table.pt{border-collapse:separate;border-spacing:0;font-size:13px}
+.pt th{position:sticky;top:0;z-index:2;font-style:normal;font-size:11.5px;letter-spacing:.03em;padding:11px 8px;border:0;border-right:1px solid rgba(255,255,255,.22)}
+.pt th:first-child{border-top-left-radius:0}
+.pt td{border:0;border-bottom:1px solid var(--line);padding:8px 9px}
+.pt tbody tr:nth-child(even) td{background:rgba(10,77,154,.035)}.pt tr:hover td{background:var(--tint)!important}
+.pt td.pf1{text-align:left}.pt td.pf1 b{font-size:13.5px}
+.cp{display:inline-block;min-width:58px;padding:3px 11px;border-radius:999px;font-weight:800;font-size:12px;letter-spacing:.02em;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.pt tr.sub td{background:#e6ecf7!important;border-top:1px solid #9fb0cf}.pt tr.tot td{background:#d6e0f2!important;font-size:13.5px}
+.pt tr.rcv td:first-child{box-shadow:inset 4px 0 #ff9f1a}
 </style></head><body>
 <header><div class="brand"><img src="/static/icon.png" alt=""><span class="bn">RADAR<b>360</b></span></div>
 <nav id="nav"></nav>
@@ -236,6 +264,14 @@ const brl=v=>v===''||v==null?'':Number(v).toLocaleString('pt-BR',{style:'currenc
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const slug=s=>String(s||'').replace(/[^A-Za-zÀ-ú0-9]+/g,'-').replace(/-$/,'');
 const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'], DIAS=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+const MCOR={CBAF:'#1d5c99',CEAF:'#f2c800',CESAF:'#8e24ff',GH:'#2f9e55',JUDICIAL:'#111111'};
+const mk=m=>String(m||'').toUpperCase().replace(/[^A-Z]/g,'')||'X';
+const macroOf=p=>(B.proj_macro||{})[String(p||'').trim().toUpperCase()]||'';
+const pj=p=>p?`<span class="pjc m-${mk(macroOf(p))}" title="${esc(macroOf(p))}">${esc(p)}</span>`:'';
+const mcc=m=>m?`<span class="pjc m-${mk(m)}">${esc(m)}</span>`:'';
+const critChip=(c,ic)=>c?`<span class="crc ${/^D\+/.test(c)?'cr-p':/^D0$/i.test(c)?'cr-0':'cr-d'}" title="Criticidade">${ic?'🚩 ':''}${esc(c)}</span>`:'';
+const finChip=r=>r.fin==='ENTREGUE'?`<span class="fnc" title="Entregue ao financeiro${r.fin_para?' — '+esc(r.fin_para):''}">$ ${esc(r.fin_para||'Financeiro')}</span>`:'';
+const lockN=r=>['CONCLUÍDO','COLETADO'].includes(r.status)?2:['RECEBENDO','RETIDA','AGUARDANDO RECOLHIMENTO'].includes(r.status)?1:0;
 const bd=t=>t?`<span class="badge s-${slug(esc(t))}">${esc(t)}</span>`:'';
 const PRIO={'RECEBENDO':0,'RECEPÇÃO':1,'RETIDA':2,'AGUARDANDO CHEGADA':3,'AGUARDANDO RECOLHIMENTO':4,'CONCLUÍDO':6};
 const prio=r=>PRIO[r.status]??5;
@@ -299,16 +335,19 @@ function acoes(r){if(r.arq)return `<div class="act"><span class="badge s-AGUARDA
   if(r.status==='RECEBENDO'&&canF3())a.push(b('Concluir',`dlgReceb('${id}')`,'ok'));
   if(r.status==='RETIDA'&&canF3())a.push(b('Retomar',`dlgReceb('${id}')`,'pri'));
   const ic=[];
-  if(canF1())ic.push(ib('✏️','Editar agendamento (fase 1)',`dlgAg('${id}')`,'i-edit'));
-  if(canF2())ic.push(ib('🚚','Dados da chegada (fase 2)',`dlgChegada('${id}')`,'i-chg'));
-  if(canF3())ic.push(ib('📋','Dados do recebimento (fase 3)',`dlgReceb('${id}',1)`,'i-rec'));
+  const L=lockN(r);
+  if(canF1()&&L===0)ic.push(ib('✏️','Editar agendamento (fase 1)',`dlgAg('${id}')`,'i-edit'));
+  if(canF2()&&L===0)ic.push(ib('🚚','Dados da chegada (fase 2)',`dlgChegada('${id}')`,'i-chg'));
+  if(canF3())ic.push(ib('📋',L===2?'Análise técnica':'Dados do recebimento (fase 3)',`dlgReceb('${id}',1)`,'i-rec'));
+  if(can('financeiro')&&L===2)ic.push(`<button class="ib i-fin ${r.fin==='ENTREGUE'?'on':''}" title="${r.fin==='ENTREGUE'?'Entregue ao financeiro — '+esc(r.fin_para||''):'Informar entrega ao financeiro'}" aria-label="Financeiro" onclick="dlgFin('${id}')">$</button>`);
+  if(can('agenda_hist'))ic.push(ib('🕘','Histórico deste agendamento',`dlgHistAg('${id}')`,'i-hist'));
   if(can('criticidade')&&!canF1())ic.push(ib('🚩','Alterar criticidade',`dlgCrit('${id}')`,'i-chg'));
   if(reagOk(r))ic.push(ib('📅','Reagendar',`dlgResch('${id}')`,'i-rs'));
   if(statusOpts(r).length)ic.push(ib('🔄','Mudar status',`statusMenu(this,'${id}')`,'i-st'));
   if(moreOpts(r).length)ic.push(ib('⋯','Mais ações',`moreMenu(this,'${id}')`,'i-more'));
   return `<div class="act">${a.join('')}<span class="ibs">${ic.join('')}</span></div>`}
 const reagOk=r=>pode('REAGENDADO')&&[B.inicial,'FALTOU','VOLTOU','AUSENTOU-SE','CARGA NÃO APRESENTADA'].includes(r.status);
-const statusOpts=r=>B.status.filter(x=>x!==r.status&&x!=='REAGENDADO'&&pode(x)&&!(['CANCELADO','REAGENDADO'].includes(r.status)&&!can('reabrir')));
+const statusOpts=r=>B.status.filter(x=>x!==r.status&&x!=='REAGENDADO'&&pode(x)&&!(['CANCELADO','REAGENDADO','CONCLUÍDO','COLETADO'].includes(r.status)&&!can('reabrir')));
 function moreOpts(r){const m=[],I=B.inicial;
   if(can('criticidade')&&canF1())m.push(['🚩','Alterar criticidade',`dlgCrit('${r.id}')`,'']);
   if(can('ocorrencia'))m.push(['⚠️','Registrar ocorrência',`dlgOc('${r.id}')`,'']);
@@ -354,10 +393,11 @@ function dlgReceb(id,soDados){const r=find(id);if(!r)return;
    <div class="sec">Fechamento</div>
    <label>Workflow${sel('r_workflow',['SIM','NÃO'],r.workflow,1)}</label><label>Avaliação do recebimento${sel('r_aval',B.avals,r.aval||B.avals[0])}</label>
    <label class="wf">Observação / motivo (acrescenta ao histórico; obrigatório para RETIDA)<textarea id="r_nota" rows=2></textarea></label></div>${dl('dl_cf',B.conferentes)}${dl('dl_tc',B.tecnicos)}<div id="derr"></div></div>
-   <div class="df"><button class="b" onclick="closeDlg()">Voltar</button><button class="b pri" onclick="okReceb(this,'${id}')">Salvar recebimento</button></div>`);recSt()}
+   <div class="df"><button class="b" onclick="closeDlg()">Voltar</button><button class="b pri" onclick="okReceb(this,'${id}')">Salvar recebimento</button></div>`);recSt();
+  if(lockN(r)===2){['r_status','r_doca','r_conf','r_ini','r_fim'].forEach(i=>{const e=$('#'+i);if(e)e.disabled=true});$('#dlg .db').insertAdjacentHTML('afterbegin','<div class="lockb" style="margin:0 0 12px">🔒 Recebimento concluído: só a análise técnica pode ser ajustada.</div>')}}
 function recSt(){const s=g('r_status');if(s==='RECEBENDO'&&!g('r_ini')&&$('#r_ini'))$('#r_ini').value=nowHM();if(s==='CONCLUÍDO'&&!g('r_fim')&&$('#r_fim'))$('#r_fim').value=nowHM()}
-function okReceb(btn,id){const r=find(id),d={};['conf','ini','fim','tec','ini_an','fim_an','workflow','aval','doca'].forEach(k=>d[k]=g('r_'+k));d.nota=g('r_nota');
-  const s=g('r_status');if(s&&s!==r.status)d.status=s;busy(btn,1);post(id,d,'Recebimento salvo'+(d.status?' — '+d.status:'')).finally(()=>busy(btn,0))}
+function okReceb(btn,id){const r=find(id),d={};(lockN(r)===2?['tec','ini_an','fim_an','workflow','aval']:['conf','ini','fim','tec','ini_an','fim_an','workflow','aval','doca']).forEach(k=>d[k]=g('r_'+k));d.nota=g('r_nota');
+  const s=g('r_status');if(s&&s!==r.status&&lockN(r)!==2)d.status=s;busy(btn,1);post(id,d,'Recebimento salvo'+(d.status?' — '+d.status:'')).finally(()=>busy(btn,0))}
 function dlgStatus(id,st){const r=find(id);dlg(`<div class="dh">${st[0]+st.slice(1).toLowerCase()} — ${head(r)}</div><div class="db"><label class="mut">${st==='RETIDA'?'Motivo da retenção (obrigatório)':'Observação (opcional)'}</label><textarea id="s_nota" rows=3 style="width:100%"></textarea><div id="derr"></div></div><div class="df"><button class="b" onclick="closeDlg()">Voltar</button><button class="b pri" onclick="post('${id}',{status:'${st}',nota:g('s_nota')},'Status: ${st}')">Confirmar</button></div>`)}
 function dlgDoca(id){const r=find(id);
   dlg(`<div class="dh">Chamar para a doca — ${head(r)}</div><div class="db"><label class="mut">Doca</label><select id="doca" style="width:100%">${B.docas.map(d=>{const o=ocupada(d);return `<option value="${esc(d)}" ${o?'disabled':''}>${esc(d)}${o?' — ocupada ('+esc(o.forn)+')':' — livre'}</option>`}).join('')}</select><div id="derr"></div></div><div class="df"><button class="b" onclick="closeDlg()">Voltar</button><button class="b pri" onclick="chamarDoca('${id}')">Chamar</button></div>`)}
@@ -415,19 +455,21 @@ const tags=r=>`${r.oc?` <span class="ocb" title="${r.oc} ocorrência(s) em abert
 const kv=(k,v)=>v===''||v==null||v===false?'':`<div class="kv"><small>${k}</small><span>${v}</span></div>`;
 const itemTxt=r=>r.n_itens>1?`${r.n_itens} itens`:esc(trunc(String(r.item||'').replace(/^\d+ ITENS: /,''),34));
 function rowAg(r){const open=S.open===r.id;
-  return `<div class="rw c-${slug(esc(r.status))}"><div class="rw-h" onclick="toggleRow('${r.id}')"><div class="rw-m"><div class="rw-t"><span class="car">${open?'▾':'▸'}</span><b>${esc(r.forn)}</b><span class="nfn">NF ${esc(r.nf)||'—'}</span>${tags(r)}</div></div><div class="rw-b">${bd(r.status)} ${bd(r.alerta)}</div></div>
-   <div class="kvg rw-k">${kv('Tipo',esc(r.tipo))}${kv('Projeto',esc(r.proj))}${kv('Transportadora',esc(r.transp))}${kv('Carga',(r.pal||0)+' pal'+(r.vol?' · '+esc(r.vol)+' vol':''))}${kv('Item',itemTxt(r))}${kv('Chegada',esc(r.chegada))}</div>
+  return `<div class="rw c-${slug(esc(r.status))}"><div class="rw-h" onclick="toggleRow('${r.id}')"><div class="rw-m"><div class="rw-t"><span class="car">${open?'▾':'▸'}</span><b>${esc(r.forn)}</b><span class="nfn">NF ${esc(r.nf)||'—'}</span>${tags(r)}</div></div><div class="rw-b">${critChip(r.crit,1)} ${finChip(r)} ${bd(r.status)} ${bd(r.alerta)}</div></div>
+   <div class="kvg rw-k">${kv('Tipo',esc(r.tipo))}${kv('Projeto',pj(r.proj))}${kv('Transportadora',esc(r.transp))}${kv('Carga',(r.pal||0)+' pal'+(r.vol?' · '+esc(r.vol)+' vol':''))}${kv('Item',itemTxt(r))}${kv('Chegada',esc(r.chegada))}</div>
    ${open?`<div class="rw-d">${det(r)}</div>`:''}<div class="rw-a">${acoes(r)}</div></div>`}
 const sx=(t,h)=>h.trim()?`<div class="sx"><h5>${t}</h5><div class="kvg">${h}</div></div>`:'';
-function det(r){const crit=r.crit?`<span class="crt c-${slug(esc(r.crit))}">${esc(r.crit)}</span>`:'';
-  return `${fases(r)}
-  ${sx('Carga',kv('Tipo de carga',esc(r.carga))+kv('Macro',esc(r.macro))+kv('Criticidade',crit)+kv('Temperatura',esc(r.temp)))}
+const lockMsg=r=>({1:'🔒 Recebimento acusado — agendamento e chegada travados. Seguem editáveis os dados do recebimento e a análise técnica.',2:'🔒 Recebimento concluído — só análise técnica, criticidade e financeiro. Para corrigir mais, o ADM reabre o agendamento.'})[lockN(r)]||'';
+function det(r){const crit=critChip(r.crit,0);
+  return `${fases(r)}${lockMsg(r)?`<div class="lockb">${lockMsg(r)}</div>`:''}
+  ${sx('Carga',kv('Tipo de carga',esc(r.carga))+kv('Projeto',pj(r.proj))+kv('Macro',mcc(r.macro))+kv('Criticidade',crit)+kv('Temperatura',esc(r.temp)))}
   ${sx('Empenho',kv('Empenho',esc(r.emp))+kv('Situação',esc(r.st_emp))+kv('Itens',r.item?`<span title="${esc(r.item)}">${esc(trunc(r.item,60))}</span>${r.n_itens>0?` <a class="lk" onclick="verItens('${r.id}')">ver itens</a>`:''}`:'')+kv('Quantidade',r.qtd!==''?qn(r.qtd):'')+kv('Valor da NF',r.vtotal!==''?brl(r.vtotal):''))}
   ${r.div?`<div class="alertb"><b>≠ Divergência aceita</b> ${esc(trunc(r.div_obs,140))} <span class="mut">(${esc(r.div_por)})</span></div>`:''}${r.oc?`<div class="alertb">⚠ ${r.oc} ocorrência(s) em aberto nesta NF</div>`:''}
   ${sx('Chegada',kv('Motorista',esc(r.mot))+kv('Telefone',esc(r.tel))+kv('Hora',esc(r.chegada))+kv('Espera',r.espera!==''?mm(r.espera):''))}
   ${sx('Recebimento',kv('Doca',esc(r.doca))+kv('Conferente',esc(r.conf))+kv('Técnico(a)',esc(r.tec))+kv('Conferência',r.ini?r.ini+(r.fim?' – '+r.fim:''):'')+kv('Análise da NF',r.ini_an?r.ini_an+(r.fim_an?' – '+r.fim_an:''):''))}
+  ${r.fin==='ENTREGUE'?sx('Financeiro',kv('Entregue ao financeiro',`<span class="fnc">$ ${esc(r.fin_para||'—')}</span>`)+kv('Data da entrega',fmtD(r.dt_entrega))):''}
   ${r.notas?`<div class="obs"><small>Observação</small>${esc(trunc(r.notas,220))}</div>`:''}${r.resp?`<div class="by">Agendado por ${esc(r.resp)}</div>`:''}`}
-function cardAg(r){return `<div class="ag c-${slug(esc(r.status))}"><div class="ah"><div><b>${esc(r.forn)}</b> <span class="nfn">NF ${esc(r.nf)||'—'}</span>${tags(r)}</div><div style="text-align:right">${bd(r.status)} ${bd(r.alerta)}</div></div><div class="rw-d" style="border:0;padding:8px 0 0">${det(r)}</div><div class="rw-a" style="padding:10px 0 0">${acoes(r)}</div></div>`}
+function cardAg(r){return `<div class="ag c-${slug(esc(r.status))}"><div class="ah"><div><b>${esc(r.forn)}</b> <span class="nfn">NF ${esc(r.nf)||'—'}</span>${tags(r)}</div><div style="text-align:right">${critChip(r.crit,1)} ${finChip(r)} ${bd(r.status)} ${bd(r.alerta)}</div></div><div class="rw-d" style="border:0;padding:8px 0 0">${det(r)}</div><div class="rw-a" style="padding:10px 0 0">${acoes(r)}</div></div>`}
 
 /* ------------------------------------------------ FASE 1 — AGENDAMENTO (itens da NF conferidos contra o empenho) */
 let EMPI=null,LN=[],ITQ='';
@@ -440,7 +482,7 @@ function dlgAg(id,dia){if(!canF1()&&!can('agenda_criar'))return;const r=id?find(
    <label>Projeto${sel('f_proj',B.projetos,r.proj,1,'onchange="chk()"')}</label><label>Volumes<input id="f_vol" type="number" min=0 value="${esc(r.vol??'')}"></label><label>Paletes<input id="f_pal" type="number" min=0 value="${esc(r.pal??'')}" oninput="capHint()"></label>
    <label>Agendado?${sel('f_agend',['SIM','NÃO'],r.agend)}</label><label>Galpão B?${sel('f_galpb',['SIM','NÃO'],r.galpb)}</label><label>Criticidade${sel('f_crit',B.crits,r.crit,1)}</label><label>100% conferência?${sel('f_conf100',['SIM','NÃO'],r.conf100)}</label><label>Temperatura${sel('f_temp',B.temps,r.temp,1)}</label>
    <label class="wf">Observação<textarea id="f_notas" rows=2>${esc(r.notas||'')}</textarea></label>
-   ${id?`<div class="sec">Financeiro</div><label>Status financeiro${sel('f_fin',B.fins,r.fin,1)}</label><label>Data de entrega<input id="f_dt_entrega" type="date" value="${r.dt_entrega||''}"></label>`:''}</div>
+</div>
    <div id="empbox"></div><div id="itbox" class="mt"></div>${dl('dl_f',B.fornecedores)}${dl('dl_t',B.transportadoras)}<datalist id="dl_i">${B.itens.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
    <div id="divbox"></div><div id="hint" class="hint mut">Capacidade do dia aparece aqui.</div><div id="derr"></div></div>
    <div class="df"><span class="mut" style="margin-right:auto;font-size:12px">${id?'Agendado por '+esc(r.resp||'—'):'Responsável pelo agendamento: '+esc(B.user.nome)}</span><span id="forcar"></span><button class="b" onclick="closeDlg()">Cancelar</button><button class="b pri" id="btnsave" onclick="saveAg('${id||''}')">Salvar</button></div>`);
@@ -453,7 +495,7 @@ const empChange=deb(async()=>{const e=g('f_emp').toUpperCase().replace(/[\s.\-\/
   try{const j=await api('/empenho/'+e+'?ignore='+(window._agId||''));
     if(!j.ok){box.innerHTML=`<div class="hint bad">${esc(j.motivo)}</div>`;renderItens();return chk()}
     EMPI=j;$('#f_forn').value=j.forn;$('#f_proj').value=j.proj;
-    box.innerHTML=`<div class="hint ok2">Empenho <b>${e}</b> · ${esc(j.forn)} · projeto ${esc(j.proj)} · ${j.itens.length} item(ns) — fornecedor e projeto preenchidos automaticamente</div>`;
+    box.innerHTML=`<div class="hint ok2">Empenho <b>${e}</b> · ${esc(j.forn)} · projeto ${pj(j.proj)} · ${j.itens.length} item(ns) — fornecedor e projeto preenchidos automaticamente</div>`;
     LN=LN.filter(l=>!l.emp||l.on).map(l=>l.emp?l:{...l,extra:true});
     j.itens.forEach(it=>{const c=itcod(it.item),k=LN.find(l=>itcod(l.item)===c);if(k){k.emp=true;k.extra=false;k.saldo=it.saldo;k.vemp=it.vunit;k.item=it.item}else LN.push({item:it.item,qtd:'',vunit:it.vunit,saldo:it.saldo,vemp:it.vunit,on:false,emp:true})});
     renderItens()}catch(x){box.innerHTML=`<div class="hint bad">${esc(x.message)}</div>`}
@@ -482,7 +524,7 @@ function itDel(i){LN.splice(i,1);renderItens();chk()}
 function onLn(i,k,v){const l=LN[i];l[k]=k==='item'?v:(v===''?'':parseFloat(v));if(k==='qtd'&&l.emp){l.on=l.qtd>0;const tr=document.querySelector(`#itbody tr[data-i="${i}"]`);if(tr){tr.classList.toggle('on',l.on);const cb=tr.querySelector('input[type=checkbox]');if(cb)cb.checked=l.on}}
   const t=$('#lt'+i);if(t)t.textContent=lineTot(l);itTot();chk()}
 const payItens=()=>LN.filter(l=>l.on&&(l.qtd>0||String(l.item).trim())).map(l=>({item:l.item,qtd:l.qtd,vunit:l.vunit}));
-const AGK=['data','tipo','carga','nf','forn','transp','emp','proj','vol','pal','agend','galpb','crit','conf100','temp','notas','fin','dt_entrega'];
+const AGK=['data','tipo','carga','nf','forn','transp','emp','proj','vol','pal','agend','galpb','crit','conf100','temp','notas'];
 function agData(){const d={};AGK.forEach(k=>{const e=$('#f_'+k);if(e&&!e.disabled)d[k]=e.value});if(!usaEmp())d.emp='';d.itens=payItens();return d}
 const chk=deb(async()=>{if(!$('#divbox'))return;const d=agData();
   try{const j=await api('/validar','POST',{...d,ignore:window._agId||''});const box=$('#divbox');if(!box)return;
@@ -558,7 +600,7 @@ function drawEmp(){const q=S.eq.toLowerCase().trim(),G=groupEmp(S.erows).filter(
   $('#main').innerHTML=`<div class="bar"><span class="srch" style="min-width:300px"><input id="eqi" placeholder="Pesquisar empenho, fornecedor, item, projeto…" value="${esc(S.eq)}" oninput="S.eq=this.value;clearTimeout(S.t);S.t=setTimeout(drawEmp,200)"></span>
    <select onchange="S.es=this.value;drawEmp()"><option value="">Todas as situações</option>${['ABERTO','PARCIAL','CONCLUÍDO','EXCEDIDO'].map(s=>`<option ${S.es===s?'selected':''}>${s}</option>`).join('')}</select><span class="sp"></span><span class="mut">${G.length} empenho(s)</span>${can('empenho')?'<button class="b pri" onclick="dlgEmp()">+ Cadastrar empenho</button>':''}</div>
   <div class="tw tall"><table class="dense"><thead><tr><th></th><th>Empenho</th><th>Projeto</th><th>Fornecedor</th><th class="num">Itens</th><th class="num">Valor total</th><th>Consumido</th><th>Situação</th><th></th></tr></thead><tbody>
-  ${G.map(g=>{const o=S.eopen[g.emp];return `<tr class="eh" onclick="S.eopen['${g.emp}']=!S.eopen['${g.emp}'];drawEmp()"><td>${o?'▾':'▸'}</td><td><b>${esc(g.emp)}</b><div class="mut sm">${fmtD(g.data)}</div></td><td>${esc(g.proj)}</td><td>${esc(g.forn)}</td><td class="num">${g.items.length}</td><td class="num">${brl(g.vtotal)}</td><td style="min-width:130px">${Math.round(g.pct*100)}% <span class="mut sm">${brl(g.vcons)}</span><div class="bar1" style="width:${Math.min(100,g.pct*100)}%"></div></td><td>${bd(g.sit)}${g.divs?` <span class="ocb dv" title="${g.divs} NF(s) com divergência aceita">≠ ${g.divs}</span>`:''}</td>
+  ${G.map(g=>{const o=S.eopen[g.emp];return `<tr class="eh" onclick="S.eopen['${g.emp}']=!S.eopen['${g.emp}'];drawEmp()"><td>${o?'▾':'▸'}</td><td><b>${esc(g.emp)}</b><div class="mut sm">${fmtD(g.data)}</div></td><td>${pj(g.proj)}</td><td>${esc(g.forn)}</td><td class="num">${g.items.length}</td><td class="num">${brl(g.vtotal)}</td><td style="min-width:130px">${Math.round(g.pct*100)}% <span class="mut sm">${brl(g.vcons)}</span><div class="bar1" style="width:${Math.min(100,g.pct*100)}%"></div></td><td>${bd(g.sit)}${g.divs?` <span class="ocb dv" title="${g.divs} NF(s) com divergência aceita">≠ ${g.divs}</span>`:''}</td>
    <td onclick="event.stopPropagation()">${can('empenho')?`<button class="b" onclick="dlgEmp('${g.emp}')">+ itens</button>`:''}</td></tr>
    ${o?`<tr><td></td><td colspan=8 style="padding:0"><table class="dense sub"><thead><tr><th>Item</th><th class="num">Empenhado</th><th class="num">Consumido</th><th class="num">Saldo</th><th>%</th><th class="num">Valor unit.</th><th class="num">Valor total</th><th>Situação</th><th></th></tr></thead><tbody>${g.items.map(r=>`<tr><td>${esc(r.cod)} - ${esc(trunc(r.desc,46))}</td><td class="num">${qn(r.qtd)}</td><td class="num">${qn(r.consumido)}</td><td class="num"><b>${qn(r.saldo)}</b></td><td style="min-width:80px">${Math.round(r.pct*100)}%<div class="bar1" style="width:${Math.min(100,r.pct*100)}%"></div></td><td class="num">${brl(r.vunit)}</td><td class="num">${brl(r.vtotal)}</td><td>${bd(r.situacao)}${r.divs?` <span class="ocb dv">≠ ${r.divs}</span>`:''}</td>
       <td><div class="act"><button class="ib i-rec" title="NFs deste item" onclick="dlgEmpNfs('${r.emp}','${esc(r.cod)}')">🧾</button>${can('empenho')?`<button class="ib i-edit" title="Editar quantidade/valor" onclick="dlgEmpItem('${r.emp}','${esc(r.cod)}')">✏️</button>`:''}${can('excluir')?`<button class="ib i-del" title="Excluir item" onclick="dlgEmpDel('${r.emp}','${esc(r.cod)}')">🗑️</button>`:''}</div></td></tr>`).join('')}</tbody></table></td></tr>`:''}`}).join('')||'<tr><td colspan=9 class="mut" style="padding:24px;text-align:center">Nenhum empenho cadastrado.</td></tr>'}</tbody></table></div>`;
@@ -598,13 +640,14 @@ async function okEmpDel(emp,cod){try{await api(`/empenhos/${emp}/${encodeURIComp
 
 /* ------------------------------------------------ PAINEL OPERACIONAL (tempo real) */
 const PST={'CONCLUÍDO':['#2e9d57','#fff'],'COLETADO':['#2e9d57','#fff'],'RECEBENDO':['#ff9f1a','#fff'],'RETIDA':['#e5242b','#fff'],'RECEPÇÃO':['#f2c230','#3a2f00'],'AGUARDANDO CHEGADA':['#4a86e8','#fff'],'FALTOU':['#b3121a','#fff'],'VOLTOU':['#b3121a','#fff'],'AUSENTOU-SE':['#b3121a','#fff'],'CARGA NÃO APRESENTADA':['#b3121a','#fff'],'AGUARDANDO RECOLHIMENTO':['#d9822b','#fff']};
+const pill=(t,bg,fg)=>`<span class="cp" style="background:${bg};color:${fg}">${t}</span>`;
 const hhmm=m=>m===''||m==null?'':String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
-function pnlEsp(m){if(m==='')return'<td></td>';const c=B.params.espera_crit||60;const [bg,fg]=m<=30?['#2e9d57','#fff']:m<=c?['#f2c230','#3a2f00']:m<c*2?['#e5242b','#fff']:['#741b47','#fff'];return `<td class="pc" style="background:${bg};color:${fg}">${hhmm(m)}</td>`}
-function pnlCrt(c){if(!c)return'<td></td>';const [bg,fg]=/^D\+/.test(c)?['#2e9d57','#fff']:/^D0$/i.test(c)?['#3d3d3d','#fff']:['#e5e7eb','#111'];return `<td class="pc" style="background:${bg};color:${fg}">${esc(c)}</td>`}
+function pnlEsp(m){if(m==='')return'<td></td>';const c=B.params.espera_crit||60;const [bg,fg]=m<=30?['#2e9d57','#fff']:m<=c?['#f2c230','#3a2f00']:m<c*2?['#e5242b','#fff']:['#741b47','#fff'];return `<td class="pc">${pill(hhmm(m),bg,fg)}</td>`}
+function pnlCrt(c){if(!c)return'<td></td>';const [bg,fg]=/^D\+/.test(c)?['#2e9d57','#fff']:/^D0$/i.test(c)?['#3d3d3d','#fff']:['#e5e7eb','#111'];return `<td class="pc">${pill(esc(c),bg,fg)}</td>`}
 function pnlRow(r){const [sb,sf]=PST[r.status]||['#e5e7eb','#111'];
   return `<tr class="${r.status==='RECEBENDO'?'rcv':''}"><td class="ph1">${esc(r.chegada)||'<span class="mut">—</span>'}</td><td class="pf1"><b>${esc(r.forn)}</b><small>NF ${esc(r.nf)||'—'}${r.oc?' · ⚠ '+r.oc:''}</small></td><td>${esc(r.transp)}</td>
-  <td class="pc" style="background:${sb};color:${sf}">${esc(r.status)}</td><td>${esc(String(r.doca||'').replace('Galpão ','').replace(' · Doca ',' · D'))}</td><td>${esc(r.tec)}</td><td>${esc(r.conf)}</td><td>${esc(r.fim)}</td>
-  <td class="pc" ${r.agend==='NÃO'?'style="background:#e5242b;color:#fff"':''}>${esc(r.agend)}</td><td class="pc" ${r.galpb==='SIM'?'style="background:#ffeb3b;color:#000"':''}>${esc(r.galpb)}</td><td class="pj"><b>${esc(r.proj)}</b></td>${pnlEsp(r.espera)}${pnlCrt(r.crit)}<td class="pm">${esc(r.mot)}</td>
+  <td class="pc">${pill(esc(r.status),sb,sf)}</td><td>${esc(String(r.doca||'').replace('Galpão ','').replace(' · Doca ',' · D'))}</td><td>${esc(r.tec)}</td><td>${esc(r.conf)}</td><td>${esc(r.fim)}</td>
+  <td class="pc">${r.agend==='NÃO'?pill('NÃO','#e5242b','#fff'):esc(r.agend)}</td><td class="pc">${r.galpb==='SIM'?pill('SIM','#ffeb3b','#000'):esc(r.galpb)}</td><td class="pc">${pj(r.proj)}</td>${pnlEsp(r.espera)}${pnlCrt(r.crit)}<td class="pm">${esc(r.mot)}</td>
   <td class="pn1">1</td><td class="pn1">${qn(r.vol||0)}</td><td class="pn1">${qn(r.pal||0)}</td></tr>`}
 const sum3=L=>[L.length,L.reduce((a,r)=>a+(+r.vol||0),0),L.reduce((a,r)=>a+(+r.pal||0),0)];
 function pnlTot(t,L,cls){const [n,v,p]=sum3(L);return `<tr class="${cls}"><td colspan="14" class="ptl">${t}</td><td class="pn1">${n}</td><td class="pn1">${qn(v)}</td><td class="pn1">${qn(p)}</td></tr>`}
@@ -612,7 +655,7 @@ async function pnlView(){S.pd=S.pd||B.today;S.pg=S.pg||'';
   $('#main').innerHTML=`<div class="pgh"><div><h2>Painel Operacional <span class="live"><i></i>ao vivo</span></h2><p id="pinfo">Carregando…</p></div>
    <div class="bar" style="margin:0"><button class="b" onclick="pnlDia(-1)">‹</button><input type="date" id="pdt" value="${S.pd}" onchange="S.pd=this.value;pnlLoad()"><button class="b" onclick="pnlDia(1)">›</button><button class="b" onclick="S.pd=B.today;pnlLoad()">Hoje</button>
    <label class="chk"><input type="checkbox" ${S.pg?'checked':''} onchange="S.pg=this.checked?'1':'';pnlDraw()"> Agrupar por conferente</label></div></div>
-   <div id="pdocas"></div><div id="pchips" class="legend" style="gap:6px;margin:12px 0"></div><div class="tw ptw"><table class="pt" id="ptab"></table></div>`;
+   <div id="pkpi" class="kpis"></div><div id="pdocas"></div><div id="pchips" class="legend" style="gap:6px;margin:12px 0"></div><div class="tw ptw"><table class="pt" id="ptab"></table></div>`;
   await pnlLoad()}
 function pnlDia(n){const d=new Date(S.pd+'T12:00:00');d.setDate(d.getDate()+n);S.pd=iso(d);pnlLoad()}
 async function pnlLoad(quiet){try{const j=await api('/painel?data='+S.pd);S.prow=j.rows;S.pocup=j.ocupadas;S.pnow=j.agora;pnlDraw();if(!quiet)setSync(0)}catch(e){if(!quiet)showErr(e)}}
@@ -621,6 +664,8 @@ function pnlDraw(){if(view!=='pnl')return;const R=S.prow||[],f=S.pf||'',L=f?R.fi
   $('#pinfo').textContent=`${DIAS[new Date(S.pd+'T12:00:00').getDay()]}, ${fmtD(S.pd)} · atualizado às ${S.pnow} · a tela se atualiza sozinha`;
   $('#pdocas').innerHTML=`<div class="dk">${B.galpoes.map(g=>`<div class="dkg"><h6>${esc(g.nome)}</h6><div class="dkr">${g.docas.map(d=>{const o=(S.pocup||{})[d];return `<div class="dkt ${o?'occ':''}" title="${esc(d)}${o?' — '+esc(o.forn)+' · NF '+esc(o.nf):' — livre'}"><b>${d.split('Doca ')[1]}</b><span>${o?esc(trunc(o.forn,14)):'livre'}</span></div>`}).join('')}</div></div>`).join('')}</div>`;
   $('#pchips').innerHTML=`<span class="fchip ${!f?'on':''}" onclick="S.pf='';pnlDraw()">Todos ${R.length}</span>`+Object.entries(cnt).map(([k,v])=>`<span class="fchip ${f===k?'on':''}" onclick="S.pf=S.pf==='${k}'?'':'${k}';pnlDraw()">${bd(k)} ${v}</span>`).join('');
+  const kp=(n,l,c)=>`<div class="kpi" style="--k:${c}"><b>${n}</b><span>${l}</span></div>`,cn=k=>R.filter(r=>r.status===k).length,mxw=Math.max(0,...R.filter(r=>r.status==='RECEPÇÃO'&&r.espera!=='').map(r=>r.espera));
+  $('#pkpi').innerHTML=kp(R.length,'NFs no dia','#0a4d9a')+kp(cn(B.inicial),'Aguardando chegada','#4a86e8')+kp(cn('RECEPÇÃO'),'Em recepção','#f2c230')+kp(cn('RECEBENDO'),'Recebendo','#ff9f1a')+kp(cn('CONCLUÍDO')+cn('COLETADO'),'Concluídas','#2e9d57')+kp(mxw?hhmm(mxw):'—','Maior espera agora',mxw>(B.params.espera_crit||60)?'#e5242b':'#74808f');
   const H=['Hora<br>chegou','Fornecedor','Transp','Status','Doca','Técnico(a)','Conferente','Fim','Agendado','Galpão B?','Projeto','Tempo<br>espera','CRT','Motorista',"NF's",'Volumes','Paletes'];
   let body='';
   if(S.pg){const g={};L.forEach(r=>(g[r.conf||'(sem conferente)']=g[r.conf||'(sem conferente)']||[]).push(r));
@@ -696,6 +741,20 @@ async function okSenhaUsr(btn,login){busy(btn,1);try{await api('/usuarios/'+enco
 function dlgMinhaSenha(){dlg(`<div class="dh">Trocar minha senha</div><div class="db"><div class="g"><label>Senha atual<input id="m_at" type="password" autocomplete="current-password"></label><label>Nova senha<input id="m_nv" type="password" autocomplete="new-password" placeholder="mín. 6 caracteres"></label></div><div id="derr"></div></div><div class="df"><button class="b" onclick="closeDlg()">Cancelar</button><button class="b pri" onclick="okMinhaSenha(this)">Salvar</button></div>`)}
 async function okMinhaSenha(btn){busy(btn,1);try{await api('/minha-senha','POST',{atual:g('m_at'),nova:g('m_nv')});closeDlg();toast('Senha alterada')}catch(e){showErr(e)}finally{busy(btn,0)}}
 function userMenu(btn){popOpen(btn,`<div class="ph">${esc(B.user.nome)} · ${B.user.perfil}</div><button onclick="popClose();dlgMinhaSenha()"><span class="mi">🔑</span>Trocar minha senha</button><button onclick="popClose();tema()"><span class="mi">🌓</span>Alternar tema claro/escuro</button><hr><button class="danger" onclick="location='/logout'"><span class="mi">⎋</span>Sair</button>`)}
+/* financeiro ($) e histórico do agendamento */
+const finNames=()=>[...new Set((S.rows||[]).map(x=>x.fin_para).filter(Boolean))].sort();
+function dlgFin(id){const r=find(id),ok=r.fin==='ENTREGUE';
+  dlg(`<div class="dh">$ Entrega ao financeiro — ${head(r)}</div><div class="db">${ok?`<div class="hint ok2">Já entregue a <b>${esc(r.fin_para||'—')}</b>${r.dt_entrega?' em '+fmtD(r.dt_entrega):''}. Dá para corrigir abaixo.</div>`:''}<div class="g">
+   <label class="w2">Entregue para quem?<input id="fi_para" list="dl_fin" value="${esc(r.fin_para||'')}" placeholder="Nome de quem recebeu no financeiro" autocomplete="off"></label><label>Data da entrega<input id="fi_data" type="date" value="${r.dt_entrega||B.today}"></label></div>
+   <datalist id="dl_fin">${finNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist><div id="derr"></div></div>
+   <div class="df">${ok?`<button class="b bad" style="margin-right:auto" onclick="okFin(this,'${id}',1)">Desfazer entrega</button>`:''}<button class="b" onclick="closeDlg()">Voltar</button><button class="b pri" onclick="okFin(this,'${id}')">${ok?'Atualizar':'Confirmar entrega'}</button></div>`);setTimeout(()=>{const e=$('#fi_para');e&&e.focus()},60)}
+async function okFin(btn,id,undo){busy(btn,1);try{const j=await api(`/agenda/${id}/financeiro`,'POST',undo?{desfazer:1}:{para:g('fi_para'),data:g('fi_data')});closeDlg();toast(undo?'Entrega desfeita':'Entrega ao financeiro registrada');patch(j.row)}catch(e){showErr(e)}finally{busy(btn,0)}}
+const hv=v=>/^\d{4}-\d\d-\d\d$/.test(v)?fmtD(v):v;
+async function dlgHistAg(id){const r=find(id);
+  dlg(`<div class="dh">Histórico — ${head(r)}</div><div class="db" id="hag"><p class="mut">Carregando…</p></div><div class="df"><button class="b" onclick="closeDlg()">Fechar</button></div>`);
+  try{const j=await api(`/agenda/${id}/historico`);
+    $('#hag').innerHTML=j.rows.length?`<div class="tl">${j.rows.map(e=>`<div class="te"><i></i><div class="th"><b>${esc(e.acao||'ALTERAÇÃO')}</b><span>${esc(e.quando)} · ${esc(e.user)}</span></div>${e.mudancas.map(m=>`<div class="tc"><small>${esc(m.campo)}</small>${m.antes!==''?`<s>${esc(trunc(hv(m.antes),120))}</s> → `:''}<b>${esc(trunc(hv(m.depois),160))||'(vazio)'}</b></div>`).join('')}</div>`).join('')}</div>`:'<p class="mut">Nenhuma alteração registrada para este agendamento.</p>'}
+  catch(e){$('#hag').innerHTML=`<p class="mut">${esc(e.message)}</p>`}}
 /* criticidade (único campo que o CLIENTE pode alterar) */
 function dlgCrit(id){const r=find(id);dlg(`<div class="dh">Criticidade — ${head(r)}</div><div class="db"><div class="g"><label>Criticidade${sel('x_crit',B.crits,r.crit,1)}</label></div><div id="derr"></div></div><div class="df"><button class="b" onclick="closeDlg()">Cancelar</button><button class="b pri" onclick="busy(this,1);post('${id}',{crit:g('x_crit')},'Criticidade atualizada').finally(()=>busy(this,0))">Salvar</button></div>`)}
 
@@ -736,7 +795,7 @@ async function dashView(){const hoje=B.today;S.de=S.de||hoje.slice(0,8)+'01';S.a
   const k=(t,v,s,c)=>`<div class="kp" style="--c:${c||'var(--pri)'}"><small>${t}</small><b>${v}</b><em>${s||''}</em></div>`;
   const pctOk=d.total?d.concluidos/d.total:0;
   const st=Object.entries(d.por_status).map(([n,v])=>({n,v,c:STC[n]||'#94a3b8'}));
-  const tipo=d.por_tipo.map((x,i)=>({n:x.nome,v:x.agend,c:PAL[i%PAL.length]})), proj=d.por_projeto.slice(0,8).map(x=>({n:x.nome,v:x.agend})), macro=d.por_macro.slice(0,8).map(x=>({n:x.nome,v:x.agend}));
+  const tipo=d.por_tipo.map((x,i)=>({n:x.nome,v:x.agend,c:PAL[i%PAL.length]})), proj=d.por_projeto.slice(0,8).map(x=>({n:x.nome,v:x.agend,c:MCOR[mk(macroOf(x.nome))]})), macro=d.por_macro.slice(0,8).map(x=>({n:x.nome,v:x.agend,c:MCOR[mk(x.nome)]}));
   const tempos=[['Espera (chegada → conferência)',d.espera_media,'#f59e0b'],['Conferência',d.conf_media,'#0091d5'],['Análise da NF',d.an_media,'#8b5cf6'],['Permanência total',d.perm_media,'#0a4d9a']].map(([n,v,c])=>({n,v,c}));
   const pnl=(t,h,cls='')=>`<section class="pn ${cls}"><h4>${t}</h4>${h}</section>`;
   $('#dd').innerHTML=`<div class="kps">${k('NFs programadas',d.total,nfmt(d.paletes)+' paletes · '+nfmt(d.volumes)+' volumes')}${k('Concluídas',d.concluidos,Math.round(pctOk*100)+'% do total','#12a150')}${k('Retidas',d.retidas,'','#ea580c')}${k('Faltou / Voltou',d.faltou+d.voltou,(d.noshow_pct*100).toFixed(1)+'% de no-show','#dc2626')}${k('Valor das NFs',brl(d.valor_total),'em recebimento ou concluídas','#0091d5')}${k('Pontos de atenção',d.nfs_div+d.emp_excedidos+d.oc_abertas,`${d.nfs_div} divergência(s) · ${d.emp_excedidos} empenho(s) excedido(s) · ${d.oc_abertas} ocorrência(s) aberta(s)`,'#ffb81c')}</div>

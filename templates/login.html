@@ -70,7 +70,7 @@ body.leave::after{content:"";position:fixed;inset:0;background:radial-gradient(c
   <div class="fld"><label for="p">Senha</label><input id="p" name="senha" type="password" autocomplete="current-password" required><button class="eye" type="button" onclick="var i=document.getElementById('p');i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'MOSTRAR':'OCULTAR'">MOSTRAR</button></div>
   <button class="go"><span class="t">Entrar</span><span class="sp" aria-hidden="true"></span></button>
   {% if demo %}<div class="demo">Modo demonstração — admin/admin · tecnico/tecnico · operador/operador · cliente/cliente</div>{% endif %}
-  <div class="legal">RV Ímola</div>
+  <div class="legal">RV Ímola · v{{ versao }}</div>
 </form></main>
 <script>
 document.getElementById('f').addEventListener('submit',function(e){

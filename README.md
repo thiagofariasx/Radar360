@@ -93,3 +93,12 @@ Hora de saída do veículo (check-out), cadastro de fornecedores/docas pelo site
 - **Painel Operacional**: aba em tempo real (atualiza a cada 8 s) no formato da planilha — hora de chegada, fornecedor, transportadora, status colorido, doca, técnico, conferente, fim, agendado, galpão B, projeto, tempo de espera, CRT, motorista, NFs/volumes/paletes, com totais. Opção de agrupar por conferente (subtotais) e mapa das docas livres/ocupadas.
 - **Docas**: Galpão K (1–8) e Galpão B (1–4), fixas no código (a aba DOCAS não é mais usada).
 - **Equipe**: ADM gerencia conferentes e técnicos (aba `EQUIPE`, criada sozinha a partir das listas da aba CONFIG na primeira vez).
+
+## v1.0 — lote 5 (30/12)
+- Versão (v1.0) discreta na tela de login (`APP_VERSION` em app.py).
+- Botão 🕘 em cada agendamento: histórico de tudo que foi alterado (campo, antes → depois, quem, quando).
+- Criticidade visível no cartão compacto.
+- Regras de edição: com o recebimento acusado (Recebendo/Retida/Ag. recolhimento) agendamento e chegada ficam travados; concluído/coletado só aceita análise técnica, criticidade e financeiro. O ADM reabre mudando o status.
+- Botão $ (só em NF concluída): informa para quem foi entregue ao financeiro. Nova coluna no fim da aba AGENDAMENTOS: "ENTREGUE AO FINANCEIRO PARA" (criada sozinha no primeiro acesso). Novas permissões na matriz: financeiro e agenda_hist.
+- Cores por projeto/macro (CBAF azul, CEAF amarelo, CESAF roxo, GH verde, JUDICIAL preto) em cartões, painel, empenhos e dashboard. Lista de projetos da imagem embutida como padrão; a aba CONFIG (coluna MACRO) tem prioridade.
+- Painel Operacional: mesmas colunas/cores da planilha com visual refinado e indicadores no topo.
