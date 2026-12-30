@@ -296,7 +296,7 @@ class MemoryStore:
                  10: ["AVARIA", "FALTA", "SOBRA", "DIVERGÊNCIA DE NF", "LOTE/VALIDADE DIVERGENTE", "VIDA ÚTIL INSUFICIENTE", "TEMPERATURA FORA DA FAIXA", "EMBALAGEM VIOLADA", "DOCUMENTAÇÃO", "OUTROS"],
                  11: ["BAIXA", "MÉDIA", "ALTA", "CRÍTICA"], 12: ["ABERTA", "EM TRATATIVA", "RESOLVIDA", "CANCELADA"], 13: ["CHAMADO", "EM ATENDIMENTO", "ATENDIDO", "NÃO COMPARECEU"],
                  14: ["NOTA FISCAL", "REVERSA", "REPOSIÇÃO", "CORREIOS", "EMPRESTIMO", "PERMUTA", "BONIFICAÇÃO", "TROCA DE PROJETO", "COMODATO", "IMPORTADO", "DOAÇÃO"],
-                 15: ["TOTAL", "PARCIAL", "CANCELADO"], 16: ["D0", "D", "D+1", "D+2", "D+3"], 17: ["02° - 08°", "15° - 25°", "15° - 30°", "02° - 30°"],
+                 15: ["TOTAL", "PARCIAL", "CANCELADO"], 16: ["D0", "D+1", "D+2", "D+3"], 17: ["02° - 08°", "15° - 25°", "15° - 30°", "02° - 30°"],
                  18: ["☆☆☆☆☆", "★☆☆☆☆", "★★☆☆☆", "★★★☆☆", "★★★★☆", "★★★★★"], 19: ["ENTREGUE", "-"], 20: list(PROJ_MACRO.values()),
                  21: ["REGIS", "ELICARDO", "FILIPE", "JORGE", "SERGIO"], 22: ["MARIA", "BRUNA", "SILVIA", "MONIQUE"], 23: ["IGOR", "RAFAEL"]}
         for c, vals in lists.items():
@@ -770,7 +770,7 @@ def bootstrap():
                    fornecedores=[r["nome"] for r in db.rows("FORNECEDORES")], transportadoras=[r["nome"] for r in db.rows("TRANSPORTADORAS")],
                    itens=[f'{r["cod"]} - {r["desc"]}' for r in db.rows("ITENS")],
                    projetos=L.get("PROJETO", []) + [p for p in PROJ_MACRO if p not in {str(x).strip().upper() for x in L.get("PROJETO", [])}], proj_macro={p: proj_macro(cfg, p) for p in set(PROJ_MACRO) | {str(x).strip().upper() for x in L.get("PROJETO", [])}}, versao=APP_VERSION, cargas=L.get("TIPO DE CARGA", []), tipos=L.get("TIPO", []), st_emp=L.get("STATUS EMPENHO", []),
-                   crits=L.get("CRITICIDADE", []), temps=L.get("TEMPERATURA", []), avals=L.get("AVALIAÇÃO", []), fins=L.get("STATUS FINAN", []),
+                   crits=[c for c in L.get("CRITICIDADE", []) if str(c).strip().upper() != "D"], temps=L.get("TEMPERATURA", []), avals=L.get("AVALIAÇÃO", []), fins=L.get("STATUS FINAN", []),
                    conferentes=eq["conferentes"], tecnicos=eq["tecnicos"], responsaveis=L.get("RESPONSÁVEIS", []),
                    tipos_oc=L.get("TIPO DE OCORRÊNCIA", []), gravidades=L.get("GRAVIDADE", []), status_oc=L.get("STATUS OCORRÊNCIA", []),
                    params={k: cfg[k] for k in ("espera_crit", "max_v", "max_p", "vida_min", "alerta_val")}, tipos_emp=sorted(TIPOS_EMP), today=ser2date(today_ser()), demo=DEMO)
@@ -1393,7 +1393,7 @@ def painel():
     if d == "": raise ApiError("Informe a data.")
     cfg = db.config(); n = now(); oc = oc_counts(); rows = []
     for r in db.rows("AGENDAMENTOS"):
-        if not (is_num(r["data"]) and int(r["data"]) == int(d)) or r["status"] in ("REAGENDADO", "CANCELADO"): continue
+        if not (is_num(r["data"]) and int(r["data"]) == int(d)) or r["status"] in ("REAGENDADO", "CANCELADO", INICIAL): continue
         o = full(r, cfg, oc); rows.append(o)
     rows.sort(key=lambda x: (x["chegada"] == "", x["chegada"] if x["chegada"] != "" else "99:99", x["id"]))
     ocup = {}

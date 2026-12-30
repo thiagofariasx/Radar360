@@ -102,3 +102,10 @@ Hora de saída do veículo (check-out), cadastro de fornecedores/docas pelo site
 - Botão $ (só em NF concluída): informa para quem foi entregue ao financeiro. Nova coluna no fim da aba AGENDAMENTOS: "ENTREGUE AO FINANCEIRO PARA" (criada sozinha no primeiro acesso). Novas permissões na matriz: financeiro e agenda_hist.
 - Cores por projeto/macro (CBAF azul, CEAF amarelo, CESAF roxo, GH verde, JUDICIAL preto) em cartões, painel, empenhos e dashboard. Lista de projetos da imagem embutida como padrão; a aba CONFIG (coluna MACRO) tem prioridade.
 - Painel Operacional: mesmas colunas/cores da planilha com visual refinado e indicadores no topo.
+
+## lote 6 (30/12)
+- NF reagendada some do dia de origem (continua na busca).
+- Cadastro sem "Tipo de carga"; o Nº do empenho ocupa o lugar dele.
+- Criticidade sem a opção "D" (D0, D+1, D+2, D+3).
+- Painel Operacional não lista NFs "Aguardando chegada"; indicadores trocados por uma linha simples.
+- Calendário compacto à esquerda e lista do dia em tabela (como o Painel), com detalhes ao clicar na linha.
