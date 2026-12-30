@@ -11,12 +11,16 @@ app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
 
 TZ = ZoneInfo(os.environ.get("TZ_NAME", "America/Fortaleza"))
 EPOCH = dt.date(1899, 12, 30)
-TV_TOKEN = os.environ.get("TV_TOKEN", "")
 DEMO = os.environ.get("RADAR_DEMO") == "1"
 SHEET_ID = os.environ.get("SHEET_ID") or "1mgYHJvFJc2_C2xgGYy4wSnJgFGsTA0fzxMzPdCfPg-g"
 CRED_PATHS = [os.environ.get("GOOGLE_CREDENTIALS_FILE", ""), "credentials.json", "/etc/secrets/credentials.json"]
 
-ADM, ANA, POR, OPE = "ADMINISTRADOR", "ANALISTA/AGENDAMENTO", "PORTARIA", "OPERAÇÃO/CONFERÊNCIA"
+ADM, TEC, OPE, CLI = "ADM", "TÉCNICO", "OPERADOR", "CLIENTE"
+PERFIS = [ADM, TEC, OPE, CLI]
+ANA, POR = TEC, OPE                                    # nomes antigos (compatibilidade interna)
+LEGADO = {"ADMINISTRADOR": ADM, "ADM": ADM, "ANALISTA/AGENDAMENTO": TEC, "ANALISTA": TEC, "TECNICO": TEC, "TÉCNICO": TEC,
+          "PORTARIA": OPE, "OPERAÇÃO/CONFERÊNCIA": OPE, "OPERADOR": OPE, "OPERACAO": OPE, "CLIENTE": CLI}
+def norm_perfil(p): return LEGADO.get(str(p or "").strip().upper(), CLI)
 
 # ---------------------------------------------------------------- colunas (ordem = ordem das colunas de ENTRADA na planilha)
 SPECS = {
@@ -30,6 +34,7 @@ SPECS = {
     "OCORRENCIA_HIST": ["oid", "ts", "user", "status", "obs"],
     "AUDITORIA": ["ts", "user", "aba", "rid", "campo", "antes", "depois", "acao", "ref"],
     "USUARIOS": ["usuario", "senha", "nome", "perfil", "ativo"],
+    "PERMISSOES": ["chave", "tec", "ope", "cli"],
     "DOCAS": ["nome", "tipo", "ativa"],
     "FORNECEDORES": ["nome"],
     "TRANSPORTADORAS": ["nome"],
@@ -37,12 +42,12 @@ SPECS = {
     "NF_ITENS": ["id", "emp", "cod", "desc", "qtd", "vunit", "vtotal", "div"],
 }
 SPECS["AGENDAMENTOS_ARQ"] = SPECS["AGENDAMENTOS"]; SPECS["NF_ITENS_ARQ"] = SPECS["NF_ITENS"]
-HEADERS = {"NF_ITENS": ["ID DO AGENDAMENTO", "EMPENHO", "CÓDIGO", "DESCRIÇÃO", "QUANTIDADE", "VALOR UNIT.", "VALOR TOTAL", "DIVERGÊNCIA"], "OCORRENCIA_HIST": ["OCORRÊNCIA", "DATA/HORA", "USUÁRIO", "STATUS", "OBSERVAÇÃO"], "ITENS": ["CÓDIGO", "DESCRIÇÃO", "ATIVO"],
+HEADERS = {"PERMISSOES": ["PERMISSÃO", "TÉCNICO", "OPERADOR", "CLIENTE"], "NF_ITENS": ["ID DO AGENDAMENTO", "EMPENHO", "CÓDIGO", "DESCRIÇÃO", "QUANTIDADE", "VALOR UNIT.", "VALOR TOTAL", "DIVERGÊNCIA"], "OCORRENCIA_HIST": ["OCORRÊNCIA", "DATA/HORA", "USUÁRIO", "STATUS", "OBSERVAÇÃO"], "ITENS": ["CÓDIGO", "DESCRIÇÃO", "ATIVO"],
            "AUDITORIA": ["DATA/HORA", "USUÁRIO", "ABA", "ID DO REGISTRO", "CAMPO", "VALOR ANTERIOR", "VALOR NOVO", "AÇÃO", "REFERÊNCIA"]}
 MAXROW = {"NF_ITENS": 200000, "AGENDAMENTOS": 30000, "EMPENHOS": 5000, "AUDITORIA": 60000, "OCORRENCIA_HIST": 20000, "ITENS": 30000, "DOCAS": 31,
           "FORNECEDORES": 3000, "TRANSPORTADORAS": 3000, "USUARIOS": 201}
 RAW_TABS = {"CONFIG": (24, 80)}
-TTL = {"AGENDAMENTOS": 20, "NF_ITENS": 20, "CHAMADAS_DOCA": 15, "OCORRENCIAS": 20, "OCORRENCIA_HIST": 600, "USUARIOS": 20, "EMPENHOS": 20, "VIDA_UTIL": 30, "AUDITORIA": 10 ** 9}
+TTL = {"AGENDAMENTOS": 20, "NF_ITENS": 20, "CHAMADAS_DOCA": 15, "OCORRENCIAS": 20, "OCORRENCIA_HIST": 600, "USUARIOS": 20, "PERMISSOES": 20, "EMPENHOS": 20, "VIDA_UTIL": 30, "AUDITORIA": 10 ** 9}
 WINDOWED = {"AGENDAMENTOS", "NF_ITENS"}      # atualização parcial (só as linhas mais recentes); completa a cada FULL_REFRESH
 WINDOW, FULL_REFRESH = 1500, 1800
 TIPOS_EMP = {"NOTA FISCAL", "BONIFICAÇÃO"}   # só estes tipos usam empenho
@@ -56,19 +61,46 @@ STATUS_LIST = [INICIAL, "RECEPÇÃO", "RECEBENDO", "CONCLUÍDO", "RETIDA", "FALT
                "CARGA NÃO APRESENTADA", "AUSENTOU-SE", "AGUARDANDO RECOLHIMENTO", "CANCELADO"]
 INACTIVE = ("CANCELADO", "REAGENDADO")
 CONSOME = {INICIAL, "RECEPÇÃO", "RECEBENDO", "CONCLUÍDO", "RETIDA"}     # status que consomem o saldo do empenho
-_adm_ana = {ADM, ANA}
-STATUS_PERM = {INICIAL: {ADM, ANA}, "RECEPÇÃO": {ADM, ANA, POR}, "RECEBENDO": {ADM, OPE}, "CONCLUÍDO": {ADM, OPE},
-               "RETIDA": {ADM, OPE, ANA}, "FALTOU": {ADM, ANA, POR}, "VOLTOU": {ADM, ANA, POR}, "AUSENTOU-SE": {ADM, ANA, POR},
-               "CARGA NÃO APRESENTADA": {ADM, ANA, POR}, "COLETADO": {ADM, ANA, OPE}, "AGUARDANDO RECOLHIMENTO": {ADM, ANA, OPE},
-               "CANCELADO": _adm_ana, "REAGENDADO": _adm_ana}
-CAN = {"agenda_criar": {ADM, ANA}, "agenda_editar": {ADM, ANA}, "chamar": {ADM, POR, OPE}, "vida_util": {ADM, OPE}, "empenho": {ADM, ANA},
-       "ocorrencia": {ADM, ANA, POR, OPE}, "operar": {ADM, OPE}, "cadastro": {ADM, ANA}, "historico": {ADM, ANA}, "excluir": {ADM}}
+STATUS_ALL = [INICIAL, "RECEPÇÃO", "RECEBENDO", "CONCLUÍDO", "RETIDA", "FALTOU", "VOLTOU", "AUSENTOU-SE", "CARGA NÃO APRESENTADA",
+              "COLETADO", "AGUARDANDO RECOLHIMENTO", "CANCELADO", "REAGENDADO"]
+# chave: (rótulo, ADM, TÉCNICO, OPERADOR, CLIENTE, travada)   travada = só ADM, não editável na matriz
+PERMS = {
+    "agenda_criar":  ("Criar agendamentos", 1, 1, 1, 0, 0),
+    "agenda_editar": ("Editar agendamentos e dados de chegada/recebimento", 1, 1, 1, 0, 0),
+    "status":        ("Mudar status e reagendar", 1, 1, 1, 0, 0),
+    "chamar":        ("Chamar para a doca", 1, 1, 1, 0, 0),
+    "operar":        ("Operar recebimento (doca, conferência)", 1, 1, 1, 0, 0),
+    "ocorrencia":    ("Registrar e tratar ocorrências", 1, 1, 1, 0, 0),
+    "empenho":       ("Cadastrar e editar empenhos", 1, 1, 1, 0, 0),
+    "cadastro":      ("Cadastrar fornecedores, transportadoras e itens", 1, 1, 1, 0, 0),
+    "criticidade":   ("Alterar a criticidade do agendamento", 1, 1, 1, 1, 0),
+    "excluir":       ("Excluir agendamentos", 1, 1, 0, 0, 0),
+    "reabrir":       ("Reabrir agendamento encerrado e forçar capacidade", 1, 0, 0, 0, 0),
+    "historico":     ("Ver o histórico (auditoria)", 1, 0, 0, 0, 1),
+    "usuarios":      ("Gerenciar usuários, senhas e permissões", 1, 0, 0, 0, 1),
+}
+def perm_table():
+    """matriz atual: {chave: {perfil: bool}} — padrão + o que o ADM alterou na aba PERMISSOES"""
+    saved = {str(r["chave"]): r for r in db.rows("PERMISSOES")} if db else {}
+    out = {}
+    for k, (lab, a, t, o, c, lock) in PERMS.items():
+        d = {ADM: True, TEC: bool(t), OPE: bool(o), CLI: bool(c)}
+        r = saved.get(k)
+        if r and not lock:
+            for col, p in (("tec", TEC), ("ope", OPE), ("cli", CLI)):
+                if str(r[col]).strip().upper() in ("SIM", "NÃO", "NAO"): d[p] = str(r[col]).strip().upper() == "SIM"
+        if lock: d[TEC] = d[OPE] = d[CLI] = False
+        out[k] = d
+    return out
+def has(perfil, key): return bool(perm_table().get(key, {}).get(perfil))
+ALL_EDIT = set(SPECS["AGENDAMENTOS"]) - {"id", "resp", "status", "vtotal", "st_emp", "div", "div_obs", "div_por"}
+def edit_fields(perfil):
+    if has(perfil, "agenda_editar"): return set(ALL_EDIT)
+    return {"crit"} if has(perfil, "criticidade") else set()
 F1 = {"data", "tipo", "carga", "emp", "nf", "proj", "vol", "pal", "forn", "transp", "agend", "galpb", "crit", "conf100", "temp"}
 F2 = {"data_real", "chegada", "mot", "tel"}
 F3 = {"doca", "conf", "ini", "fim", "tec", "ini_an", "fim_an", "workflow", "aval"}
 F4 = {"fin", "dt_entrega"}
-EDIT_FIELDS = {ADM: set(SPECS["AGENDAMENTOS"]) - {"id", "resp", "status", "vtotal", "st_emp", "div", "div_obs", "div_por"},
-               ANA: F1 | F2 | F4 | {"notas"}, POR: F2 | {"notas"}, OPE: F3 | {"mot", "tel", "notas"}}
 VALIDA_KEYS = ("emp", "proj", "forn", "transp", "tipo")
 EMP_RE = re.compile(r"^(20\d{2})NE(\d{6})$")
 
@@ -210,9 +242,9 @@ class MemoryStore:
         for n in ("TRAGETTA", "CORREIOS", "FEDEX", "VRM LOG", "ACETTE TRANSPORTES"): put("TRANSPORTADORAS", nome=n)
         for c, d in (("285", "PANO DE PIA"), ("14029", "METFORMINA 500 MG"), ("156", "CLORETO DE SODIO 0,9%"), ("170", "VANCOMICINA 500 MG"), ("290", "SABAO LIQUIDO 5L"), ("291", "ESPONJA DUPLA FACE")): put("ITENS", cod=c, desc=d, ativo="SIM")
         put("USUARIOS", usuario="admin", senha="admin", nome="Administrador", perfil=ADM, ativo="SIM")
-        put("USUARIOS", usuario="agenda", senha="agenda", nome="Analista", perfil=ANA, ativo="SIM")
-        put("USUARIOS", usuario="portaria", senha="portaria", nome="Portaria", perfil=POR, ativo="SIM")
-        put("USUARIOS", usuario="doca", senha="doca", nome="Conferente", perfil=OPE, ativo="SIM")
+        put("USUARIOS", usuario="tecnico", senha="tecnico", nome="Técnico", perfil=TEC, ativo="SIM")
+        put("USUARIOS", usuario="operador", senha="operador", nome="Operador", perfil=OPE, ativo="SIM")
+        put("USUARIOS", usuario="cliente", senha="cliente", nome="Cliente", perfil=CLI, ativo="SIM")
         put("EMPENHOS", emp="2026NE002454", data=td - 10, proj="AFB", forn="ABBVIE FARMACEUTICA", cod="285", desc="PANO DE PIA", qtd=100, vunit=3.2)
         put("EMPENHOS", emp="2026NE002454", data=td - 10, proj="AFB", forn="ABBVIE FARMACEUTICA", cod="290", desc="SABAO LIQUIDO 5L", qtd=200, vunit=1.5)
         put("EMPENHOS", emp="2026NE002454", data=td - 10, proj="AFB", forn="ABBVIE FARMACEUTICA", cod="291", desc="ESPONJA DUPLA FACE", qtd=300, vunit=0.8)
@@ -236,7 +268,7 @@ class MemoryStore:
         for i, v in enumerate([15, 60, 0, 0, 0.75, 90, 0.9, 0, 0], 1): cfg[i][1] = v
         cfg[8][1] = 0; cfg[9][1] = 0
         lists = {4: STATUS_LIST, 5: ["AFB", "AFS", "GESTÃO HOSPITALAR", "PROJETO JUDICIAL", "ESTRATÉGICO", "ESPECIALIZADO", "DIABETES"], 6: ["Material", "Dieta", "Medicamento"],
-                 8: ["SIM", "NÃO"], 9: [ADM, ANA, POR, OPE],
+                 8: ["SIM", "NÃO"], 9: PERFIS,
                  10: ["AVARIA", "FALTA", "SOBRA", "DIVERGÊNCIA DE NF", "LOTE/VALIDADE DIVERGENTE", "VIDA ÚTIL INSUFICIENTE", "TEMPERATURA FORA DA FAIXA", "EMBALAGEM VIOLADA", "DOCUMENTAÇÃO", "OUTROS"],
                  11: ["BAIXA", "MÉDIA", "ALTA", "CRÍTICA"], 12: ["ABERTA", "EM TRATATIVA", "RESOLVIDA", "CANCELADA"], 13: ["CHAMADO", "EM ATENDIMENTO", "ATENDIDO", "NÃO COMPARECEU"],
                  14: ["NOTA FISCAL", "REVERSA", "REPOSIÇÃO", "CORREIOS", "EMPRESTIMO", "PERMUTA", "BONIFICAÇÃO", "TROCA DE PROJETO", "COMODATO", "IMPORTADO", "DOAÇÃO"],
@@ -392,7 +424,7 @@ class DB:
                         e.update(rows=fresh["rows"], raw=fresh.get("raw"), max=fresh["max"], ts=time.time(), full_ts=time.time(), list=None, sig=fresh["sig"]); e.pop("wsig", None)
                     if changed: e["ver"] += 1
     def warm(self):
-        for tab in ("CONFIG", "USUARIOS", "AGENDAMENTOS", "NF_ITENS", "EMPENHOS", "DOCAS", "FORNECEDORES", "TRANSPORTADORAS", "ITENS", "OCORRENCIAS", "OCORRENCIA_HIST", "CHAMADAS_DOCA"):
+        for tab in ("CONFIG", "USUARIOS", "PERMISSOES", "AGENDAMENTOS", "NF_ITENS", "EMPENHOS", "DOCAS", "FORNECEDORES", "TRANSPORTADORAS", "ITENS", "OCORRENCIAS", "OCORRENCIA_HIST", "CHAMADAS_DOCA"):
             try: self._ent(tab)
             except Exception as ex: app.logger.warning("pré-carga de %s falhou: %s", tab, ex)
     def flush(self, timeout=20):
@@ -643,11 +675,21 @@ def login_user(u, p):
     for r in db.rows("USUARIOS"):
         if str(r["usuario"]).lower() == u.lower() and str(r["ativo"]).upper() == "SIM" and r["senha"] != "" and hmac.compare_digest(str(r["senha"]), p):
             FAILS.pop(ip, None)
-            return {"usuario": r["usuario"], "nome": r["nome"] or r["usuario"], "perfil": r["perfil"]}, ""
+            return {"usuario": r["usuario"], "nome": r["nome"] or r["usuario"], "perfil": norm_perfil(r["perfil"])}, ""
     FAILS[ip].append(time.time())
     return None, "Usuário ou senha inválidos."
 
-def cur(): return session.get("u")
+def cur():
+    u = session.get("u")
+    if not u or db is None: return u
+    for r in db.rows("USUARIOS"):
+        if str(r["usuario"]).lower() == str(u["usuario"]).lower():
+            if str(r["ativo"]).upper() != "SIM": session.clear(); return None
+            p = norm_perfil(r["perfil"])
+            if p != u["perfil"] or (r["nome"] or r["usuario"]) != u["nome"]:
+                u = {"usuario": r["usuario"], "nome": r["nome"] or r["usuario"], "perfil": p}; session["u"] = u
+            return u
+    return u
 
 def api(roles=None):
     def deco(fn):
@@ -655,7 +697,7 @@ def api(roles=None):
             if ensure_db() is None: return jsonify(error=INIT_ERR or "Planilha indisponível."), 503
             u = cur()
             if not u: return jsonify(error="Sessão expirada. Entre novamente."), 401
-            if roles and u["perfil"] not in CAN[roles]: return jsonify(error="Seu perfil não permite esta ação."), 403
+            if roles and not has(u["perfil"], roles): return jsonify(error="Seu perfil não permite esta ação."), 403
             try: return fn(*a, **k)
             except ApiError as e: return jsonify(error=e.msg, **e.extra), e.code
             except Exception as e:
@@ -669,7 +711,7 @@ def find(rows, rid, key="id"):
     for r in rows:
         if r[key] == rid: return r
     raise ApiError("Registro não encontrado.", 404)
-def can_list(u): return [k for k, v in CAN.items() if u["perfil"] in v]
+def can_list(u): return [k for k, v in perm_table().items() if v.get(u["perfil"])]
 
 
 # ---------------------------------------------------------------- páginas
@@ -692,21 +734,12 @@ def login():
 def logout():
     session.clear(); return redirect("/login")
 
-def tv_ok(): return bool(cur()) or (TV_TOKEN and hmac.compare_digest(request.args.get("t", ""), TV_TOKEN))
-
-@app.route("/tv")
-def tv():
-    if not tv_ok(): return redirect("/login")
-    return render_template("tv.html", token=request.args.get("t", ""))
-
-
-# ---------------------------------------------------------------- API: base
 @app.route("/api/bootstrap")
 @api()
 def bootstrap():
     cfg = db.config(); L = cfg["lists"]
     docas = [r["nome"] for r in db.rows("DOCAS") if str(r["ativa"]).upper() == "SIM"]
-    return jsonify(user=cur(), can=can_list(cur()), pode_status=[k for k, v in STATUS_PERM.items() if cur()["perfil"] in v], docas=docas, status=STATUS_LIST, inicial=INICIAL,
+    return jsonify(user=cur(), can=can_list(cur()), pode_status=(STATUS_ALL if has(cur()["perfil"], "status") else []), docas=docas, status=STATUS_LIST, inicial=INICIAL,
                    fornecedores=[r["nome"] for r in db.rows("FORNECEDORES")], transportadoras=[r["nome"] for r in db.rows("TRANSPORTADORAS")],
                    itens=[f'{r["cod"]} - {r["desc"]}' for r in db.rows("ITENS")],
                    projetos=L.get("PROJETO", []), cargas=L.get("TIPO DE CARGA", []), tipos=L.get("TIPO", []), st_emp=L.get("STATUS EMPENHO", []),
@@ -772,12 +805,12 @@ def cap_api():
 
 def check_new(rows, cfg, rec, ignore, forcar, user):
     cap = capacity(rows, cfg, rec["data"], rec["pal"], ignore)
-    if cap and cap["excede"] and not (forcar and user["perfil"] == ADM):
+    if cap and cap["excede"] and not (forcar and has(user["perfil"], "reabrir")):
         d = ser2date(rec["data"]); dm = f"{d[8:10]}/{d[5:7]}"; partes = []
         if cap["max_veiculos"] > 0: partes.append(f"{cap['veiculos']} agendamentos (limite {int(cap['max_veiculos'])})")
         if cap["max_paletes"] > 0: partes.append(f"{int(cap['paletes'])} paletes (limite {int(cap['max_paletes'])})")
-        raise ApiError(f"O dia {dm} passaria da capacidade: " + " e ".join(partes) + "." + (" Um administrador pode forçar." if user["perfil"] != ADM else ""),
-                       409, cap=cap, can_force=user["perfil"] == ADM)
+        raise ApiError(f"O dia {dm} passaria da capacidade: " + " e ".join(partes) + "." + (" Um administrador pode forçar." if not has(user["perfil"], "reabrir") else ""),
+                       409, cap=cap, can_force=has(user["perfil"], "reabrir"))
     if rec["nf"] != "":
         dup = [r for r in rows if r["id"] != ignore and str(r["nf"]) == str(rec["nf"]) and nm(r["forn"]) == nm(rec["forn"]) and r["status"] not in INACTIVE]
         if dup and not forcar:
@@ -831,14 +864,14 @@ def agenda_create():
     return jsonify(ok=True, row=full(rec, cfg))
 
 def update_ag(rid, b, u, cfg, new):
-    allowed = EDIT_FIELDS.get(u["perfil"], set())
+    allowed = edit_fields(u["perfil"])
     if new:
-        if new not in STATUS_PERM or new == "REAGENDADO": raise ApiError("Status inválido.")
-        if u["perfil"] not in STATUS_PERM[new]: raise ApiError("Seu perfil não pode colocar este status.", 403)
+        if new not in STATUS_ALL or new == "REAGENDADO": raise ApiError("Status inválido.")
+        if not has(u["perfil"], "status"): raise ApiError("Seu perfil não pode mudar o status.", 403)
     elif not allowed: raise ApiError("Seu perfil não permite editar.", 403)
     with db.lock:
         rows = db.rows("AGENDAMENTOS"); r = dict(find(rows, rid)); old = dict(r); t = now_frac(); hoje = today_ser(); out = None
-        if r["status"] in INACTIVE and u["perfil"] != ADM: raise ApiError("Agendamento encerrado; só o administrador reabre.")
+        if r["status"] in INACTIVE and not has(u["perfil"], "reabrir"): raise ApiError("Agendamento encerrado; só o administrador reabre.")
         for k in allowed:
             if k in b and k != "notas": r[k] = parse_in(k, b[k])
         if "notas" in b and "notas" in allowed: r["notas"] = parse_in("notas", b["notas"])
@@ -904,7 +937,7 @@ def agenda_delete(rid):
     return jsonify(ok=True)
 
 @app.route("/api/agenda/<rid>/reagendar", methods=["POST"])
-@api("agenda_editar")
+@api("status")
 def agenda_resched(rid):
     b, u, cfg = body(), cur(), db.config()
     with db.lock:
@@ -1045,7 +1078,7 @@ def vu_calc():
     b = body(); return jsonify(calc=shelf_life({k: parse_in(k, b.get(k)) for k in ("data", "fab", "val", "min")}, db.config()))
 
 @app.route("/api/vida-util", methods=["POST"])
-@api("vida_util")
+@api("agenda_editar")
 def vu_create():
     b, u, cfg = body(), cur(), db.config()
     with db.lock:
@@ -1210,37 +1243,91 @@ def dash_api():
     if de == "" or ate == "": raise ApiError("Informe o período.")
     return jsonify(dashboard(de, ate, db.config()))
 
-@app.route("/api/tv")
-def tv_api():
-    if ensure_db() is None: return jsonify(error=INIT_ERR or "sem planilha"), 503
-    if not tv_ok(): return jsonify(error="não autorizado"), 401
-    try:
-        cfg = db.config(); td = today_ser(); n = now()
-        isd = lambda v: is_num(v) and int(v) == td
-        rows = [r for r in db.rows("AGENDAMENTOS") if (isd(r["data"]) and r["status"] != "REAGENDADO") or isd(r["data_real"])]
-        D = [(r, derive(r, cfg, n)) for r in rows]
-        c = lambda st: sum(1 for r, _ in D if r["status"] == st)
-        order = {"RECEBENDO": 0, "RECEPÇÃO": 1, "RETIDA": 2, INICIAL: 3, "CONCLUÍDO": 5}
-        lst = sorted(D, key=lambda x: (order.get(x[0]["status"], 6), x[0]["id"]))
-        docas = []
-        for d in db.rows("DOCAS"):
-            if str(d["ativa"]).upper() != "SIM": continue
-            occ = next((r for r in rows if r["status"] == "RECEBENDO" and r["doca"] == d["nome"]), None)
-            docas.append({"nome": d["nome"], "estado": "OCUPADA" if occ else "LIVRE", "forn": occ["forn"] if occ else ""})
-        by_id = {r["id"]: r for r in rows}; chamadas = []
-        for ch in db.rows("CHAMADAS_DOCA"):
-            if ch["status"] == "CHAMADO" and isd(ch["data"]) and ch["id"] in by_id:
-                a = by_id[ch["id"]]; chamadas.append({"forn": a["forn"], "mot": a["mot"], "doca": ch["doca"], "hora": ser2time(ch["hora"])})
-        espera = [d["espera"] for r, d in D if d["espera"] != "" and is_num(r["ini"])]
-        return jsonify(agora=n.strftime("%H:%M"), data=n.strftime("%d/%m/%Y"),
-            kpis={"aguardando": c(INICIAL), "recepcao": c("RECEPÇÃO"), "recebendo": c("RECEBENDO"), "retidas": c("RETIDA"), "concluidos": c("CONCLUÍDO"),
-                  "faltou": c("FALTOU") + c("VOLTOU") + c("AUSENTOU-SE") + c("CARGA NÃO APRESENTADA"), "espera_critica": sum(1 for _, d in D if d["alerta"] == "ESPERA CRÍTICA"),
-                  "paletes": sum(num(r["pal"]) for r, _ in D), "espera_media": round(sum(espera) / len(espera)) if espera else 0},
-            docas=docas, chamadas=chamadas[-4:], espera_crit=cfg["espera_crit"],
-            agenda=[{"chegada": ser2time(r["chegada"]), "nf": str(r["nf"]), "tipo": r["tipo"], "forn": r["forn"], "transp": r["transp"], "proj": r["proj"],
-                     "status": r["status"], "espera": d["espera"], "alerta": d["alerta"], "doca": r["doca"]} for r, d in lst])
-    except Exception as e:
-        app.logger.exception("tv"); return jsonify(error=str(e)), 500
+# ---------------------------------------------------------------- usuários, senhas e permissões (somente ADM)
+def user_pub(r): return {"usuario": r["usuario"], "nome": r["nome"], "perfil": norm_perfil(r["perfil"]), "ativo": str(r["ativo"]).upper() == "SIM"}
+
+def adms_ativos(ignore=None):
+    return [r for r in db.rows("USUARIOS") if norm_perfil(r["perfil"]) == ADM and str(r["ativo"]).upper() == "SIM" and r["usuario"] != ignore]
+
+@app.route("/api/usuarios")
+@api("usuarios")
+def us_list():
+    return jsonify(rows=sorted([user_pub(r) for r in db.rows("USUARIOS") if str(r["usuario"]).strip()], key=lambda x: (not x["ativo"], x["usuario"])), perfis=PERFIS)
+
+@app.route("/api/usuarios", methods=["POST"])
+@api("usuarios")
+def us_create():
+    b, u = body(), cur()
+    login = clean(b.get("usuario", "")).upper().replace(" ", "")
+    senha, perfil = str(b.get("senha", "")), norm_perfil(b.get("perfil"))
+    if not re.fullmatch(r"[A-Z0-9._-]{3,30}", login): raise ApiError("Usuário: 3 a 30 caracteres (letras, números, ponto, hífen).")
+    if len(senha) < 6: raise ApiError("A senha deve ter pelo menos 6 caracteres.")
+    if b.get("perfil") not in PERFIS: raise ApiError("Escolha o perfil.")
+    with db.lock:
+        if any(str(r["usuario"]).lower() == login.lower() for r in db.rows("USUARIOS")): raise ApiError("Este usuário já existe.", 409)
+        db.add("USUARIOS", {"usuario": login, "senha": senha, "nome": clean(b.get("nome", "")) or login, "perfil": perfil, "ativo": "SIM"})
+    audit(u, "USUARIOS", login, {}, f"CRIAR usuário ({perfil})", login)
+    return jsonify(ok=True)
+
+@app.route("/api/usuarios/<login>", methods=["PUT"])
+@api("usuarios")
+def us_update(login):
+    b, u = body(), cur(); ch = {}
+    with db.lock:
+        r = dict(find(db.rows("USUARIOS"), login, "usuario")); old = dict(r)
+        if "nome" in b: r["nome"] = clean(b["nome"]) or r["usuario"]
+        if "perfil" in b:
+            if b["perfil"] not in PERFIS: raise ApiError("Perfil inválido.")
+            r["perfil"] = b["perfil"]
+        if "ativo" in b: r["ativo"] = "SIM" if b["ativo"] else "NÃO"
+        if b.get("senha"):
+            if len(str(b["senha"])) < 6: raise ApiError("A senha deve ter pelo menos 6 caracteres.")
+            r["senha"] = str(b["senha"]); ch["senha"] = ("", "(alterada)")
+        if r["usuario"].lower() == u["usuario"].lower() and (norm_perfil(r["perfil"]) != ADM or str(r["ativo"]).upper() != "SIM"):
+            raise ApiError("Você não pode remover o seu próprio acesso de administrador.")
+        if (norm_perfil(old["perfil"]) == ADM and str(old["ativo"]).upper() == "SIM") and (norm_perfil(r["perfil"]) != ADM or str(r["ativo"]).upper() != "SIM") and not adms_ativos(login):
+            raise ApiError("Mantenha pelo menos um administrador ativo.")
+        for k in ("nome", "perfil", "ativo"):
+            if old[k] != r[k]: ch[k] = (old[k], r[k])
+        db.save("USUARIOS", r, r["_row"])
+    if ch: audit(u, "USUARIOS", login, ch, "EDITAR usuário", login)
+    return jsonify(ok=True)
+
+@app.route("/api/minha-senha", methods=["POST"])
+@api()
+def minha_senha():
+    b, u = body(), cur(); nova = str(b.get("nova", ""))
+    if len(nova) < 6: raise ApiError("A nova senha deve ter pelo menos 6 caracteres.")
+    with db.lock:
+        r = dict(find(db.rows("USUARIOS"), u["usuario"], "usuario"))
+        if not hmac.compare_digest(str(r["senha"]), str(b.get("atual", ""))): raise ApiError("Senha atual incorreta.", 403)
+        r["senha"] = nova; db.save("USUARIOS", r, r["_row"])
+    audit(u, "USUARIOS", u["usuario"], {"senha": ("", "(alterada)")}, "TROCAR a própria senha", u["usuario"])
+    return jsonify(ok=True)
+
+@app.route("/api/permissoes")
+@api("usuarios")
+def perm_list():
+    t = perm_table()
+    return jsonify(perfis=[TEC, OPE, CLI], rows=[{"chave": k, "rotulo": v[0], "travada": bool(v[5]), "valores": t[k]} for k, v in PERMS.items()])
+
+@app.route("/api/permissoes", methods=["PUT"])
+@api("usuarios")
+def perm_set():
+    b, u = body(), cur(); k, p, v = b.get("chave"), b.get("perfil"), bool(b.get("valor"))
+    if k not in PERMS or PERMS[k][5]: raise ApiError("Permissão fixa do administrador.")
+    if p not in (TEC, OPE, CLI): raise ApiError("Perfil inválido.")
+    col = {TEC: "tec", OPE: "ope", CLI: "cli"}[p]
+    with db.lock:
+        cur_t = perm_table()[k]
+        row = next((dict(r) for r in db.rows("PERMISSOES") if r["chave"] == k), None)
+        if row is None:
+            row = {"chave": k, "tec": "SIM" if cur_t[TEC] else "NÃO", "ope": "SIM" if cur_t[OPE] else "NÃO", "cli": "SIM" if cur_t[CLI] else "NÃO"}
+            row[col] = "SIM" if v else "NÃO"; db.add("PERMISSOES", row)
+        else:
+            row[col] = "SIM" if v else "NÃO"; db.save("PERMISSOES", row, row["_row"])
+    audit(u, "PERMISSOES", k, {p: ("NÃO" if v else "SIM", "SIM" if v else "NÃO")}, "ALTERAR permissão", PERMS[k][0])
+    return jsonify(ok=True)
 
 @app.after_request
 def headers(r):

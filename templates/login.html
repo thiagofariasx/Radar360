@@ -1,19 +1,58 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RADAR 360 · Entrar</title>
+<title>RADAR 360 · Entrar</title><link rel="icon" href="/static/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1220;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#e5e7eb}
-.card{width:min(380px,92vw);background:#111a2e;border:1px solid #1f2b47;border-radius:16px;padding:32px}
-h1{margin:0 0 4px;font-size:26px;letter-spacing:.5px}h1 span{color:#22d3ee}.sub{color:#94a3b8;font-size:13px;margin-bottom:24px}
-label{display:block;font-size:12px;color:#94a3b8;margin:14px 0 6px}input{width:100%;padding:12px;border-radius:10px;border:1px solid #25345a;background:#0b1220;color:#fff;font-size:15px}
-input:focus{outline:2px solid #22d3ee;border-color:transparent}button{width:100%;margin-top:22px;padding:13px;border:0;border-radius:10px;background:#22d3ee;color:#04202a;font-weight:700;font-size:15px;cursor:pointer}
-.err{background:#3b1219;color:#fca5a5;border-radius:8px;padding:10px 12px;font-size:13px;margin-bottom:8px}.demo{margin-top:16px;font-size:12px;color:#94a3b8}
+:root{--navy:#04224a;--blue:#0a4d9a;--sky:#0091d5;--sun:#ffb81c;--ink:#0c1b33;--mut:#5b6b85;--line:#dbe4f0;--bg:#f4f7fb}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);display:grid;grid-template-columns:1.1fr .9fr}
+.hero{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 15% 10%,#0e6bc4 0%,var(--blue) 35%,var(--navy) 100%);color:#fff;padding:48px 56px;display:flex;flex-direction:column;justify-content:space-between}
+.hero img.lg{width:132px;display:block}
+.radar{position:absolute;right:-180px;top:50%;width:760px;height:760px;transform:translateY(-50%);pointer-events:none}
+.radar i{position:absolute;inset:0;margin:auto;border-radius:50%;border:1.5px solid rgba(255,255,255,.14)}
+.radar i:nth-child(1){width:100%;height:100%}.radar i:nth-child(2){width:74%;height:74%}.radar i:nth-child(3){width:48%;height:48%}.radar i:nth-child(4){width:22%;height:22%;border-color:rgba(255,255,255,.28)}
+.radar .sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(0,145,213,0) 0deg,rgba(0,145,213,0) 280deg,rgba(0,190,255,.38) 358deg,rgba(255,255,255,.55) 360deg);animation:sw 7s linear infinite}
+.radar b{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--sun);box-shadow:0 0 0 6px rgba(255,184,28,.2),0 0 24px rgba(255,184,28,.7);animation:pg 3.5s ease-in-out infinite}
+.radar b:nth-of-type(1){left:30%;top:24%}.radar b:nth-of-type(2){left:66%;top:62%;animation-delay:1.2s;background:#5fd4ff;box-shadow:0 0 0 6px rgba(95,212,255,.2),0 0 24px rgba(95,212,255,.7)}.radar b:nth-of-type(3){left:42%;top:74%;animation-delay:2.2s}
+@keyframes sw{to{transform:rotate(360deg)}}@keyframes pg{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+.copy{position:relative;max-width:520px}.eyebrow{font-size:12px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#9fd8f5;margin-bottom:14px}
+.copy h1{margin:0;font-size:clamp(30px,3.2vw,46px);line-height:1.08;letter-spacing:-.02em;font-weight:800}.copy h1 em{font-style:normal;color:var(--sun)}
+.copy p{margin:16px 0 0;color:#cfe3f7;font-size:16px;line-height:1.6;max-width:440px}
+.steps{position:relative;display:flex;gap:10px;flex-wrap:wrap;margin-top:28px}.steps span{font-size:13px;font-weight:600;padding:8px 14px;border-radius:99px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px)}
+.steps span::before{content:attr(data-n);display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--sun);color:var(--navy);font-size:11px;font-weight:800;margin-right:8px}
+.foot{position:relative;display:flex;align-items:center;gap:14px;font-size:12px;color:#9fc0e4}.foot .chip{background:#fff;border-radius:12px;padding:8px 14px;display:inline-flex}.foot img{height:30px;display:block}
+.pane{display:grid;place-items:center;padding:32px}
+form{width:min(400px,100%)}form .mark{display:none;width:84px;margin-bottom:20px}
+form h2{margin:0;font-size:28px;letter-spacing:-.02em;font-weight:800}form .sub{margin:8px 0 30px;color:var(--mut);font-size:15px}
+.fld{position:relative;margin-bottom:16px}.fld label{position:absolute;left:16px;top:8px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);pointer-events:none}
+.fld input{width:100%;padding:26px 16px 10px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font:inherit;font-size:16px;font-weight:500;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.fld input:focus{outline:0;border-color:var(--sky);box-shadow:0 0 0 4px rgba(0,145,213,.15)}
+.eye{position:absolute;right:10px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--mut);cursor:pointer;padding:8px;border-radius:8px;font-size:12px;font-weight:700}.eye:hover{color:var(--blue)}
+button.go{width:100%;margin-top:10px;padding:16px;border:0;border-radius:14px;background:linear-gradient(180deg,#0a5cb5,var(--blue));color:#fff;font:inherit;font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 10px 24px -10px rgba(10,77,154,.7);transition:transform .12s,box-shadow .12s}
+button.go:hover{transform:translateY(-1px);box-shadow:0 14px 28px -10px rgba(10,77,154,.8)}
+.err{background:#fdecec;color:#a11d1d;border:1px solid #f6c9c9;border-radius:12px;padding:12px 14px;font-size:14px;margin-bottom:16px}
+.demo{margin-top:18px;font-size:12px;color:var(--mut);background:#fff;border:1px dashed var(--line);border-radius:10px;padding:10px 12px}
+.legal{margin-top:34px;text-align:center;font-size:12px;color:var(--mut)}
+@media(max-width:900px){body{grid-template-columns:1fr}.hero{display:none}form .mark{display:block}.pane{align-content:center}}
+@media(prefers-reduced-motion:reduce){.radar .sweep,.radar b{animation:none}}
 </style></head><body>
-<form class="card" method="post">
-<h1>RADAR <span>360</span></h1><div class="sub">Agendamento e recebimento · RV Ímola</div>
-{% if err %}<div class="err">{{ err }}</div>{% endif %}
-<label>Usuário</label><input name="usuario" autocomplete="username" autofocus required>
-<label>Senha</label><input name="senha" type="password" autocomplete="current-password" required>
-<button>Entrar</button>
-{% if demo %}<div class="demo">Modo demonstração — admin/admin · agenda/agenda · portaria/portaria · doca/doca</div>{% endif %}
-</form></body></html>
+<section class="hero" aria-hidden="true">
+  <img class="lg" src="/static/rv-logo-branca.png" alt="RV Ímola">
+  <div class="radar"><i></i><i></i><i></i><i></i><div class="sweep"></div><b></b><b></b><b></b></div>
+  <div class="copy"><div class="eyebrow">Radar 360</div>
+    <h1>Cada carga, <em>da agenda à doca</em>, em uma única visão.</h1>
+    <p>Agendamento, chegada, recebimento e empenhos conversando entre si — para o time decidir rápido e o cliente acompanhar sem ruído.</p>
+    <div class="steps"><span data-n="1">Agendamento</span><span data-n="2">Chegada</span><span data-n="3">Recebimento</span></div></div>
+  <div class="foot"><span class="chip"><img src="/static/sesa-logo.png" alt="Governo do Estado do Ceará · Secretaria da Saúde"></span><span>CD RV Ímola · Ceará</span></div>
+</section>
+<main class="pane"><form method="post" autocomplete="on">
+  <img class="mark" src="/static/rv-logo.png" alt="RV Ímola">
+  <h2>Bem-vindo de volta</h2><div class="sub">Entre com o usuário e a senha cadastrados pela equipe.</div>
+  {% if err %}<div class="err" role="alert">{{ err }}</div>{% endif %}
+  <div class="fld"><label for="u">Usuário</label><input id="u" name="usuario" autocomplete="username" autofocus required></div>
+  <div class="fld"><label for="p">Senha</label><input id="p" name="senha" type="password" autocomplete="current-password" required><button class="eye" type="button" onclick="var i=document.getElementById('p');i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'MOSTRAR':'OCULTAR'">MOSTRAR</button></div>
+  <button class="go">Entrar</button>
+  {% if demo %}<div class="demo">Modo demonstração — admin/admin · tecnico/tecnico · operador/operador · cliente/cliente</div>{% endif %}
+  <div class="legal">RADAR 360 · RV Ímola</div>
+</form></main>
+</body></html>

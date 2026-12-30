@@ -72,3 +72,13 @@ Hora de saída do veículo (check-out), cadastro de fornecedores/docas pelo site
 - **Empenho só para NOTA FISCAL e BONIFICAÇÃO** (outros tipos não exigem).
 - **Itens da NF** ficam na aba `NF_ITENS` (criada automaticamente).
 - **Histórico que não pesa**: a auditoria grava 1 linha por evento e vira uma aba por mês (`AUDITORIA_AAAA-MM`). Administrador pode arquivar NFs concluídas há mais de 30 dias (`AGENDAMENTOS_ARQ`, `NF_ITENS_ARQ`).
+
+
+## Versão 30/12 — perfis, usuários e novo visual
+- **Modo TV desativado** (rota `/tv`, `/api/tv` e `tv.html` removidos; a variável `TV_TOKEN` não é mais usada).
+- **Perfis**: ADM, TÉCNICO, OPERADOR e CLIENTE. Perfis antigos da aba USUARIOS são convertidos sozinhos (ADMINISTRADOR→ADM, ANALISTA→TÉCNICO, PORTARIA/OPERAÇÃO→OPERADOR).
+- **Aba Usuários (só ADM)**: criar/editar usuários, bloquear acesso, trocar senha e matriz de permissões (aba `PERMISSOES`, criada sozinha). Qualquer usuário troca a própria senha pelo menu do avatar.
+- **Histórico**: só ADM.
+- **Reagendado**: botão 📅 em cada NF, item no menu de status, cor roxa no calendário e na legenda.
+- **Vida útil**: calculadora no formato da planilha (Medicamento/Material e Dietas); não grava dados.
+- Logos em `static/`.
