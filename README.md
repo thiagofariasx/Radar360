@@ -82,3 +82,9 @@ Hora de saída do veículo (check-out), cadastro de fornecedores/docas pelo site
 - **Reagendado**: botão 📅 em cada NF, item no menu de status, cor roxa no calendário e na legenda.
 - **Vida útil**: calculadora no formato da planilha (Medicamento/Material e Dietas); não grava dados.
 - Logos em `static/`.
+
+## Ajustes de 30/12 (tarde)
+- Login simplificado, com logo RADAR 360 e animações de entrada e de acesso.
+- Vida útil: 3 cálculos independentes; chave Medicamento (75%) / Material (70%) / Dieta; verde acima do mínimo, vermelho abaixo; apagar linha; Imprimir PDF.
+- Dashboard com gráficos (colunas por dia, rosca de situação e tipo, barras por projeto/macro/fornecedor/transportadora, tempos médios, anéis de taxa).
+- Cartões reorganizados em campos rotulados; botão Chamar para a doca desativado.

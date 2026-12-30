@@ -165,6 +165,48 @@ dialog{border:0;border-radius:22px;box-shadow:0 30px 80px -20px rgba(4,34,74,.55
 [data-t=dark] .vd .y:not(.on){background:#0f3b2a;color:#5fae85}[data-t=dark] .vd .n:not(.on){background:#431a1d;color:#b47a7e}
 @media(max-width:900px){header{padding:0 12px;gap:10px}.un{display:none}nav a span{display:none}main{padding:16px 12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* cartões organizados */
+.rw{padding:0;overflow:hidden}.rw-h{padding:14px 16px 6px;align-items:center}.rw-t{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.rw-t b{font-size:15px;font-weight:800;letter-spacing:-.01em}.nfn{font-weight:700;color:var(--pri);background:var(--tint);border-radius:8px;padding:1px 8px;font-size:12.5px}.car{color:var(--mut);font-size:11px;width:12px}
+.rw-b{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.kvg{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px 18px}.rw-k{padding:6px 16px 12px}
+.kv{min-width:0}.kv small{display:block;font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin-bottom:2px}.kv span{display:block;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rw-d{padding:14px 16px 6px;border-top:1px dashed var(--line);background:var(--in)}.sx{margin-bottom:14px}.sx h5{margin:0 0 8px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--pri);display:flex;align-items:center;gap:8px}.sx h5::after{content:"";flex:1;height:1px;background:var(--line)}
+.rw-d .kv span{white-space:normal}.rw-d .fases{margin:0 0 14px}
+.alertb{background:#fff7e0;color:#7a4b00;border:1px solid #f6dc9a;border-radius:10px;padding:8px 12px;font-size:12.5px;margin-bottom:12px}[data-t=dark] .alertb{background:#3a2a05;color:#fde68a;border-color:#6b4d0f}
+.obs{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:12.5px;margin-bottom:10px}.obs small{display:block;font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mut)}.by{font-size:11.5px;color:var(--mut);margin-bottom:8px}
+.kv .crt{display:inline-block;width:fit-content}.crt{display:inline-block;padding:1px 9px;border-radius:99px;background:var(--tint);color:var(--pri);font-weight:700!important;font-size:12px}
+.rw-a{padding:10px 16px 12px;border-top:1px solid var(--line);background:var(--card)}.rw-a .act{margin:0;flex-wrap:nowrap;gap:8px}.rw-a .ibs{margin-left:auto;flex-wrap:nowrap}
+.ag{border-radius:14px;padding:14px 16px}
+/* dashboard */
+.kps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-bottom:16px}
+.kp{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;box-shadow:var(--sh);position:relative;overflow:hidden}.kp::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c)}
+.kp small{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}.kp b{display:block;font-size:30px;letter-spacing:-.03em;margin:4px 0 2px;color:var(--ink)}.kp em{font-style:normal;font-size:12px;color:var(--mut)}
+.dg{align-items:start;display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}.pn{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px;box-shadow:var(--sh);min-width:0}.pn.w2{grid-column:span 2}@media(max-width:800px){.pn.w2{grid-column:auto}}
+.pn h4{margin:0 0 14px;font-size:13px;font-weight:800;letter-spacing:.02em}
+.dn{display:flex;align-items:center;gap:18px;flex-wrap:wrap}.donut{width:150px;height:150px;flex:none}.dc{font-size:26px;font-weight:800;fill:var(--ink)}.ds{font-size:10px;fill:var(--mut);font-weight:600}
+.lg{list-style:none;margin:0;padding:0;flex:1;min-width:150px;display:grid;gap:6px}.lg li{display:grid;grid-template-columns:10px 1fr auto 38px;gap:8px;align-items:center;font-size:12.5px}.lg i{width:10px;height:10px;border-radius:3px}.lg em{font-style:normal;color:var(--mut);text-align:right;font-size:11.5px}
+.hb{display:grid;gap:10px}.hr{display:grid;grid-template-columns:minmax(80px,38%) 1fr auto;gap:10px;align-items:center;font-size:12.5px}.hl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.ht{height:10px;background:var(--in);border-radius:99px;overflow:hidden;border:1px solid var(--line)}.hf{height:100%;border-radius:99px;animation:grow .8s cubic-bezier(.2,.8,.2,1)}
+@keyframes grow{from{width:0}}
+.colw{overflow-x:auto}.ds2{font-size:9.5px;fill:var(--mut)}.dv2{font-size:10px;font-weight:700;fill:var(--ink)}
+.rgs{display:flex;gap:18px;justify-content:space-around;flex-wrap:wrap}.rg{text-align:center;font-size:12px;color:var(--mut);font-weight:600}.rg svg{width:92px;height:92px;display:block;margin:0 auto 4px}.rt{font-size:17px;font-weight:800;fill:var(--ink)}
+.empty{color:var(--mut);padding:26px 0;text-align:center}
+/* vida útil v2 */
+.vu{margin-bottom:22px}.vu .vh{flex-wrap:wrap;gap:16px}.vu .vt{flex:1;font-size:17px;line-height:1.2;min-width:200px}.vu .vt small{display:block;font-weight:600;font-size:12px;opacity:.8;letter-spacing:.03em;margin-top:2px}
+.seg{display:inline-flex;background:rgba(255,255,255,.14);border-radius:12px;padding:3px;gap:2px}.seg a{padding:7px 14px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:700;color:#dbe9fa}.seg a.on{background:#fff;color:#0f4c8a;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.vu .vh .b{background:#fff;color:#0f4c8a;border-color:transparent}.vu .vh .b:hover{background:#eaf3ff}
+.nfrow{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}.vu .nfbox input{width:200px}
+.pctp{display:inline-block;min-width:82px;padding:7px 12px;border-radius:10px;font-weight:800;font-size:15px}.pctp.g{background:#d9f4e4;color:#0b7a3b}.pctp.r{background:#fde2e2;color:#b42318}
+[data-t=dark] .pctp.g{background:#0f3b2a;color:#6ee7a8}[data-t=dark] .pctp.r{background:#431a1d;color:#fca5a5}
+.vu .vt2{border:0;box-shadow:none;border-radius:0}.vu .ib.i-del{width:28px;height:28px}
+.prtonly{display:none}
+@media print{@page{size:A4 landscape;margin:12mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ header,.pgh,.noprt,#toast,#sync{display:none!important}body{background:#fff}main{padding:0}.vu:not(.printing){display:none!important}.vu.printing{box-shadow:none;border:1px solid #cbd5e1;margin:0}.prtonly{display:block;margin-bottom:10px;color:#475569;font-size:12px}.vu input{border:0!important;background:transparent!important;padding:4px!important}}
+/* entrada suave */
+main{animation:rise .45s cubic-bezier(.2,.8,.2,1) both}@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+header{animation:drop .5s cubic-bezier(.2,.8,.2,1) both}@keyframes drop{from{opacity:0;transform:translateY(-14px)}}
+body{animation:fadein .5s ease both}@keyframes fadein{from{opacity:0}}
+.pn,.kp{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}.kp:nth-child(2),.pn:nth-child(2){animation-delay:.05s}.kp:nth-child(3),.pn:nth-child(3){animation-delay:.1s}.kp:nth-child(4),.pn:nth-child(4){animation-delay:.15s}.kp:nth-child(5),.pn:nth-child(5){animation-delay:.2s}.kp:nth-child(6),.pn:nth-child(n+6){animation-delay:.25s}
 </style></head><body>
 <header><div class="brand"><img src="/static/icon.png" alt=""><span class="bn">RADAR<b>360</b></span></div>
 <nav id="nav"></nav>
@@ -242,7 +284,6 @@ function acoes(r){if(r.arq)return `<div class="act"><span class="badge s-AGUARDA
   if(r.status==='RECEBENDO'&&canF3())a.push(b('Concluir',`dlgReceb('${id}')`,'ok'));
   if(r.status==='RETIDA'&&canF3())a.push(b('Retomar',`dlgReceb('${id}')`,'pri'));
   const ic=[];
-  if(r.status==='RECEPÇÃO'&&can('chamar'))ic.push(ib('📣','Chamar para a doca',`dlgDoca('${id}')`,'i-call'));
   if(canF1())ic.push(ib('✏️','Editar agendamento (fase 1)',`dlgAg('${id}')`,'i-edit'));
   if(canF2())ic.push(ib('🚚','Dados da chegada (fase 2)',`dlgChegada('${id}')`,'i-chg'));
   if(canF3())ic.push(ib('📋','Dados do recebimento (fase 3)',`dlgReceb('${id}',1)`,'i-rec'));
@@ -355,19 +396,22 @@ function drawCal(keepFocus){const src=S.cres||S.rows,by={};src.forEach(r=>(by[r.
   const sc1=$('.dlist');if(sc1)sc1.scrollTop=st0;
   if(act||keepFocus){const e=$('#cq');if(e&&(act||S.cq)){e.focus();e.setSelectionRange(e.value.length,e.value.length)}}else if(actl){const e=$('#cl');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}}}
 const tags=r=>`${r.oc?` <span class="ocb" title="${r.oc} ocorrência(s) em aberto nesta NF">⚠ ${r.oc}</span>`:''}${r.div?` <span class="ocb dv" title="${esc(r.div)}">≠</span>`:''}`;
+const kv=(k,v)=>v===''||v==null||v===false?'':`<div class="kv"><small>${k}</small><span>${v}</span></div>`;
+const itemTxt=r=>r.n_itens>1?`${r.n_itens} itens`:esc(trunc(String(r.item||'').replace(/^\d+ ITENS: /,''),34));
 function rowAg(r){const open=S.open===r.id;
-  return `<div class="rw c-${slug(esc(r.status))}"><div class="rw-h" onclick="toggleRow('${r.id}')"><div class="rw-m"><div class="rw-t"><span class="car">${open?'▾':'▸'}</span><b>${esc(r.forn)}</b> <span class="mut">NF ${esc(r.nf)||'—'}</span>${tags(r)}</div>
-    <div class="rw-s">${[esc(r.tipo),esc(r.transp),esc(r.proj),r.n_itens>1?r.n_itens+' itens':esc(trunc(String(r.item).replace(/^\d+ ITENS: /,''),30)),(r.pal||0)+' pal',r.chegada?'chegou '+r.chegada:''].filter(Boolean).join(' · ')}</div></div><div class="rw-b">${bd(r.status)} ${bd(r.alerta)}</div></div>
-    <div class="rw-a">${acoes(r)}</div>${open?`<div class="rw-d">${det(r)}</div>`:''}</div>`}
-function det(r){return `<div class="ln">${esc(r.proj)}${r.macro?' ('+esc(r.macro)+')':''}${r.carga?' · '+esc(r.carga):''} · ${esc(r.pal||0)} pal / ${esc(r.vol||0)} vol${r.emp?' · empenho '+esc(r.emp):''}</div>
-  ${r.item?`<div class="ln" title="${esc(r.item)}">${esc(trunc(r.item,90))}${r.qtd!==''?' · qtd '+qn(r.qtd):''}${r.vtotal!==''?' · '+brl(r.vtotal):''}${r.st_emp?' · empenho '+esc(r.st_emp):''}${r.n_itens>0?` · <a class="lk" onclick="verItens('${r.id}')">ver itens</a>`:''}</div>`:''}
-  ${r.div?`<div class="ln warn" title="${esc(r.div)}">≠ Divergência aceita: ${esc(trunc(r.div_obs,100))} <span class="mut">(${esc(r.div_por)})</span></div>`:''}
-  ${r.oc?`<div class="ln warn">⚠ ${r.oc} ocorrência(s) em aberto nesta NF</div>`:''}
-  ${r.crit||r.temp?`<div class="ln">${[r.crit&&'Crit. '+esc(r.crit),r.temp&&esc(r.temp)].filter(Boolean).join(' · ')}</div>`:''}
-  ${fases(r)}${r.mot||r.tel?`<div class="ln">Motorista: ${esc(r.mot)} ${esc(r.tel)}${r.espera!==''?' · espera '+mm(r.espera):''}</div>`:''}
-  ${r.conf||r.tec||r.ini?`<div class="ln">${r.conf?'Conferente: '+esc(r.conf):''}${r.tec?' · Técnico(a): '+esc(r.tec):''}${r.ini?' · conf. '+r.ini+(r.fim?'–'+r.fim:''):''}${r.ini_an?' · análise '+r.ini_an+(r.fim_an?'–'+r.fim_an:''):''}</div>`:''}
-  ${r.notas?`<div class="ln" title="${esc(r.notas)}">Obs.: ${esc(trunc(r.notas,160))}</div>`:''}${r.resp?`<div class="ln" style="opacity:.7">Agendado por ${esc(r.resp)}</div>`:''}`}
-function cardAg(r){return `<div class="ag c-${slug(esc(r.status))}"><div class="ah"><div><b>${esc(r.forn)}</b>${tags(r)}<div class="ln">NF ${esc(r.nf)||'—'} · ${esc(r.tipo)} · ${esc(r.transp)||'sem transportadora'}</div></div><div style="text-align:right">${bd(r.status)} ${bd(r.alerta)}</div></div>${det(r)}${acoes(r)}</div>`}
+  return `<div class="rw c-${slug(esc(r.status))}"><div class="rw-h" onclick="toggleRow('${r.id}')"><div class="rw-m"><div class="rw-t"><span class="car">${open?'▾':'▸'}</span><b>${esc(r.forn)}</b><span class="nfn">NF ${esc(r.nf)||'—'}</span>${tags(r)}</div></div><div class="rw-b">${bd(r.status)} ${bd(r.alerta)}</div></div>
+   <div class="kvg rw-k">${kv('Tipo',esc(r.tipo))}${kv('Projeto',esc(r.proj))}${kv('Transportadora',esc(r.transp))}${kv('Carga',(r.pal||0)+' pal'+(r.vol?' · '+esc(r.vol)+' vol':''))}${kv('Item',itemTxt(r))}${kv('Chegada',esc(r.chegada))}</div>
+   ${open?`<div class="rw-d">${det(r)}</div>`:''}<div class="rw-a">${acoes(r)}</div></div>`}
+const sx=(t,h)=>h.trim()?`<div class="sx"><h5>${t}</h5><div class="kvg">${h}</div></div>`:'';
+function det(r){const crit=r.crit?`<span class="crt c-${slug(esc(r.crit))}">${esc(r.crit)}</span>`:'';
+  return `${fases(r)}
+  ${sx('Carga',kv('Tipo de carga',esc(r.carga))+kv('Macro',esc(r.macro))+kv('Criticidade',crit)+kv('Temperatura',esc(r.temp)))}
+  ${sx('Empenho',kv('Empenho',esc(r.emp))+kv('Situação',esc(r.st_emp))+kv('Itens',r.item?`<span title="${esc(r.item)}">${esc(trunc(r.item,60))}</span>${r.n_itens>0?` <a class="lk" onclick="verItens('${r.id}')">ver itens</a>`:''}`:'')+kv('Quantidade',r.qtd!==''?qn(r.qtd):'')+kv('Valor da NF',r.vtotal!==''?brl(r.vtotal):''))}
+  ${r.div?`<div class="alertb"><b>≠ Divergência aceita</b> ${esc(trunc(r.div_obs,140))} <span class="mut">(${esc(r.div_por)})</span></div>`:''}${r.oc?`<div class="alertb">⚠ ${r.oc} ocorrência(s) em aberto nesta NF</div>`:''}
+  ${sx('Chegada',kv('Motorista',esc(r.mot))+kv('Telefone',esc(r.tel))+kv('Hora',esc(r.chegada))+kv('Espera',r.espera!==''?mm(r.espera):''))}
+  ${sx('Recebimento',kv('Doca',esc(r.doca))+kv('Conferente',esc(r.conf))+kv('Técnico(a)',esc(r.tec))+kv('Conferência',r.ini?r.ini+(r.fim?' – '+r.fim:''):'')+kv('Análise da NF',r.ini_an?r.ini_an+(r.fim_an?' – '+r.fim_an:''):''))}
+  ${r.notas?`<div class="obs"><small>Observação</small>${esc(trunc(r.notas,220))}</div>`:''}${r.resp?`<div class="by">Agendado por ${esc(r.resp)}</div>`:''}`}
+function cardAg(r){return `<div class="ag c-${slug(esc(r.status))}"><div class="ah"><div><b>${esc(r.forn)}</b> <span class="nfn">NF ${esc(r.nf)||'—'}</span>${tags(r)}</div><div style="text-align:right">${bd(r.status)} ${bd(r.alerta)}</div></div><div class="rw-d" style="border:0;padding:8px 0 0">${det(r)}</div><div class="rw-a" style="padding:10px 0 0">${acoes(r)}</div></div>`}
 
 /* ------------------------------------------------ FASE 1 — AGENDAMENTO (itens da NF conferidos contra o empenho) */
 let EMPI=null,LN=[],ITQ='';
@@ -536,33 +580,34 @@ async function dlgEmpNfs(emp,cod){const j=await api(`/empenhos/${emp}/${encodeUR
 function dlgEmpDel(emp,cod){dlg(`<div class="dh">Excluir item ${esc(cod)} do empenho ${emp}</div><div class="db"><p class="mut">Só é possível se nenhuma NF consumiu saldo. Fica registrado no Histórico.</p><label class="mut">Motivo (obrigatório)</label><textarea id="x_motivo" rows=2 style="width:100%"></textarea><div id="derr"></div></div><div class="df"><button class="b" onclick="closeDlg()">Voltar</button><button class="b bad" onclick="okEmpDel('${emp}','${esc(cod)}')">Excluir</button></div>`)}
 async function okEmpDel(emp,cod){try{await api(`/empenhos/${emp}/${encodeURIComponent(cod)}`,'DELETE',{motivo:g('x_motivo')});closeDlg();toast('Item excluído');setSync(1);empView()}catch(e){showErr(e)}}
 
-/* ------------------------------------------------ VIDA ÚTIL (réplica da planilha — só calcula, não grava) */
+/* ------------------------------------------------ VIDA ÚTIL (3 cálculos independentes; só calcula, não grava) */
 const DAY=86400000, pd=v=>v?Date.UTC(+v.slice(0,4),+v.slice(5,7)-1,+v.slice(8,10)):null, dd=(a,b)=>Math.round((b-a)/DAY);
-let VU={nf:'',rows:Array.from({length:5},()=>({cod:'',fab:'',ven:'',rec:''})),nfd:'',cod:'',fabd:'',recd:''};
+const VMIN={MEDICAMENTO:.75,MATERIAL:.70}, VNOME={MEDICAMENTO:'Medicamento',MATERIAL:'Material',DIETA:'Dieta'};
+const vrow=()=>({cod:'',fab:'',ven:'',rec:''}), vmk=()=>({modo:'MEDICAMENTO',nf:'',cod:'',rows:[vrow()],fabd:'',recd:''});
+let VUS=[vmk(),vmk(),vmk()];
 const vuRow=r=>{const f=pd(r.fab),v=pd(r.ven),c=pd(r.rec);if(f==null||v==null||c==null)return null;const tot=dd(f,v),real=dd(c,v);return{tot,real,pct:tot>0?real/tot:0}};
-function anosMesesDias(a,b){let A=new Date(a),B=new Date(b);if(B<A)return null;let y=B.getUTCFullYear()-A.getUTCFullYear(),m=B.getUTCMonth()-A.getUTCMonth(),d=B.getUTCDate()-A.getUTCDate();
-  if(d<0){m--;d+=new Date(Date.UTC(B.getUTCFullYear(),B.getUTCMonth(),0)).getUTCDate()}if(m<0){y--;m+=12}return{y,m,d}}
+function anosMesesDias(a,b){let A=new Date(a),Z=new Date(b);if(Z<A)return null;let y=Z.getUTCFullYear()-A.getUTCFullYear(),m=Z.getUTCMonth()-A.getUTCMonth(),d=Z.getUTCDate()-A.getUTCDate();
+  if(d<0){m--;d+=new Date(Date.UTC(Z.getUTCFullYear(),Z.getUTCMonth(),0)).getUTCDate()}if(m<0){y--;m+=12}return{y,m,d}}
 const pl=(n,s,p)=>`${n} ${n===1?s:p}`;
-function vuView(){const min=B.params.vida_min;
-  $('#main').innerHTML=`<div class="pgh"><div><h2>Vida útil</h2><p>Calcule a vida útil do produto no recebimento e veja se deve preencher.</p></div></div>
-  <div class="vu"><div class="vh"><img src="/static/rv-logo-branca.png" alt="">CÁLCULO DE VIDA ÚTIL — MEDICAMENTO E MATERIAL</div><div class="vb">
-   <div class="nfbox"><span>NF:</span><input id="vu_nf" value="${esc(VU.nf)}" oninput="VU.nf=this.value" inputmode="numeric"></div>
-   <div class="tw" style="box-shadow:none;border:0;overflow:auto"><table><thead><tr><th>CÓDIGO<br>SKU / LOTE</th><th>DATA FABRICAÇÃO<br>PRODUTO</th><th>DATA VENCIMENTO<br>PRODUTO</th><th>DATA DE RECEBIMENTO<br>DO PRODUTO</th><th>VIDA ÚTIL<br>TOTAL (EM DIAS)</th><th>VIDA ÚTIL REAL<br>(EM DIAS)</th><th>VIDA ÚTIL<br>REAL</th></tr></thead>
-   <tbody>${VU.rows.map((r,i)=>`<tr><td><input value="${esc(r.cod)}" oninput="VU.rows[${i}].cod=this.value"></td><td><input type="date" value="${r.fab}" oninput="vuSet(${i},'fab',this.value)"></td><td><input type="date" value="${r.ven}" oninput="vuSet(${i},'ven',this.value)"></td><td><input type="date" value="${r.rec}" oninput="vuSet(${i},'rec',this.value)"></td><td class="res" id="vt${i}"></td><td class="res" id="vr${i}"></td><td class="big" id="vp${i}"></td></tr>`).join('')}</tbody></table></div>
-   <div style="margin-top:8px"><button class="b" onclick="VU.rows.push({cod:'',fab:'',ven:'',rec:''});vuView()">+ Adicionar linha</button> <button class="b" onclick="VU.rows=VU.rows.map(()=>({cod:'',fab:'',ven:'',rec:''}));VU.nf='';vuView()">Limpar</button> <span class="mut" style="margin-left:8px;font-size:12px">Mínimo exigido: ${Math.round(min*100)}% de vida útil real</span></div>
-   <div class="vd"><div class="y" id="vy">PRENCHER</div><div class="n" id="vn">NÃO PREENCHER</div></div></div></div>
-  <div class="vu" style="max-width:760px"><div class="vh" style="justify-content:center">CÁLCULO DE VIDA ÚTIL — DIETAS</div><div class="vb">
-   <div class="nfbox" style="flex-wrap:wrap;gap:10px"><div style="display:flex"><span>NF:</span><input value="${esc(VU.nfd)}" oninput="VU.nfd=this.value" style="width:160px"></div><div style="display:flex"><span>CÓD:</span><input value="${esc(VU.cod)}" oninput="VU.cod=this.value" style="width:200px"></div></div>
-   <table><thead><tr><th>DATA FABRICAÇÃO</th><th>DATA RECEBIMENTO</th><th>RESULTADO</th></tr></thead><tbody><tr><td><input type="date" value="${VU.fabd}" oninput="VU.fabd=this.value;vuDieta()"></td><td><input type="date" value="${VU.recd}" oninput="VU.recd=this.value;vuDieta()"></td><td class="res" id="vdr"></td></tr></tbody></table>
-   <div class="vd"><div class="y" id="dy">PRENCHER</div><div class="n" id="dn">NÃO PREENCHER</div></div></div></div>`;
-  VU.rows.forEach((_,i)=>vuPaint(i));vuVer();vuDieta()}
-function vuSet(i,k,v){VU.rows[i][k]=v;vuPaint(i);vuVer()}
-function vuPaint(i){const c=vuRow(VU.rows[i]),min=B.params.vida_min;$('#vt'+i).textContent=c?c.tot.toLocaleString('pt-BR'):'';$('#vr'+i).textContent=c?c.real.toLocaleString('pt-BR'):'';
-  const p=$('#vp'+i);p.textContent=c?(c.pct*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%':'';p.className='big '+(c?(c.pct>=min&&c.real>0?'':'badc'):'')}
-function vuVer(){const cs=VU.rows.map(vuRow).filter(Boolean),min=B.params.vida_min,ok=cs.length&&cs.every(c=>c.real>0&&c.pct>=min),bad=cs.some(c=>c.real<=0||c.pct<min);
-  $('#vy').classList.toggle('on',!!ok);$('#vn').classList.toggle('on',!!bad)}
-function vuDieta(){const f=pd(VU.fabd),r=pd(VU.recd),o=$('#vdr');if(!o)return;if(f==null||r==null){o.textContent='';return}
+function vuView(){$('#main').innerHTML=`<div class="pgh"><div><h2>Vida útil</h2><p>Três cálculos independentes: use um para cada NF e imprima em PDF quando precisar.</p></div></div>`+VUS.map((_,i)=>`<section class="vu" id="vu${i}"></section>`).join('');VUS.forEach((_,i)=>vuDraw(i))}
+function vuDraw(i){const v=VUS[i],min=VMIN[v.modo],dieta=v.modo==='DIETA';
+  $('#vu'+i).innerHTML=`<div class="vh"><img src="/static/rv-logo-branca.png" alt=""><div class="vt">Cálculo de vida útil<small>Cálculo ${i+1}${dieta?'':' · aceitável a partir de '+Math.round(min*100)+'%'}</small></div>
+    <div class="seg noprt">${Object.keys(VNOME).map(m=>`<a class="${v.modo===m?'on':''}" onclick="vuModo(${i},'${m}')">${VNOME[m]}</a>`).join('')}</div><button class="b noprt" onclick="vuPrint(${i})">🖨 Imprimir PDF</button></div>
+   <div class="vb"><div class="prtonly">${VNOME[v.modo]} · emitido em ${new Date().toLocaleString('pt-BR')} por ${esc(B.user.nome)}</div>
+   <div class="nfrow"><div class="nfbox"><span>NF</span><input value="${esc(v.nf)}" oninput="VUS[${i}].nf=this.value" inputmode="numeric"></div>${dieta?`<div class="nfbox"><span>CÓD</span><input value="${esc(v.cod)}" oninput="VUS[${i}].cod=this.value"></div>`:''}</div>
+   ${dieta?`<div class="tw vt2"><table><thead><tr><th>Data de fabricação</th><th>Data de recebimento</th><th>Resultado</th></tr></thead><tbody><tr><td><input type="date" value="${v.fabd}" oninput="VUS[${i}].fabd=this.value;vuDieta(${i})"></td><td><input type="date" value="${v.recd}" oninput="VUS[${i}].recd=this.value;vuDieta(${i})"></td><td class="res" id="vdr${i}"></td></tr></tbody></table></div>`
+   :`<div class="tw vt2"><table><thead><tr><th>Código SKU / Lote</th><th>Fabricação</th><th>Vencimento</th><th>Recebimento</th><th>Vida útil total (dias)</th><th>Vida útil real (dias)</th><th>Vida útil real</th><th class="noprt"></th></tr></thead>
+   <tbody>${v.rows.map((r,j)=>`<tr><td><input value="${esc(r.cod)}" oninput="VUS[${i}].rows[${j}].cod=this.value"></td><td><input type="date" value="${r.fab}" oninput="vuSet(${i},${j},'fab',this.value)"></td><td><input type="date" value="${r.ven}" oninput="vuSet(${i},${j},'ven',this.value)"></td><td><input type="date" value="${r.rec}" oninput="vuSet(${i},${j},'rec',this.value)"></td><td class="res" id="vt${i}_${j}"></td><td class="res" id="vr${i}_${j}"></td><td id="vp${i}_${j}"></td><td class="noprt"><button class="ib i-del" title="Apagar linha" aria-label="Apagar linha" onclick="vuDel(${i},${j})">✕</button></td></tr>`).join('')}</tbody></table></div>
+   <div class="noprt" style="margin-top:10px"><button class="b" onclick="VUS[${i}].rows.push(vrow());vuDraw(${i})">+ Adicionar linha</button> <button class="b" onclick="VUS[${i}]=vmk();VUS[${i}].modo='${v.modo}';vuDraw(${i})">Limpar</button></div>`}</div>`;
+  if(dieta)vuDieta(i);else v.rows.forEach((_,j)=>vuPaint(i,j))}
+function vuModo(i,m){VUS[i].modo=m;vuDraw(i)}
+function vuDel(i,j){const v=VUS[i];if(v.rows.length>1)v.rows.splice(j,1);else v.rows=[vrow()];vuDraw(i)}
+function vuSet(i,j,k,val){VUS[i].rows[j][k]=val;vuPaint(i,j)}
+function vuPaint(i,j){const c=vuRow(VUS[i].rows[j]),min=VMIN[VUS[i].modo],t=$(`#vt${i}_${j}`);if(!t)return;t.textContent=c?c.tot.toLocaleString('pt-BR'):'';$(`#vr${i}_${j}`).textContent=c?c.real.toLocaleString('pt-BR'):'';
+  const p=$(`#vp${i}_${j}`);if(!c){p.innerHTML='';return}const ok=c.real>0&&c.pct>=min;p.innerHTML=`<span class="pctp ${ok?'g':'r'}">${(Math.max(c.pct,0)*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}%</span>`}
+function vuDieta(i){const v=VUS[i],f=pd(v.fabd),r=pd(v.recd),o=$('#vdr'+i);if(!o)return;if(f==null||r==null){o.textContent='';return}
   const t=anosMesesDias(f,r);o.textContent=t?`${pl(t.y,'ano','anos')}, ${pl(t.m,'mês','meses')} e ${pl(t.d,'dia','dias')}`:'Recebimento antes da fabricação'}
+function vuPrint(i){vuDraw(i);document.querySelectorAll('.vu').forEach(x=>x.classList.remove('printing'));$('#vu'+i).classList.add('printing');const done=()=>{$('#vu'+i).classList.remove('printing');removeEventListener('afterprint',done)};addEventListener('afterprint',done);setTimeout(()=>print(),50)}
 
 /* ------------------------------------------------ USUÁRIOS E PERMISSÕES (somente ADM) */
 const PDESC={ADM:['Administrador','Gerencia logins, troca senhas, vê o histórico e define as permissões.','#04224a'],'TÉCNICO':['Técnico','Faz tudo, exceto o que é do ADM. Pode excluir agendamentos.','#0a4d9a'],OPERADOR:['Operador','Faz tudo, exceto o que é do ADM. Não exclui agendamentos.','#0091d5'],CLIENTE:['Cliente','Apenas visualiza e pesquisa. Só altera a criticidade do agendamento.','#ffb81c']};
@@ -613,13 +658,36 @@ function dlgArq(){const d=new Date();d.setDate(d.getDate()-120);
   dlg(`<div class="dh">Arquivar NFs antigas</div><div class="db"><p>Move para as abas <b>AGENDAMENTOS_ARQ</b> e <b>NF_ITENS_ARQ</b> as NFs <b>já encerradas</b> (concluídas, faltou, voltou, cancelada…) anteriores à data abaixo. NFs ainda em andamento nunca são arquivadas. Mantém o sistema rápido; as arquivadas continuam consultáveis marcando <b>arquivo</b> no calendário.</p><label class="mut">Arquivar NFs com data anterior a</label><input id="ar_data" type="date" value="${iso(d)}"><div id="derr"></div></div><div class="df"><button class="b" onclick="closeDlg()">Cancelar</button><button class="b pri" onclick="okArq(this)">Arquivar</button></div>`)}
 async function okArq(btn){busy(btn,1);try{const j=await api('/arquivar','POST',{antes:g('ar_data')});closeDlg();toast(`${j.n} NF(s) arquivada(s)`);setSync(1);S.vtok=''}catch(e){busy(btn,0);showErr(e)}}
 
-/* ------------------------------------------------ DASHBOARD */
+/* ------------------------------------------------ DASHBOARD (gráficos em SVG, sem bibliotecas) */
+const PAL=['#0a4d9a','#0091d5','#ffb81c','#12a150','#8b5cf6','#e5484d','#14b8a6','#f97316'];
+const STC={'AGUARDANDO CHEGADA':'#3b82f6','RECEPÇÃO':'#f59e0b','RECEBENDO':'#fbbf24','CONCLUÍDO':'#12a150','RETIDA':'#ea580c','FALTOU':'#dc2626','VOLTOU':'#ef4444','REAGENDADO':'#8b5cf6','COLETADO':'#16a34a','CANCELADO':'#94a3b8','AUSENTOU-SE':'#b91c1c','CARGA NÃO APRESENTADA':'#991b1b','AGUARDANDO RECOLHIMENTO':'#d97706'};
+const nfmt=v=>Number(v).toLocaleString('pt-BR',{maximumFractionDigits:1});
+function donut(items,centro,sub){const tot=items.reduce((a,x)=>a+x.v,0);if(!tot)return `<div class="empty">Sem dados no período</div>`;
+  const R=62,C=2*Math.PI*R;let off=0;const arcs=items.map(x=>{const l=x.v/tot*C,a=`<circle r="${R}" cx="80" cy="80" fill="none" stroke="${x.c}" stroke-width="22" stroke-dasharray="${l} ${C-l}" stroke-dashoffset="${-off}" transform="rotate(-90 80 80)"><title>${esc(x.n)}: ${x.v}</title></circle>`;off+=l;return a}).join('');
+  return `<div class="dn"><svg viewBox="0 0 160 160" class="donut"><circle r="${R}" cx="80" cy="80" fill="none" stroke="var(--line)" stroke-width="22"/>${arcs}<text x="80" y="78" text-anchor="middle" class="dc">${centro}</text><text x="80" y="96" text-anchor="middle" class="ds">${sub}</text></svg>
+   <ul class="lg">${items.map(x=>`<li><i style="background:${x.c}"></i><span>${esc(x.n)}</span><b>${x.v}</b><em>${Math.round(x.v/tot*100)}%</em></li>`).join('')}</ul></div>`}
+function hbars(items,fmt=nfmt){if(!items.length)return `<div class="empty">Sem dados no período</div>`;const mx=Math.max(...items.map(x=>x.v))||1;
+  return `<div class="hb">${items.map((x,i)=>`<div class="hr"><span class="hl" title="${esc(x.n)}">${esc(x.n)}</span><div class="ht"><div class="hf" style="width:${Math.max(3,x.v/mx*100)}%;background:${x.c||PAL[i%PAL.length]}"></div></div><b>${fmt(x.v)}</b></div>`).join('')}</div>`}
+function columns(L){if(!L.length)return `<div class="empty">Sem dados no período</div>`;const W=Math.max(520,L.length*34),H=190,pb=28,pt=14,mx=Math.max(...L.map(x=>x.n),1),bw=Math.min(22,(W-20)/L.length-8),step=(W-20)/L.length;
+  const grid=[0,.5,1].map(f=>`<line x1="10" x2="${W}" y1="${pt+(H-pb-pt)*(1-f)}" y2="${pt+(H-pb-pt)*(1-f)}" stroke="var(--line)"/><text x="0" y="${pt+(H-pb-pt)*(1-f)-3}" class="ds2">${Math.round(mx*f)}</text>`).join('');
+  const bars=L.map((x,i)=>{const cx=10+step*i+step/2,h=(H-pb-pt)*x.n/mx,hk=(H-pb-pt)*x.ok/mx;return `<g><title>${fmtD(x.d)} · ${x.n} NF · ${x.ok} concluída(s) · ${nfmt(x.pal)} pal</title><rect x="${cx-bw/2}" y="${H-pb-h}" width="${bw}" height="${h}" rx="5" fill="#cfe3f7"/><rect x="${cx-bw/2}" y="${H-pb-hk}" width="${bw}" height="${hk}" rx="5" fill="var(--pri)"/><text x="${cx}" y="${H-10}" text-anchor="middle" class="ds2">${x.d.slice(8)}</text><text x="${cx}" y="${H-pb-h-4}" text-anchor="middle" class="dv2">${x.n}</text></g>`}).join('');
+  return `<div class="colw"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:${W}px;height:auto;max-height:260px">${grid}${bars}</svg></div><div class="legend" style="margin-top:6px"><span><i style="background:#cfe3f7"></i>Programadas</span><span><i style="background:var(--pri)"></i>Concluídas</span></div>`}
+function ring(p,cor,label){const R=34,C=2*Math.PI*R,l=Math.min(1,p)*C;return `<div class="rg"><svg viewBox="0 0 90 90"><circle cx="45" cy="45" r="${R}" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="45" cy="45" r="${R}" fill="none" stroke="${cor}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${l} ${C}" transform="rotate(-90 45 45)"/><text x="45" y="50" text-anchor="middle" class="rt">${Math.round(p*100)}%</text></svg><span>${label}</span></div>`}
 async function dashView(){const hoje=B.today;S.de=S.de||hoje.slice(0,8)+'01';S.ate=S.ate||hoje;
-  $('#main').innerHTML=`<div class="bar"><label class="mut">De <input type="date" id="de" value="${S.de}"></label><label class="mut">Até <input type="date" id="ate" value="${S.ate}"></label><button class="b pri" onclick="S.de=$('#de').value;S.ate=$('#ate').value;dashView()">Atualizar</button></div><div id="dd"><p class="mut">Calculando…</p></div>`;
-  const d=await api(`/dashboard?de=${S.de}&ate=${S.ate}`),c=(t,v)=>`<div class="card"><small>${t}</small><b>${v}</b></div>`;
-  const tab=(t,L)=>`<div class="tw"><table class="dense"><thead><tr><th>${t}</th><th class="num">NFs</th><th class="num">Volumes</th><th class="num">Paletes</th></tr></thead><tbody>${L.map(p=>`<tr><td>${esc(p.nome)}</td><td class="num">${p.agend}</td><td class="num">${p.vol}</td><td class="num">${p.pal}</td></tr>`).join('')||'<tr><td colspan=4 class="mut">Sem dados.</td></tr>'}</tbody></table></div>`;
-  $('#dd').innerHTML=`<div class="cards">${c('NFs programadas',d.total)}${c('Concluídas',d.concluidos)}${c('Retidas',d.retidas)}${c('Faltou',d.faltou)}${c('Voltou',d.voltou)}${c('% Faltou (no-show)',(d.noshow_pct*100).toFixed(1)+'%')}${c('Espera média (chegada→conferência)',mm(d.espera_media)||'0')}${c('Conferência média',mm(d.conf_media)||'0')}${c('Análise da NF média',mm(d.an_media)||'0')}${c('Permanência média',mm(d.perm_media)||'0')}${c('Paletes',d.paletes)}${c('Volumes',d.volumes)}${c('Valor das NFs (R$)',brl(d.valor_total))}${c('NFs com divergência aceita',d.nfs_div)}${c('Empenhos excedidos',d.emp_excedidos)}${c('Ocorrências no período',d.oc_periodo)}${c('Ocorrências em aberto',d.oc_abertas)}${c('Lotes fora da vida útil',d.lotes_fora)}</div>
-  <div class="two">${tab('Macro',d.por_macro)}${tab('Projeto',d.por_projeto)}${tab('Tipo',d.por_tipo)}<div class="tw"><table class="dense"><thead><tr><th>Status</th><th class="num">Qtd</th></tr></thead><tbody>${Object.entries(d.por_status).map(([k,v])=>`<tr><td>${bd(k)}</td><td class="num">${v}</td></tr>`).join('')||'<tr><td colspan=2 class="mut">Sem dados.</td></tr>'}</tbody></table></div></div>`}
+  const add=n=>{const d=new Date(hoje+'T12:00:00');d.setDate(d.getDate()-n);return iso(d)};
+  $('#main').innerHTML=`<div class="pgh"><div><h2>Dashboard</h2><p>${fmtD(S.de)} a ${fmtD(S.ate)}</p></div><div class="bar" style="margin:0"><span class="fchip" onclick="S.de=S.ate='${hoje}';dashView()">Hoje</span><span class="fchip" onclick="S.de='${add(6)}';S.ate='${hoje}';dashView()">7 dias</span><span class="fchip" onclick="S.de='${hoje.slice(0,8)}01';S.ate='${hoje}';dashView()">Este mês</span><input type="date" id="de" value="${S.de}"><input type="date" id="ate" value="${S.ate}"><button class="b pri" onclick="S.de=$('#de').value;S.ate=$('#ate').value;dashView()">Atualizar</button></div></div><div id="dd"><p class="mut">Calculando…</p></div>`;
+  const d=await api(`/dashboard?de=${S.de}&ate=${S.ate}`);
+  const k=(t,v,s,c)=>`<div class="kp" style="--c:${c||'var(--pri)'}"><small>${t}</small><b>${v}</b><em>${s||''}</em></div>`;
+  const pctOk=d.total?d.concluidos/d.total:0;
+  const st=Object.entries(d.por_status).map(([n,v])=>({n,v,c:STC[n]||'#94a3b8'}));
+  const tipo=d.por_tipo.map((x,i)=>({n:x.nome,v:x.agend,c:PAL[i%PAL.length]})), proj=d.por_projeto.slice(0,8).map(x=>({n:x.nome,v:x.agend})), macro=d.por_macro.slice(0,8).map(x=>({n:x.nome,v:x.agend}));
+  const tempos=[['Espera (chegada → conferência)',d.espera_media,'#f59e0b'],['Conferência',d.conf_media,'#0091d5'],['Análise da NF',d.an_media,'#8b5cf6'],['Permanência total',d.perm_media,'#0a4d9a']].map(([n,v,c])=>({n,v,c}));
+  const pnl=(t,h,cls='')=>`<section class="pn ${cls}"><h4>${t}</h4>${h}</section>`;
+  $('#dd').innerHTML=`<div class="kps">${k('NFs programadas',d.total,nfmt(d.paletes)+' paletes · '+nfmt(d.volumes)+' volumes')}${k('Concluídas',d.concluidos,Math.round(pctOk*100)+'% do total','#12a150')}${k('Retidas',d.retidas,'','#ea580c')}${k('Faltou / Voltou',d.faltou+d.voltou,(d.noshow_pct*100).toFixed(1)+'% de no-show','#dc2626')}${k('Valor das NFs',brl(d.valor_total),'em recebimento ou concluídas','#0091d5')}${k('Pontos de atenção',d.nfs_div+d.emp_excedidos+d.oc_abertas,`${d.nfs_div} divergência(s) · ${d.emp_excedidos} empenho(s) excedido(s) · ${d.oc_abertas} ocorrência(s) aberta(s)`,'#ffb81c')}</div>
+  <div class="dg">${pnl('NFs por dia',columns(d.por_dia),'w2')}${pnl('Situação das NFs',donut(st,d.total,'NFs'))}
+  ${pnl('Tipo de NF',donut(tipo,d.total,'NFs'))}${pnl('NFs por projeto',hbars(proj))}${pnl('NFs por macro',hbars(macro))}
+  ${pnl('Tempos médios',hbars(tempos,v=>mm(v)||'0'))}${pnl('Taxa de conclusão',`<div class="rgs">${ring(pctOk,'#12a150','Concluídas')}${ring(d.noshow_pct,'#dc2626','No-show')}${ring(d.total?d.nfs_div/d.total:0,'#ffb81c','Com divergência')}</div>`)}
+  ${pnl('Maiores fornecedores',hbars(d.por_forn.map(x=>({n:x.nome,v:x.agend}))))}${pnl('Transportadoras',hbars(d.por_transp.map(x=>({n:x.nome,v:x.agend}))))}</div>`}
 init().catch(e=>{if(e.message!=='login')$('#main').innerHTML=`<div class="err">${esc(e.message)}</div>`});
 
 </script></body></html>

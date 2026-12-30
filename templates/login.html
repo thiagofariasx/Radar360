@@ -35,24 +35,46 @@ button.go:hover{transform:translateY(-1px);box-shadow:0 14px 28px -10px rgba(10,
 .legal{margin-top:34px;text-align:center;font-size:12px;color:var(--mut)}
 @media(max-width:900px){body{grid-template-columns:1fr}.hero{display:none}form .mark{display:block}.pane{align-content:center}}
 @media(prefers-reduced-motion:reduce){.radar .sweep,.radar b{animation:none}}
+
+.copy .big{font-size:clamp(44px,5.2vw,76px);font-weight:800;letter-spacing:-.03em;line-height:1}.copy .big b{color:var(--sun);margin-left:.12em}
+.copy .tag{margin-top:14px;font-size:18px;color:#cfe3f7;font-weight:500;letter-spacing:.02em}
+.lock{display:flex;align-items:center;gap:12px;margin-bottom:26px}.lock img{width:46px;height:46px;object-fit:contain}.lock .bn{font-size:26px;font-weight:800;letter-spacing:.02em;color:var(--navy)}.lock .bn b{color:var(--sky);margin-left:4px}
+form h2{font-size:30px}form .sub{margin-bottom:26px}
+/* animações de entrada */
+.hero{animation:heroin .9s cubic-bezier(.2,.8,.2,1) both}@keyframes heroin{from{opacity:0;transform:scale(1.04)}}
+.hero img.lg{animation:up .7s .15s cubic-bezier(.2,.8,.2,1) both}.copy .big{animation:up .8s .3s cubic-bezier(.2,.8,.2,1) both}.copy .tag{animation:up .8s .45s cubic-bezier(.2,.8,.2,1) both}.foot{animation:up .8s .6s both}
+.radar{animation:radin 1.4s .1s cubic-bezier(.2,.8,.2,1) both}@keyframes radin{from{opacity:0;transform:translateY(-50%) scale(.6)}}
+.radar i{animation:ring 4.5s ease-out infinite}.radar i:nth-child(2){animation-delay:.4s}.radar i:nth-child(3){animation-delay:.8s}.radar i:nth-child(4){animation-delay:1.2s}@keyframes ring{0%,100%{border-color:rgba(255,255,255,.12)}50%{border-color:rgba(255,255,255,.32)}}
+form>*{animation:up .7s cubic-bezier(.2,.8,.2,1) both}form>*:nth-child(1){animation-delay:.2s}form>*:nth-child(2){animation-delay:.3s}form>*:nth-child(3){animation-delay:.38s}form>*:nth-child(4){animation-delay:.46s}form>*:nth-child(5){animation-delay:.54s}form>*:nth-child(6){animation-delay:.62s}form>*:nth-child(7){animation-delay:.7s}
+@keyframes up{from{opacity:0;transform:translateY(18px)}}
+.err{animation:shake .45s}@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+/* ao entrar */
+button.go{position:relative;overflow:hidden}button.go .sp{display:none;width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;animation:spin .7s linear infinite;margin-left:10px;vertical-align:-4px}
+body.going button.go .sp{display:inline-block}body.going button.go .t{opacity:.85}@keyframes spin{to{transform:rotate(360deg)}}
+body.going .radar .sweep{animation-duration:1.1s}body.going .radar{transition:transform 1s cubic-bezier(.6,0,.2,1),opacity .9s;transform:translateY(-50%) scale(1.5);opacity:.9}
+body.going form{transition:opacity .5s .15s,transform .6s .15s;opacity:0;transform:translateY(-12px) scale(.98)}
+body.leave::after{content:"";position:fixed;inset:0;background:radial-gradient(circle at 25% 50%,#0e6bc4,var(--navy));animation:wipe .55s ease-out both;z-index:9}@keyframes wipe{from{clip-path:circle(0 at 25% 50%)}to{clip-path:circle(150% at 25% 50%)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head><body>
 <section class="hero" aria-hidden="true">
   <img class="lg" src="/static/rv-logo-branca.png" alt="RV Ímola">
   <div class="radar"><i></i><i></i><i></i><i></i><div class="sweep"></div><b></b><b></b><b></b></div>
-  <div class="copy"><div class="eyebrow">Radar 360</div>
-    <h1>Cada carga, <em>da agenda à doca</em>, em uma única visão.</h1>
-    <p>Agendamento, chegada, recebimento e empenhos conversando entre si — para o time decidir rápido e o cliente acompanhar sem ruído.</p>
-    <div class="steps"><span data-n="1">Agendamento</span><span data-n="2">Chegada</span><span data-n="3">Recebimento</span></div></div>
+  <div class="copy"><div class="big">RADAR<b>360</b></div><div class="tag">Agendamento e recebimento</div></div>
   <div class="foot"><span class="chip"><img src="/static/sesa-logo.png" alt="Governo do Estado do Ceará · Secretaria da Saúde"></span><span>CD RV Ímola · Ceará</span></div>
 </section>
-<main class="pane"><form method="post" autocomplete="on">
-  <img class="mark" src="/static/rv-logo.png" alt="RV Ímola">
-  <h2>Bem-vindo de volta</h2><div class="sub">Entre com o usuário e a senha cadastrados pela equipe.</div>
+<main class="pane"><form method="post" autocomplete="on" id="f">
+  <div class="lock"><img src="/static/icon.png" alt=""><span class="bn">RADAR<b>360</b></span></div>
+  <h2>Entrar</h2><div class="sub">Use seu usuário e senha.</div>
   {% if err %}<div class="err" role="alert">{{ err }}</div>{% endif %}
   <div class="fld"><label for="u">Usuário</label><input id="u" name="usuario" autocomplete="username" autofocus required></div>
   <div class="fld"><label for="p">Senha</label><input id="p" name="senha" type="password" autocomplete="current-password" required><button class="eye" type="button" onclick="var i=document.getElementById('p');i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'MOSTRAR':'OCULTAR'">MOSTRAR</button></div>
-  <button class="go">Entrar</button>
+  <button class="go"><span class="t">Entrar</span><span class="sp" aria-hidden="true"></span></button>
   {% if demo %}<div class="demo">Modo demonstração — admin/admin · tecnico/tecnico · operador/operador · cliente/cliente</div>{% endif %}
-  <div class="legal">RADAR 360 · RV Ímola</div>
+  <div class="legal">RV Ímola</div>
 </form></main>
-</body></html>
+<script>
+document.getElementById('f').addEventListener('submit',function(e){
+  if(document.body.classList.contains('going'))return;e.preventDefault();var f=this;
+  document.body.classList.add('going');setTimeout(function(){document.body.classList.add('leave')},650);setTimeout(function(){f.submit()},1050);
+});
+</script></body></html>

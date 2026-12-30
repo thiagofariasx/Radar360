@@ -68,7 +68,6 @@ PERMS = {
     "agenda_criar":  ("Criar agendamentos", 1, 1, 1, 0, 0),
     "agenda_editar": ("Editar agendamentos e dados de chegada/recebimento", 1, 1, 1, 0, 0),
     "status":        ("Mudar status e reagendar", 1, 1, 1, 0, 0),
-    "chamar":        ("Chamar para a doca", 1, 1, 1, 0, 0),
     "operar":        ("Operar recebimento (doca, conferência)", 1, 1, 1, 0, 0),
     "ocorrencia":    ("Registrar e tratar ocorrências", 1, 1, 1, 0, 0),
     "empenho":       ("Cadastrar e editar empenhos", 1, 1, 1, 0, 0),
@@ -1210,6 +1209,14 @@ def arquivar():
 
 
 # ---------------------------------------------------------------- dashboard / exportação / TV
+def por_dia(D, de, ate):
+    out = {}
+    for r, _ in D:
+        p = out.setdefault(int(r["data"]), {"n": 0, "pal": 0, "ok": 0, "falta": 0}); p["n"] += 1; p["pal"] += num(r["pal"])
+        if r["status"] in ("CONCLUÍDO", "COLETADO"): p["ok"] += 1
+        if r["status"] in ("FALTOU", "VOLTOU", "AUSENTOU-SE", "CARGA NÃO APRESENTADA"): p["falta"] += 1
+    return [{"d": str(ser2date(k)), **v} for k, v in sorted(out.items())]
+
 def dashboard(de, ate, cfg):
     ag = [r for r in db.rows("AGENDAMENTOS") if is_num(r["data"]) and de <= r["data"] <= ate]
     D = [(r, derive(r, cfg)) for r in ag]
@@ -1234,6 +1241,7 @@ def dashboard(de, ate, cfg):
             "oc_periodo": sum(1 for o in oc if is_num(o["data"]) and de <= o["data"] <= ate), "oc_abertas": sum(1 for o in oc if o["status"] in ("ABERTA", "EM TRATATIVA")),
             "emp_excedidos": sum(1 for e in empenhos_calc() if e["situacao"] == "EXCEDIDO"), "lotes_fora": lotes_ruins,
             "por_status": {s: cnt(s) for s in STATUS_LIST if cnt(s)},
+            "por_dia": por_dia(D, de, ate), "por_forn": agrupa(lambda r, d: r["forn"])[:8], "por_transp": agrupa(lambda r, d: r["transp"])[:8],
             "por_projeto": agrupa(lambda r, d: r["proj"]), "por_macro": agrupa(lambda r, d: d["macro"]), "por_tipo": agrupa(lambda r, d: r["tipo"])}
 
 @app.route("/api/dashboard")
