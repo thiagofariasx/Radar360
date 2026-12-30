@@ -35,6 +35,7 @@ SPECS = {
     "AUDITORIA": ["ts", "user", "aba", "rid", "campo", "antes", "depois", "acao", "ref"],
     "USUARIOS": ["usuario", "senha", "nome", "perfil", "ativo"],
     "PERMISSOES": ["chave", "tec", "ope", "cli"],
+    "EQUIPE": ["nome", "funcao", "ativo"],
     "DOCAS": ["nome", "tipo", "ativa"],
     "FORNECEDORES": ["nome"],
     "TRANSPORTADORAS": ["nome"],
@@ -42,12 +43,12 @@ SPECS = {
     "NF_ITENS": ["id", "emp", "cod", "desc", "qtd", "vunit", "vtotal", "div"],
 }
 SPECS["AGENDAMENTOS_ARQ"] = SPECS["AGENDAMENTOS"]; SPECS["NF_ITENS_ARQ"] = SPECS["NF_ITENS"]
-HEADERS = {"PERMISSOES": ["PERMISSÃO", "TÉCNICO", "OPERADOR", "CLIENTE"], "NF_ITENS": ["ID DO AGENDAMENTO", "EMPENHO", "CÓDIGO", "DESCRIÇÃO", "QUANTIDADE", "VALOR UNIT.", "VALOR TOTAL", "DIVERGÊNCIA"], "OCORRENCIA_HIST": ["OCORRÊNCIA", "DATA/HORA", "USUÁRIO", "STATUS", "OBSERVAÇÃO"], "ITENS": ["CÓDIGO", "DESCRIÇÃO", "ATIVO"],
+HEADERS = {"EQUIPE": ["NOME", "FUNÇÃO", "ATIVO"], "PERMISSOES": ["PERMISSÃO", "TÉCNICO", "OPERADOR", "CLIENTE"], "NF_ITENS": ["ID DO AGENDAMENTO", "EMPENHO", "CÓDIGO", "DESCRIÇÃO", "QUANTIDADE", "VALOR UNIT.", "VALOR TOTAL", "DIVERGÊNCIA"], "OCORRENCIA_HIST": ["OCORRÊNCIA", "DATA/HORA", "USUÁRIO", "STATUS", "OBSERVAÇÃO"], "ITENS": ["CÓDIGO", "DESCRIÇÃO", "ATIVO"],
            "AUDITORIA": ["DATA/HORA", "USUÁRIO", "ABA", "ID DO REGISTRO", "CAMPO", "VALOR ANTERIOR", "VALOR NOVO", "AÇÃO", "REFERÊNCIA"]}
 MAXROW = {"NF_ITENS": 200000, "AGENDAMENTOS": 30000, "EMPENHOS": 5000, "AUDITORIA": 60000, "OCORRENCIA_HIST": 20000, "ITENS": 30000, "DOCAS": 31,
           "FORNECEDORES": 3000, "TRANSPORTADORAS": 3000, "USUARIOS": 201}
 RAW_TABS = {"CONFIG": (24, 80)}
-TTL = {"AGENDAMENTOS": 20, "NF_ITENS": 20, "CHAMADAS_DOCA": 15, "OCORRENCIAS": 20, "OCORRENCIA_HIST": 600, "USUARIOS": 20, "PERMISSOES": 20, "EMPENHOS": 20, "VIDA_UTIL": 30, "AUDITORIA": 10 ** 9}
+TTL = {"AGENDAMENTOS": 20, "NF_ITENS": 20, "CHAMADAS_DOCA": 15, "OCORRENCIAS": 20, "OCORRENCIA_HIST": 600, "USUARIOS": 20, "PERMISSOES": 20, "EQUIPE": 20, "EMPENHOS": 20, "VIDA_UTIL": 30, "AUDITORIA": 10 ** 9}
 WINDOWED = {"AGENDAMENTOS", "NF_ITENS"}      # atualização parcial (só as linhas mais recentes); completa a cada FULL_REFRESH
 WINDOW, FULL_REFRESH = 1500, 1800
 TIPOS_EMP = {"NOTA FISCAL", "BONIFICAÇÃO"}   # só estes tipos usam empenho
@@ -423,7 +424,7 @@ class DB:
                         e.update(rows=fresh["rows"], raw=fresh.get("raw"), max=fresh["max"], ts=time.time(), full_ts=time.time(), list=None, sig=fresh["sig"]); e.pop("wsig", None)
                     if changed: e["ver"] += 1
     def warm(self):
-        for tab in ("CONFIG", "USUARIOS", "PERMISSOES", "AGENDAMENTOS", "NF_ITENS", "EMPENHOS", "DOCAS", "FORNECEDORES", "TRANSPORTADORAS", "ITENS", "OCORRENCIAS", "OCORRENCIA_HIST", "CHAMADAS_DOCA"):
+        for tab in ("CONFIG", "USUARIOS", "PERMISSOES", "EQUIPE", "AGENDAMENTOS", "NF_ITENS", "EMPENHOS", "DOCAS", "FORNECEDORES", "TRANSPORTADORAS", "ITENS", "OCORRENCIAS", "OCORRENCIA_HIST", "CHAMADAS_DOCA"):
             try: self._ent(tab)
             except Exception as ex: app.logger.warning("pré-carga de %s falhou: %s", tab, ex)
     def flush(self, timeout=20):
@@ -737,13 +738,13 @@ def logout():
 @api()
 def bootstrap():
     cfg = db.config(); L = cfg["lists"]
-    docas = [r["nome"] for r in db.rows("DOCAS") if str(r["ativa"]).upper() == "SIM"]
-    return jsonify(user=cur(), can=can_list(cur()), pode_status=(STATUS_ALL if has(cur()["perfil"], "status") else []), docas=docas, status=STATUS_LIST, inicial=INICIAL,
+    docas = doca_names(); eq = equipe_listas()
+    return jsonify(user=cur(), can=can_list(cur()), pode_status=(STATUS_ALL if has(cur()["perfil"], "status") else []), docas=docas, galpoes=[{"nome": g, "docas": [f"{g} · Doca {n}" for n in range(1, k + 1)]} for g, k in GALPOES], status=STATUS_LIST, inicial=INICIAL,
                    fornecedores=[r["nome"] for r in db.rows("FORNECEDORES")], transportadoras=[r["nome"] for r in db.rows("TRANSPORTADORAS")],
                    itens=[f'{r["cod"]} - {r["desc"]}' for r in db.rows("ITENS")],
                    projetos=L.get("PROJETO", []), cargas=L.get("TIPO DE CARGA", []), tipos=L.get("TIPO", []), st_emp=L.get("STATUS EMPENHO", []),
                    crits=L.get("CRITICIDADE", []), temps=L.get("TEMPERATURA", []), avals=L.get("AVALIAÇÃO", []), fins=L.get("STATUS FINAN", []),
-                   conferentes=L.get("CONFERENTES", []), tecnicos=L.get("TÉCNICOS", []), responsaveis=L.get("RESPONSÁVEIS", []),
+                   conferentes=eq["conferentes"], tecnicos=eq["tecnicos"], responsaveis=L.get("RESPONSÁVEIS", []),
                    tipos_oc=L.get("TIPO DE OCORRÊNCIA", []), gravidades=L.get("GRAVIDADE", []), status_oc=L.get("STATUS OCORRÊNCIA", []),
                    params={k: cfg[k] for k in ("espera_crit", "max_v", "max_p", "vida_min", "alerta_val")}, tipos_emp=sorted(TIPOS_EMP), today=ser2date(today_ser()), demo=DEMO)
 
@@ -816,7 +817,9 @@ def check_new(rows, cfg, rec, ignore, forcar, user):
             d = ser2date(dup[0]["data"])
             raise ApiError(f"NF {rec['nf']} do fornecedor {rec['forn']} já está agendada ({dup[0]['id']}, {d[8:10]}/{d[5:7]}).", 409, can_force=True)
 
-def active_docas(): return [x["nome"] for x in db.rows("DOCAS") if str(x["ativa"]).upper() == "SIM"]
+GALPOES = [("Galpão K", 8), ("Galpão B", 4)]
+def doca_names(): return [f"{g} · Doca {n}" for g, k in GALPOES for n in range(1, k + 1)]
+def active_docas(): return doca_names()
 
 @app.route("/api/empenho/<emp>")
 @api()
@@ -885,7 +888,7 @@ def update_ag(rid, b, u, cfg, new):
             r["status"] = new
         if nota: r["notas"] = clean((str(r["notas"]) + " | " if r["notas"] else "") + f"{now():%d/%m %H:%M} {u['usuario']}: {nota}")
         if r["doca"] != "":
-            if "doca" in b and r["doca"] not in active_docas(): raise ApiError("Doca inexistente ou inativa.")
+            if "doca" in b and r["doca"] not in active_docas() and r["doca"] != old["doca"]: raise ApiError("Doca inexistente ou inativa.")
             if r["status"] == "RECEBENDO":
                 busy = [x for x in rows if x["id"] != rid and x["status"] == "RECEBENDO" and x["doca"] == r["doca"]]
                 if busy: raise ApiError(f"{r['doca']} está ocupada por {busy[0]['forn']} (NF {busy[0]['nf']}).")
@@ -1250,6 +1253,70 @@ def dash_api():
     de, ate = date2ser(request.args.get("de")), date2ser(request.args.get("ate"))
     if de == "" or ate == "": raise ApiError("Informe o período.")
     return jsonify(dashboard(de, ate, db.config()))
+
+# ---------------------------------------------------------------- equipe (conferentes e técnicos) — gerenciada pelo ADM
+FUNCOES = ["CONFERENTE", "TÉCNICO"]
+def equipe_seed():
+    """na primeira vez, copia as listas CONFERENTES/TÉCNICOS da aba CONFIG para a aba EQUIPE"""
+    with db.lock:
+        if any(str(r["nome"]).strip() for r in db.rows("EQUIPE")): return
+        L = db.config()["lists"]
+        for f, k in (("CONFERENTE", "CONFERENTES"), ("TÉCNICO", "TÉCNICOS")):
+            for n in L.get(k, []): db.add("EQUIPE", {"nome": clean(n).upper(), "funcao": f, "ativo": "SIM"})
+def equipe_listas():
+    equipe_seed(); rows = [r for r in db.rows("EQUIPE") if str(r["nome"]).strip() and str(r["ativo"]).upper() == "SIM"]
+    return {"conferentes": sorted({r["nome"] for r in rows if r["funcao"] == "CONFERENTE"}), "tecnicos": sorted({r["nome"] for r in rows if r["funcao"] == "TÉCNICO"})}
+
+@app.route("/api/equipe")
+@api("usuarios")
+def eq_list():
+    equipe_seed()
+    return jsonify(rows=sorted([{"nome": r["nome"], "funcao": r["funcao"], "ativo": str(r["ativo"]).upper() == "SIM"} for r in db.rows("EQUIPE") if str(r["nome"]).strip()], key=lambda x: (x["funcao"], not x["ativo"], x["nome"])), funcoes=FUNCOES)
+
+@app.route("/api/equipe", methods=["POST"])
+@api("usuarios")
+def eq_create():
+    b, u = body(), cur(); nome = clean(b.get("nome", "")).upper(); f = b.get("funcao")
+    if len(nome) < 2: raise ApiError("Informe o nome.")
+    if f not in FUNCOES: raise ApiError("Escolha a função.")
+    equipe_seed()
+    with db.lock:
+        if any(str(r["nome"]).upper() == nome and r["funcao"] == f for r in db.rows("EQUIPE")): raise ApiError("Esse nome já está cadastrado nessa função.", 409)
+        db.add("EQUIPE", {"nome": nome, "funcao": f, "ativo": "SIM"})
+    audit(u, "EQUIPE", nome, {}, f"CRIAR {f.lower()}", nome)
+    return jsonify(ok=True)
+
+@app.route("/api/equipe/<funcao>/<nome>", methods=["PUT"])
+@api("usuarios")
+def eq_update(funcao, nome):
+    b, u = body(), cur(); ch = {}
+    with db.lock:
+        r = next((dict(x) for x in db.rows("EQUIPE") if x["nome"] == nome and x["funcao"] == funcao), None)
+        if r is None: raise ApiError("Registro não encontrado.", 404)
+        old = dict(r)
+        if "ativo" in b: r["ativo"] = "SIM" if b["ativo"] else "NÃO"
+        if b.get("nome") and clean(b["nome"]).upper() != r["nome"]: r["nome"] = clean(b["nome"]).upper()
+        for k in ("nome", "ativo"):
+            if old[k] != r[k]: ch[k] = (old[k], r[k])
+        db.save("EQUIPE", r, r["_row"])
+    if ch: audit(u, "EQUIPE", nome, ch, f"EDITAR {funcao.lower()}", nome)
+    return jsonify(ok=True)
+
+# ---------------------------------------------------------------- painel operacional (tempo real)
+@app.route("/api/painel")
+@api()
+def painel():
+    d = date2ser(request.args.get("data"))
+    if d == "": raise ApiError("Informe a data.")
+    cfg = db.config(); n = now(); oc = oc_counts(); rows = []
+    for r in db.rows("AGENDAMENTOS"):
+        if not (is_num(r["data"]) and int(r["data"]) == int(d)) or r["status"] in ("REAGENDADO", "CANCELADO"): continue
+        o = full(r, cfg, oc); rows.append(o)
+    rows.sort(key=lambda x: (x["chegada"] == "", x["chegada"] if x["chegada"] != "" else "99:99", x["id"]))
+    ocup = {}
+    for x in rows:
+        if x["status"] == "RECEBENDO" and x["doca"]: ocup[x["doca"]] = {"forn": x["forn"], "nf": x["nf"], "ini": x["ini"], "conf": x["conf"]}
+    return jsonify(rows=rows, ocupadas=ocup, agora=n.strftime("%H:%M:%S"), espera_crit=cfg["espera_crit"])
 
 # ---------------------------------------------------------------- usuários, senhas e permissões (somente ADM)
 def user_pub(r): return {"usuario": r["usuario"], "nome": r["nome"], "perfil": norm_perfil(r["perfil"]), "ativo": str(r["ativo"]).upper() == "SIM"}

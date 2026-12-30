@@ -207,6 +207,21 @@ main{animation:rise .45s cubic-bezier(.2,.8,.2,1) both}@keyframes rise{from{opac
 header{animation:drop .5s cubic-bezier(.2,.8,.2,1) both}@keyframes drop{from{opacity:0;transform:translateY(-14px)}}
 body{animation:fadein .5s ease both}@keyframes fadein{from{opacity:0}}
 .pn,.kp{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}.kp:nth-child(2),.pn:nth-child(2){animation-delay:.05s}.kp:nth-child(3),.pn:nth-child(3){animation-delay:.1s}.kp:nth-child(4),.pn:nth-child(4){animation-delay:.15s}.kp:nth-child(5),.pn:nth-child(5){animation-delay:.2s}.kp:nth-child(6),.pn:nth-child(n+6){animation-delay:.25s}
+
+/* painel operacional */
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#12a150;background:#e3f7ec;border-radius:99px;padding:3px 10px;vertical-align:middle;margin-left:10px;letter-spacing:.04em}.live i{width:8px;height:8px;border-radius:50%;background:#12a150;animation:pulse 1.4s infinite}@keyframes pulse{50%{opacity:.3;transform:scale(.7)}}
+.dk{display:flex;gap:18px;flex-wrap:wrap}.dkg h6{margin:0 0 6px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}.dkr{display:flex;gap:6px;flex-wrap:wrap}
+.dkt{width:84px;border:1.5px solid #bfe6cf;background:#f0fbf5;border-radius:12px;padding:6px 8px;text-align:center;line-height:1.2}.dkt b{display:block;font-size:15px;color:#12804a}.dkt span{font-size:10.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.dkt.occ{background:#fff3df;border-color:#ffb85c}.dkt.occ b{color:#c76a00}.dkt.occ span{color:#7a4b00;font-weight:700}
+[data-t=dark] .dkt{background:#0e2b22;border-color:#1c5a43}[data-t=dark] .dkt.occ{background:#3a2a10;border-color:#8a5a1a}
+.ptw{border-radius:14px}table.pt{border-collapse:collapse;width:100%;font-size:13px;min-width:1250px}
+.pt th{background:#20104e;color:#fff;font-style:italic;font-weight:800;text-transform:none;letter-spacing:0;font-size:12.5px;text-align:center;padding:8px 6px;border:1px solid #fff;position:sticky;top:0;z-index:2;white-space:nowrap}
+.pt th.h0{background:#1a1a2e}.pt th.h1,.pt th.h11,.pt th.h12{background:#e5242b}.pt th.h10{background:#000}.pt th.h13{background:#d8d8e4;color:#222}.pt th.h14,.pt th.h15,.pt th.h16{background:#8497b8}
+.pt td{border:1px solid var(--line);padding:6px 8px;text-align:center;font-weight:600;white-space:nowrap}.pt td.pf1{text-align:left}.pt td.pf1 b{display:block;font-weight:800}.pt td.pf1 small{color:var(--mut);font-weight:500;font-size:11px}
+.pt td.pc{font-weight:800;letter-spacing:.02em}.pt td.ph1{font-variant-numeric:tabular-nums}.pt td.pn1{font-variant-numeric:tabular-nums}.pt td.pm{background:rgba(0,0,0,.03)}
+.pt tr.rcv td:first-child{box-shadow:inset 4px 0 #ff9f1a}.pt tr:hover td:not(.pc){background:var(--tint)}
+.pt tr.sub td{background:#dfe5f0;font-weight:800;border-top:1px solid #9fb0cf}.pt tr.tot td{background:#d6dde9;font-weight:800;border-top:3px solid #111;font-size:14px}.pt td.ptl{text-align:left}
+[data-t=dark] .pt tr.sub td,[data-t=dark] .pt tr.tot td{background:#17294a;border-top-color:#4a6fa8}
 </style></head><body>
 <header><div class="brand"><img src="/static/icon.png" alt=""><span class="bn">RADAR<b>360</b></span></div>
 <nav id="nav"></nav>
@@ -240,15 +255,15 @@ const nowHM=()=>new Date().toTimeString().slice(0,5), g=id=>($('#'+id)||{}).valu
 const anyDlg=()=>$('#dlg').open||$('#dlg2').open;
 const deb=(fn,ms)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms)}};
 
-const ICO={cal:'<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>',oc:'<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',emp:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',vu:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',dash:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',hist:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',usr:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6"/>'};
-const VIEWS=[['cal','Calendário'],['oc','Ocorrências'],['emp','Empenhos'],['vu','Vida útil'],['dash','Dashboard'],['hist','Histórico'],['usr','Usuários']];
+const ICO={cal:'<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>',oc:'<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',emp:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',vu:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',dash:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',hist:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',pnl:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4M6 12l3-3 3 2 4-5"/>',usr:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6"/>'};
+const VIEWS=[['cal','Calendário'],['pnl','Painel Operacional'],['oc','Ocorrências'],['emp','Empenhos'],['vu','Vida útil'],['dash','Dashboard'],['hist','Histórico'],['usr','Usuários']];
 const NEED={hist:'historico',usr:'usuarios'};
 function nav(){ $('#nav').innerHTML=VIEWS.filter(([k])=>!NEED[k]||can(NEED[k])).map(([k,t])=>`<a class="${view===k?'on':''}" onclick="go('${k}')"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg><span>${t}</span></a>`).join('') }
 function go(v){view=v;S.vtok='';nav();render()}
 async function init(){B=await api('/bootstrap');S.date=S.sel=B.today;const [y,m]=B.today.split('-');S.cal={y:+y,m:+m-1};
   $('#av').textContent=ini(B.user.nome);$('#un').textContent=B.user.nome;$('#up').textContent=B.user.perfil+(B.demo?' · DEMO':'');nav();render();
-  setInterval(()=>{if(!anyDlg()&&!document.hidden&&view==='cal')refresh(true)},25000);setInterval(syncTick,2500)}
-function render(){({cal:calView,oc:ocView,emp:empView,vu:vuView,hist:histView,dash:dashView,usr:usrView})[view]()}
+  setInterval(()=>{if(!anyDlg()&&!document.hidden&&view==='cal')refresh(true)},25000);setInterval(syncTick,2500);setInterval(()=>{if(view==='pnl'&&!anyDlg()&&!document.hidden)pnlLoad(true)},8000)}
+function render(){({cal:calView,oc:ocView,emp:empView,vu:vuView,hist:histView,dash:dashView,usr:usrView,pnl:pnlView})[view]()}
 function refresh(q){view==='cal'?loadCal(q):render()}
 const find=id=>S.pool[id];
 function rebuildPool(){S.pool={};S.rows.forEach(r=>S.pool[r.id]=r);(S.cres||[]).forEach(r=>S.pool[r.id]=r)}
@@ -325,7 +340,8 @@ function okChegada(btn,id,novo){const d={data_real:g('c_data_real'),chegada:g('c
   if(novo&&(!d.mot.trim()))return showErr({message:'Informe o nome do motorista.'});
   busy(btn,1);post(id,novo?{...d,status:'RECEPÇÃO'}:d,novo?'Chegada registrada — status: Recepção':'Dados da chegada salvos').finally(()=>busy(btn,0))}
 /* fase 3 — recebimento */
-const docaSel=cur=>`<select id="r_doca"><option value="">— sem doca —</option>${B.docas.map(d=>{const o=ocupada(d);return `<option value="${esc(d)}" ${o&&o.doca!==cur?'disabled':''} ${d===cur?'selected':''}>${esc(d)}${o&&d!==cur?' — ocupada ('+esc(o.forn)+')':''}</option>`}).join('')}</select>`;
+const docaOpt=(d,cur)=>{const o=ocupada(d);return `<option value="${esc(d)}" ${o&&o.doca!==cur?'disabled':''} ${d===cur?'selected':''}>${esc(d.split(' · ')[1]||d)}${o&&d!==cur?' — ocupada ('+esc(o.forn)+')':''}</option>`};
+const docaSel=cur=>`<select id="r_doca"><option value="">— sem doca —</option>${cur&&!B.docas.includes(cur)?`<option selected value="${esc(cur)}">${esc(cur)}</option>`:''}${B.galpoes.map(g=>`<optgroup label="${esc(g.nome)}">${g.docas.map(d=>docaOpt(d,cur)).join('')}</optgroup>`).join('')}</select>`;
 function dlgReceb(id,soDados){const r=find(id);if(!r)return;
   const next={'RECEPÇÃO':'RECEBENDO','RECEBENDO':'CONCLUÍDO','RETIDA':'RECEBENDO'}[r.status]||r.status;
   const opts=[...new Set([r.status,next,...B.status.filter(pode)])].filter(x=>x!=='REAGENDADO'&&(x===r.status||pode(x)));const def=soDados?r.status:next;
@@ -580,6 +596,38 @@ async function dlgEmpNfs(emp,cod){const j=await api(`/empenhos/${emp}/${encodeUR
 function dlgEmpDel(emp,cod){dlg(`<div class="dh">Excluir item ${esc(cod)} do empenho ${emp}</div><div class="db"><p class="mut">Só é possível se nenhuma NF consumiu saldo. Fica registrado no Histórico.</p><label class="mut">Motivo (obrigatório)</label><textarea id="x_motivo" rows=2 style="width:100%"></textarea><div id="derr"></div></div><div class="df"><button class="b" onclick="closeDlg()">Voltar</button><button class="b bad" onclick="okEmpDel('${emp}','${esc(cod)}')">Excluir</button></div>`)}
 async function okEmpDel(emp,cod){try{await api(`/empenhos/${emp}/${encodeURIComponent(cod)}`,'DELETE',{motivo:g('x_motivo')});closeDlg();toast('Item excluído');setSync(1);empView()}catch(e){showErr(e)}}
 
+/* ------------------------------------------------ PAINEL OPERACIONAL (tempo real) */
+const PST={'CONCLUÍDO':['#2e9d57','#fff'],'COLETADO':['#2e9d57','#fff'],'RECEBENDO':['#ff9f1a','#fff'],'RETIDA':['#e5242b','#fff'],'RECEPÇÃO':['#f2c230','#3a2f00'],'AGUARDANDO CHEGADA':['#4a86e8','#fff'],'FALTOU':['#b3121a','#fff'],'VOLTOU':['#b3121a','#fff'],'AUSENTOU-SE':['#b3121a','#fff'],'CARGA NÃO APRESENTADA':['#b3121a','#fff'],'AGUARDANDO RECOLHIMENTO':['#d9822b','#fff']};
+const hhmm=m=>m===''||m==null?'':String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+function pnlEsp(m){if(m==='')return'<td></td>';const c=B.params.espera_crit||60;const [bg,fg]=m<=30?['#2e9d57','#fff']:m<=c?['#f2c230','#3a2f00']:m<c*2?['#e5242b','#fff']:['#741b47','#fff'];return `<td class="pc" style="background:${bg};color:${fg}">${hhmm(m)}</td>`}
+function pnlCrt(c){if(!c)return'<td></td>';const [bg,fg]=/^D\+/.test(c)?['#2e9d57','#fff']:/^D0$/i.test(c)?['#3d3d3d','#fff']:['#e5e7eb','#111'];return `<td class="pc" style="background:${bg};color:${fg}">${esc(c)}</td>`}
+function pnlRow(r){const [sb,sf]=PST[r.status]||['#e5e7eb','#111'];
+  return `<tr class="${r.status==='RECEBENDO'?'rcv':''}"><td class="ph1">${esc(r.chegada)||'<span class="mut">—</span>'}</td><td class="pf1"><b>${esc(r.forn)}</b><small>NF ${esc(r.nf)||'—'}${r.oc?' · ⚠ '+r.oc:''}</small></td><td>${esc(r.transp)}</td>
+  <td class="pc" style="background:${sb};color:${sf}">${esc(r.status)}</td><td>${esc(String(r.doca||'').replace('Galpão ','').replace(' · Doca ',' · D'))}</td><td>${esc(r.tec)}</td><td>${esc(r.conf)}</td><td>${esc(r.fim)}</td>
+  <td class="pc" ${r.agend==='NÃO'?'style="background:#e5242b;color:#fff"':''}>${esc(r.agend)}</td><td class="pc" ${r.galpb==='SIM'?'style="background:#ffeb3b;color:#000"':''}>${esc(r.galpb)}</td><td class="pj"><b>${esc(r.proj)}</b></td>${pnlEsp(r.espera)}${pnlCrt(r.crit)}<td class="pm">${esc(r.mot)}</td>
+  <td class="pn1">1</td><td class="pn1">${qn(r.vol||0)}</td><td class="pn1">${qn(r.pal||0)}</td></tr>`}
+const sum3=L=>[L.length,L.reduce((a,r)=>a+(+r.vol||0),0),L.reduce((a,r)=>a+(+r.pal||0),0)];
+function pnlTot(t,L,cls){const [n,v,p]=sum3(L);return `<tr class="${cls}"><td colspan="14" class="ptl">${t}</td><td class="pn1">${n}</td><td class="pn1">${qn(v)}</td><td class="pn1">${qn(p)}</td></tr>`}
+async function pnlView(){S.pd=S.pd||B.today;S.pg=S.pg||'';
+  $('#main').innerHTML=`<div class="pgh"><div><h2>Painel Operacional <span class="live"><i></i>ao vivo</span></h2><p id="pinfo">Carregando…</p></div>
+   <div class="bar" style="margin:0"><button class="b" onclick="pnlDia(-1)">‹</button><input type="date" id="pdt" value="${S.pd}" onchange="S.pd=this.value;pnlLoad()"><button class="b" onclick="pnlDia(1)">›</button><button class="b" onclick="S.pd=B.today;pnlLoad()">Hoje</button>
+   <label class="chk"><input type="checkbox" ${S.pg?'checked':''} onchange="S.pg=this.checked?'1':'';pnlDraw()"> Agrupar por conferente</label></div></div>
+   <div id="pdocas"></div><div id="pchips" class="legend" style="gap:6px;margin:12px 0"></div><div class="tw ptw"><table class="pt" id="ptab"></table></div>`;
+  await pnlLoad()}
+function pnlDia(n){const d=new Date(S.pd+'T12:00:00');d.setDate(d.getDate()+n);S.pd=iso(d);pnlLoad()}
+async function pnlLoad(quiet){try{const j=await api('/painel?data='+S.pd);S.prow=j.rows;S.pocup=j.ocupadas;S.pnow=j.agora;pnlDraw();if(!quiet)setSync(0)}catch(e){if(!quiet)showErr(e)}}
+function pnlDraw(){if(view!=='pnl')return;const R=S.prow||[],f=S.pf||'',L=f?R.filter(r=>r.status===f):R;
+  const cnt={};R.forEach(r=>cnt[r.status]=(cnt[r.status]||0)+1);
+  $('#pinfo').textContent=`${DIAS[new Date(S.pd+'T12:00:00').getDay()]}, ${fmtD(S.pd)} · atualizado às ${S.pnow} · a tela se atualiza sozinha`;
+  $('#pdocas').innerHTML=`<div class="dk">${B.galpoes.map(g=>`<div class="dkg"><h6>${esc(g.nome)}</h6><div class="dkr">${g.docas.map(d=>{const o=(S.pocup||{})[d];return `<div class="dkt ${o?'occ':''}" title="${esc(d)}${o?' — '+esc(o.forn)+' · NF '+esc(o.nf):' — livre'}"><b>${d.split('Doca ')[1]}</b><span>${o?esc(trunc(o.forn,14)):'livre'}</span></div>`}).join('')}</div></div>`).join('')}</div>`;
+  $('#pchips').innerHTML=`<span class="fchip ${!f?'on':''}" onclick="S.pf='';pnlDraw()">Todos ${R.length}</span>`+Object.entries(cnt).map(([k,v])=>`<span class="fchip ${f===k?'on':''}" onclick="S.pf=S.pf==='${k}'?'':'${k}';pnlDraw()">${bd(k)} ${v}</span>`).join('');
+  const H=['Hora<br>chegou','Fornecedor','Transp','Status','Doca','Técnico(a)','Conferente','Fim','Agendado','Galpão B?','Projeto','Tempo<br>espera','CRT','Motorista',"NF's",'Volumes','Paletes'];
+  let body='';
+  if(S.pg){const g={};L.forEach(r=>(g[r.conf||'(sem conferente)']=g[r.conf||'(sem conferente)']||[]).push(r));
+    body=Object.keys(g).sort().map(k=>g[k].map(pnlRow).join('')+pnlTot(esc(k)+' Total',g[k],'sub')).join('')}
+  else body=L.map(pnlRow).join('');
+  $('#ptab').innerHTML=`<thead><tr>${H.map((h,i)=>`<th class="h${i}">${h}</th>`).join('')}</tr></thead><tbody>${body||'<tr><td colspan="17" class="empty">Nenhuma NF neste dia.</td></tr>'}${L.length?pnlTot('Total geral',L,'tot'):''}</tbody>`}
+
 /* ------------------------------------------------ VIDA ÚTIL (3 cálculos independentes; só calcula, não grava) */
 const DAY=86400000, pd=v=>v?Date.UTC(+v.slice(0,4),+v.slice(5,7)-1,+v.slice(8,10)):null, dd=(a,b)=>Math.round((b-a)/DAY);
 const VMIN={MEDICAMENTO:.75,MATERIAL:.70}, VNOME={MEDICAMENTO:'Medicamento',MATERIAL:'Material',DIETA:'Dieta'};
@@ -613,16 +661,24 @@ function vuPrint(i){vuDraw(i);document.querySelectorAll('.vu').forEach(x=>x.clas
 const PDESC={ADM:['Administrador','Gerencia logins, troca senhas, vê o histórico e define as permissões.','#04224a'],'TÉCNICO':['Técnico','Faz tudo, exceto o que é do ADM. Pode excluir agendamentos.','#0a4d9a'],OPERADOR:['Operador','Faz tudo, exceto o que é do ADM. Não exclui agendamentos.','#0091d5'],CLIENTE:['Cliente','Apenas visualiza e pesquisa. Só altera a criticidade do agendamento.','#ffb81c']};
 const ini=n=>String(n||'?').split(/[ ._-]+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase();
 async function usrView(){const tab=S.utab||'u';
-  $('#main').innerHTML=`<div class="pgh"><div><h2>Usuários e permissões</h2><p>Quem entra no RADAR 360 e o que cada perfil pode fazer.</p></div>${tab==='u'?`<button class="b pri" onclick="dlgUsr()">+ Novo usuário</button>`:''}</div>
+  $('#main').innerHTML=`<div class="pgh"><div><h2>Usuários e permissões</h2><p>Quem entra no RADAR 360 e o que cada perfil pode fazer.</p></div>${tab==='u'?`<button class="b pri" onclick="dlgUsr()">+ Novo usuário</button>`:tab==='e'?`<button class="b pri" onclick="dlgEq()">+ Conferente / técnico</button>`:''}</div>
   <div class="pf">${Object.entries(PDESC).map(([k,[n,d,c]])=>`<div class="card" style="--c:${c}"><span class="pp p-${k}">${k}</span><p>${d}</p></div>`).join('')}</div>
-  <div class="tabs"><a class="${tab==='u'?'on':''}" onclick="S.utab='u';usrView()">Usuários</a><a class="${tab==='p'?'on':''}" onclick="S.utab='p';usrView()">Permissões</a></div><div id="ub"><p class="mut">Carregando…</p></div>`;
+  <div class="tabs"><a class="${tab==='u'?'on':''}" onclick="S.utab='u';usrView()">Usuários</a><a class="${tab==='p'?'on':''}" onclick="S.utab='p';usrView()">Permissões</a><a class="${tab==='e'?'on':''}" onclick="S.utab='e';usrView()">Equipe</a></div><div id="ub"><p class="mut">Carregando…</p></div>`;
   try{if(tab==='u'){const j=await api('/usuarios');S.users=j.rows;
     $('#ub').innerHTML=`<div class="tw"><table><thead><tr><th>Usuário</th><th>Perfil</th><th>Acesso</th><th></th></tr></thead><tbody>${j.rows.map(u=>`<tr class="${u.ativo?'':'off'}"><td><div class="ur"><span class="av">${esc(ini(u.nome||u.usuario))}</span><div><b>${esc(u.nome)}</b><small>${esc(u.usuario)}</small></div></div></td><td><span class="pp p-${u.perfil}">${u.perfil}</span></td>
       <td><label class="sw"><input type="checkbox" ${u.ativo?'checked':''} onchange="usrAtivo('${esc(u.usuario)}',this.checked,this)"><span></span></label> <span class="mut" style="margin-left:8px">${u.ativo?'Ativo':'Bloqueado'}</span></td>
       <td style="text-align:right"><button class="b" onclick="dlgUsr('${esc(u.usuario)}')">Editar</button> <button class="b" onclick="dlgSenhaUsr('${esc(u.usuario)}')">Trocar senha</button></td></tr>`).join('')}</tbody></table></div>`}
+  else if(tab==='e'){const j=await api('/equipe');
+    const bloco=(f,t)=>`<div class="tw" style="margin-bottom:16px"><table><thead><tr><th>${t}</th><th>Situação</th><th></th></tr></thead><tbody>${j.rows.filter(x=>x.funcao===f).map(x=>`<tr class="${x.ativo?'':'off'}"><td><div class="ur"><span class="av">${esc(ini(x.nome))}</span><b>${esc(x.nome)}</b></div></td><td><label class="sw"><input type="checkbox" ${x.ativo?'checked':''} onchange="eqAtivo('${f}','${esc(x.nome)}',this.checked,this)"><span></span></label> <span class="mut" style="margin-left:8px">${x.ativo?'Ativo':'Inativo'}</span></td><td style="text-align:right"><button class="b" onclick="dlgEq('${f}','${esc(x.nome)}')">Renomear</button></td></tr>`).join('')||'<tr><td colspan=3 class="mut">Ninguém cadastrado.</td></tr>'}</tbody></table></div>`;
+    $('#ub').innerHTML=bloco('CONFERENTE','Conferentes')+bloco('TÉCNICO','Técnicos')+'<p class="mut">Quem estiver ativo aparece nas listas de Conferente e Técnico(a) do recebimento.</p>'}
   else{const j=await api('/permissoes');
     $('#ub').innerHTML=`<div class="tw"><table><thead><tr><th>O que pode fazer</th><th style="text-align:center">ADM</th>${j.perfis.map(p=>`<th style="text-align:center">${p}</th>`).join('')}</tr></thead><tbody>${j.rows.map(r=>`<tr><td><b>${esc(r.rotulo)}</b></td><td style="text-align:center"><span class="lock">✓ sempre</span></td>${j.perfis.map(p=>`<td style="text-align:center">${r.travada?'<span class="lock">— só ADM</span>':`<label class="sw"><input type="checkbox" ${r.valores[p]?'checked':''} onchange="permSet('${r.chave}','${p}',this.checked,this)"><span></span></label>`}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="mut" style="margin-top:10px">As alterações valem na hora, para quem estiver logado também.</p>`}}
   catch(e){showErr(e)}}
+async function eqAtivo(f,n,v,el){try{await api(`/equipe/${encodeURIComponent(f)}/${encodeURIComponent(n)}`,'PUT',{ativo:v});toast(v?'Ativado':'Inativado');usrView()}catch(e){el.checked=!v;toast(e.message,1)}}
+function dlgEq(f,n){dlg(`<div class="dh">${n?'Renomear':'Novo cadastro'}</div><div class="db"><div class="g"><label class="w2">Nome<input id="q_nome" value="${esc(n||'')}" autocapitalize="characters"></label>
+  <label>Função<select id="q_f" ${n?'disabled':''}><option ${f==='CONFERENTE'?'selected':''}>CONFERENTE</option><option ${f==='TÉCNICO'?'selected':''}>TÉCNICO</option></select></label></div><div id="derr"></div></div>
+  <div class="df"><button class="b" onclick="closeDlg()">Cancelar</button><button class="b pri" onclick="okEq(this,'${f||''}','${esc(n||'')}')">Salvar</button></div>`)}
+async function okEq(btn,f,n){busy(btn,1);try{if(n)await api(`/equipe/${encodeURIComponent(f)}/${encodeURIComponent(n)}`,'PUT',{nome:g('q_nome')});else await api('/equipe','POST',{nome:g('q_nome'),funcao:g('q_f')});closeDlg();toast('Salvo');usrView()}catch(e){showErr(e)}finally{busy(btn,0)}}
 async function permSet(k,p,v,el){try{await api('/permissoes','PUT',{chave:k,perfil:p,valor:v});toast('Permissão atualizada')}catch(e){el.checked=!v;toast(e.message,1)}}
 async function usrAtivo(u,v,el){try{await api('/usuarios/'+encodeURIComponent(u),'PUT',{ativo:v});toast(v?'Acesso liberado':'Acesso bloqueado');usrView()}catch(e){el.checked=!v;toast(e.message,1)}}
 function dlgUsr(login){const u=login?S.users.find(x=>x.usuario===login):{usuario:'',nome:'',perfil:'OPERADOR',ativo:true};

@@ -88,3 +88,8 @@ Hora de saída do veículo (check-out), cadastro de fornecedores/docas pelo site
 - Vida útil: 3 cálculos independentes; chave Medicamento (75%) / Material (70%) / Dieta; verde acima do mínimo, vermelho abaixo; apagar linha; Imprimir PDF.
 - Dashboard com gráficos (colunas por dia, rosca de situação e tipo, barras por projeto/macro/fornecedor/transportadora, tempos médios, anéis de taxa).
 - Cartões reorganizados em campos rotulados; botão Chamar para a doca desativado.
+
+## Painel Operacional, docas e equipe (30/12)
+- **Painel Operacional**: aba em tempo real (atualiza a cada 8 s) no formato da planilha — hora de chegada, fornecedor, transportadora, status colorido, doca, técnico, conferente, fim, agendado, galpão B, projeto, tempo de espera, CRT, motorista, NFs/volumes/paletes, com totais. Opção de agrupar por conferente (subtotais) e mapa das docas livres/ocupadas.
+- **Docas**: Galpão K (1–8) e Galpão B (1–4), fixas no código (a aba DOCAS não é mais usada).
+- **Equipe**: ADM gerencia conferentes e técnicos (aba `EQUIPE`, criada sozinha a partir das listas da aba CONFIG na primeira vez).
