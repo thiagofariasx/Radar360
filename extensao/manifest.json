@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "RADAR 360 → CLIF",
+  "version": "1.0.0",
+  "description": "Faz o Input (NF de entrada) no CLIF automaticamente a partir do RADAR 360, no login de quem está usando.",
+  "permissions": ["storage", "tabs"],
+  "host_permissions": ["https://sesce.clif.rvimola.com.br/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://radar360-rvce.onrender.com/*", "http://localhost/*", "http://127.0.0.1/*", "http://localhost:*/*", "http://127.0.0.1:*/*"],
+      "js": ["radar.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://sesce.clif.rvimola.com.br/*"],
+      "js": ["clif.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

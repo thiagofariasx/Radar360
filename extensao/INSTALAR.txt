@@ -1,0 +1,12 @@
+RADAR 360 -> CLIF  (extensão do Chrome / Edge)
+
+Instalar (1 vez por computador, ~1 minuto):
+1. Extraia esta pasta do .zip em um lugar fixo (ex.: C:\RADAR360-extensao). Não apague depois.
+2. No Chrome, abra  chrome://extensions
+3. Ligue "Modo do desenvolvedor" (canto superior direito).
+4. Clique em "Carregar sem compactação" e escolha a pasta extraída.
+5. Volte ao RADAR e recarregue a página (F5).
+
+Usar: no agendamento, "Input no CLIF" -> preencha os dados que faltam -> "Fazer Input agora".
+O CLIF abre, usa o SEU login (entre nele se pedir) e a NF é cadastrada em seu nome.
+A extensão não guarda senhas nem dados: só repassa o pedido do RADAR para o CLIF.

@@ -946,6 +946,17 @@ def clif_payload(rid):
                    data_emissao=f"{d[8:10]}/{d[5:7]}/{d[:4]}", numero=str(ag["nf"]), serie=r["serie"], volumes=ag["vol"], processo=r["processo"], chave=r["chave"],
                    itens=[{"cod": l["cod"], "desc": l["desc"], "qtd": l["qtd"], "vunit": l["vunit"]} for l in lines_of(ag)])
 
+@app.route("/api/extensao.zip")
+@api("agenda_editar")
+def extensao_zip():
+    import zipfile
+    d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "extensao")
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for fn in sorted(os.listdir(d)):
+            z.write(os.path.join(d, fn), "radar360-clif/" + fn)
+    return Response(buf.getvalue(), mimetype="application/zip", headers={"Content-Disposition": "attachment; filename=radar360-clif-extensao.zip"})
+
 @app.route("/api/clif/<rid>/feito", methods=["POST"])
 @api("agenda_editar")
 def clif_feito(rid):

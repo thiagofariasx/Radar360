@@ -135,3 +135,10 @@ Hora de saída do veículo (check-out), cadastro de fornecedores/docas pelo site
 - Ao agendar, o RADAR pergunta "Deseja fazer o Input no CLIF?"; também há "Input no CLIF" no menu ⋯ de cada NF. Guarda na aba CLIF_INPUT: tipo de entrada, data de emissão, série, processo e chave (não guarda senha nenhuma).
 - "Copiar para o CLIF" + favorito "Preencher CLIF" (static/clif.js) preenche o formulário "NF de entrada" na sessão de quem está logado no CLIF; o Input fica no login dessa pessoa. Quem confere clica em Salvar.
 - Fixos: cliente SECRETARIA DE SAUDE DO ESTADO DO CEARA, unidade RVIMOLA SES-CE, CFOP automático do CLIF. Remetente é escolhido pela lupa; produtos ainda são adicionados à mão (etapa seguinte).
+
+## Lote 11 — Input no CLIF automático (extensão do Chrome)
+O CLIF só aceita acesso de dentro da empresa, então o robô roda **no navegador de quem faz o Input** (pasta `extensao/`):
+- RADAR → "Input no CLIF": se a extensão não estiver instalada, mostra o botão **Baixar extensão** (`/api/extensao.zip`) com o passo a passo.
+- Instalada: botão **Fazer Input agora**. O CLIF abre numa aba, usa o login da própria pessoa, preenche (tipo, cliente, projeto, unidade, remetente pela busca, dados, produtos) e clica em Salvar. Em seguida o RADAR marca FEITO.
+- Nenhuma senha é guardada. Se houver filiais do mesmo fornecedor, o robô pede que a pessoa escolha na lista.
+- Os seletores foram validados em uma página simulada; o 1º teste no CLIF real deve ser feito com uma NF de teste.

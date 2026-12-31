@@ -921,16 +921,26 @@ async function okArq(btn){busy(btn,1);try{const j=await api('/arquivar','POST',{
 
 /* ------------------------------------------------ INPUT NO CLIF (preenchimento assistido) */
 function dlgClifAsk(id){const r=find(id)||{};dlg(`<div class="dh">NF ${esc(r.nf||'')} agendada ✔</div><div class="db"><p style="font-size:15px"><b>Deseja fazer o Input no CLIF?</b></p><p class="mut">Você informa só o que o RADAR ainda não tem (data de emissão, série, processo e chave) e o RADAR prepara o preenchimento do CLIF.</p></div><div class="df"><button class="b" onclick="closeDlg()">Agora não</button><button class="b pri" onclick="closeDlg();dlgClif('${id}')">Sim, fazer o Input</button></div>`)}
-async function dlgClif(id){let j;try{j=await api('/clif/'+id)}catch(e){return toast(e.message,1)}const c=j.clif,r=j.resumo;
-  const BM="javascript:(function(){var s=document.createElement('script');s.src='"+location.origin+"/static/clif.js?'+Date.now();document.body.appendChild(s)})()";
+const clifExt=()=>document.documentElement.dataset.radarClif||'';
+async function dlgClif(id){let j;try{j=await api('/clif/'+id)}catch(e){return toast(e.message,1)}const c=j.clif,r=j.resumo,ext=clifExt();
+  const instal=ext?`<div class="hint" style="border-color:#16a34a">✔ Extensão RADAR→CLIF instalada (v${esc(ext)}). O CLIF abre numa nova aba com o <b>seu</b> login e a NF é cadastrada sozinha.</div>`
+  :`<div class="hint" style="border-color:#d97706;background:#fff7ed"><b>Falta instalar a extensão do CLIF neste computador</b> (1 vez, ~1 minuto).<br><a class="b pri" href="/api/extensao.zip" style="display:inline-block;margin:8px 0;padding:6px 12px;text-decoration:none">⬇ Baixar extensão</a>
+   <ol class="sm" style="line-height:1.7;margin:0 0 0 18px"><li>Extraia o .zip numa pasta fixa (ex.: C:\\RADAR360-extensao).</li><li>No Chrome abra <b>chrome://extensions</b> e ligue o <b>Modo do desenvolvedor</b>.</li><li>Clique em <b>Carregar sem compactação</b> e escolha a pasta.</li><li>Volte aqui e recarregue a página (F5).</li></ol></div>`;
   dlg(`<div class="dh">Input no CLIF — NF ${esc(r.nf)} ${c.status==='FEITO'?'<span class="badge s-concluido">FEITO por '+esc(c.por)+'</span>':''}</div><div class="db">
    <div class="hint">${esc(r.forn)} · projeto ${pj(r.proj)} · empenho ${esc(r.emp||'—')} · ${esc(r.vol)} volume(s) · ${r.itens.length} item(ns)<br><span class="mut sm">Cliente e unidade (RVIMOLA SES-CE) já vão fixos. Nº, fornecedor, projeto, empenho, volumes e itens vêm do agendamento.</span></div>
-   <div class="g" style="margin-top:10px"><label>Tipo de entrada no CLIF${sel('cl_tipo',j.tipos,c.tipo)}</label><label>Data de emissão *<input id="cl_dt" type="date" value="${c.dt_emi||''}"></label>
+   <div class="g" style="margin:10px 0"><label>Tipo de entrada no CLIF${sel('cl_tipo',j.tipos,c.tipo)}</label><label>Data de emissão *<input id="cl_dt" type="date" value="${c.dt_emi||''}"></label>
    <label>Série *<input id="cl_se" value="${esc(c.serie)}" placeholder="ex.: 1"></label><label>Processo<input id="cl_pr" value="${esc(c.processo)}"></label>
    <label class="wf">Chave da NFe (44 números)<input id="cl_ch" value="${esc(c.chave)}" maxlength="60" inputmode="numeric"></label></div>
-   <details style="margin-top:10px"><summary><b>Como usar</b> (1ª vez: 1 minuto)</summary><ol class="sm" style="line-height:1.7"><li>Arraste este botão para a sua barra de favoritos: <a class="b pri" href="${esc(BM)}" onclick="event.preventDefault();toast('Arraste para a barra de favoritos, não clique.',1)" style="display:inline-block;padding:3px 10px;text-decoration:none">Preencher CLIF</a> (Ctrl+Shift+B mostra a barra).</li>
-   <li>Aqui, clique em <b>Copiar para o CLIF</b>.</li><li>No CLIF, entre com o seu login, abra <b>WMS → Entrada → NF de entrada → Novo</b> e clique no favorito <b>Preencher CLIF</b>.</li><li>Escolha o remetente na lupa, confira tudo e clique em <b>Salvar</b>. O Input fica no seu login.</li><li>Volte aqui e clique em <b>Marcar como feito</b>.</li></ol></details><div id="derr"></div></div>
-   <div class="df"><button class="b" onclick="closeDlg()">Fechar</button><button class="b" onclick="clifSave('${id}',this)">Salvar dados</button><button class="b pri" onclick="clifCopy('${id}',this)">Copiar para o CLIF</button>${c.status!=='FEITO'?`<button class="b ok" onclick="clifFeito('${id}',this)">Marcar como feito</button>`:''}</div>`)}
+   ${instal}<div id="clifst" class="sm" style="margin-top:8px;line-height:1.6"></div><div id="derr"></div></div>
+   <div class="df"><button class="b" onclick="closeDlg()">Fechar</button><button class="b" onclick="clifSave('${id}',this)">Salvar dados</button>${ext&&c.status!=='FEITO'?`<button class="b pri" id="clifgo" onclick="clifRun('${id}',this)">⚡ Fazer Input agora</button>`:''}${c.status!=='FEITO'?`<button class="b ok" onclick="clifFeito('${id}',this)" title="Se você fez o Input à mão no CLIF">Marcar como feito</button>`:''}</div>`)}
+async function clifRun(id,btn){if(!await clifSave(id,btn,true))return;let p;try{p=await api('/clif/'+id+'/payload')}catch(e){return showErr(e)}
+  const st=g_('clifst');if(st)st.innerHTML='Abrindo o CLIF…';busy(btn,1);window.postMessage({radar:'clif-start',payload:p},'*')}
+const g_=i=>document.getElementById(i);
+window.addEventListener('message',async e=>{const d=e.data;if(e.source!==window||!d)return;
+  if(d.radar==='clif-progress'){const st=g_('clifst');if(st)st.innerHTML=esc(d.msg)}
+  if(d.radar==='clif-result'){const r=d.result||{};window.postMessage({radar:'clif-ack'},'*');const st=g_('clifst'),b=g_('clifgo');if(b)busy(b,0);
+    if(r.ok){try{await api('/clif/'+r.radar+'/feito','POST',{})}catch(x){}if(st)st.innerHTML='✅ '+esc(r.msg);toast(r.msg);try{closeDlg()}catch(x){}}
+    else{if(st)st.innerHTML='<b style="color:#b00020">'+esc(r.msg)+'</b>';else toast(r.msg,1)}}});
 const clifData=()=>({tipo:g('cl_tipo'),dt_emi:g('cl_dt'),serie:g('cl_se'),processo:g('cl_pr'),chave:g('cl_ch')});
 async function clifSave(id,btn,quiet){busy(btn,1);try{await api('/clif/'+id,'PUT',clifData());busy(btn,0);if(!quiet)toast('Dados do Input salvos');return true}catch(e){busy(btn,0);showErr(e);return false}}
 async function clifCopy(id,btn){if(!await clifSave(id,btn,true))return;try{const p=await api('/clif/'+id+'/payload');await navigator.clipboard.writeText(JSON.stringify(p));toast('Copiado! Agora abra o CLIF (NF de entrada → Novo) e clique no favorito "Preencher CLIF".')}catch(e){showErr({message:'Não consegui copiar automaticamente: '+e.message})}}
