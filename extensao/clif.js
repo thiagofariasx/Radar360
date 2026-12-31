@@ -145,11 +145,12 @@
       const it = itens[i]; say('Produto ' + (i + 1) + '/' + itens.length + ': ' + it.cod);
       const abre = [...document.querySelectorAll('a')].find((a) => norm(a.textContent) === 'ADICIONAR PRODUTOS'); if (!abre) falha('Botão "Adicionar produtos" não encontrado.');
       abre.click(); await sleep(900); await fechaAvisos();
-      const md = await espera(() => porCampo('Código ou Nome do produto'), 10000);
-      if (!md) { const v = dialogos().find((x) => /VERIFIQUE OS CAMPOS/.test(norm(x.textContent))); if (v) { const sair = botao(v, 'Sair'); if (sair) sair.click(); falha('O CLIF pediu campos obrigatórios (confira Projeto, Unidade e dados da NF).'); } falha('A janela de produtos não abriu.'); }
-      setIn(md.querySelector('input[type=text],input:not([type])'), it.cod);
+      const mdF = await espera(() => porCampo('Código ou Nome do produto'), 10000);
+      const md = mdF && (document.querySelector('#add_produtos') ? document.querySelector('#add_produtos').closest('.ui-dialog') : null) || (mdF && (mdF.closest('.ui-dialog,[role=dialog],.modal') || mdF));
+      if (!mdF) { const v = dialogos().find((x) => /VERIFIQUE OS CAMPOS/.test(norm(x.textContent))); if (v) { const sair = botao(v, 'Sair'); if (sair) sair.click(); falha('O CLIF pediu campos obrigatórios (confira Projeto, Unidade e dados da NF).'); } falha('A janela de produtos não abriu.'); }
+      setIn(document.querySelector('#snome_prod') || mdF.querySelector('input'), it.cod);
       (botao(md, 'Filtrar') || falha('Botão Filtrar não encontrado.')).click();
-      const tr = await espera(() => [...md.querySelectorAll('tr')].find((t) => visivel(t) && [...t.querySelectorAll('td')].some((td) => norm(td.textContent) === norm(it.cod))), 20000);
+      const tr = await espera(() => [...document.querySelectorAll('#table_lista_produtos_selecionados tbody tr')].find((t) => visivel(t) && [...t.querySelectorAll('td')].some((td) => norm(td.textContent) === norm(it.cod))), 20000);
       if (!tr) falha('Produto ' + it.cod + (it.desc ? ' (' + it.desc + ')' : '') + ' não encontrado no CLIF.');
       const nums = [...tr.querySelectorAll('input')].filter((x) => x.type !== 'checkbox' && !x.readOnly && !x.disabled);
       const iq = tr.querySelector('[class*="qtdSearchProduct-"]') || nums[0], iv = tr.querySelector('[class*="valorSearchProduct-"]') || nums[1];
