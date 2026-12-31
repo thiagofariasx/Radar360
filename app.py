@@ -59,7 +59,7 @@ HEADERS = {"CHAT": ["ID", "DATA/HORA", "USUÁRIO", "NOME", "MENSAGEM (apagada ap
 MAXROW = {"NF_ITENS": 200000, "AGENDAMENTOS": 30000, "EMPENHOS": 5000, "AUDITORIA": 60000, "OCORRENCIA_HIST": 20000, "ITENS": 30000, "DOCAS": 31,
           "FORNECEDORES": 3000, "TRANSPORTADORAS": 3000, "USUARIOS": 201}
 RAW_TABS = {"CONFIG": (24, 80)}
-TTL = {"CHAT": 6, "FERIADOS": 60, "AGENDAMENTOS": 20, "NF_ITENS": 20, "CHAMADAS_DOCA": 15, "OCORRENCIAS": 20, "OCORRENCIA_HIST": 600, "USUARIOS": 20, "PERMISSOES": 20, "EQUIPE": 20, "EMPENHOS": 20, "VIDA_UTIL": 30, "AUDITORIA": 10 ** 9}
+TTL = {"CHAT": 3600, "FERIADOS": 600, "AGENDAMENTOS": 30, "NF_ITENS": 40, "CHAMADAS_DOCA": 90, "OCORRENCIAS": 40, "OCORRENCIA_HIST": 600, "USUARIOS": 90, "PERMISSOES": 120, "EQUIPE": 120, "EMPENHOS": 60, "VIDA_UTIL": 120, "AUDITORIA": 10 ** 9}
 WINDOWED = {"AGENDAMENTOS", "NF_ITENS"}      # atualização parcial (só as linhas mais recentes); completa a cada FULL_REFRESH
 WINDOW, FULL_REFRESH = 1500, 1800
 TIPOS_EMP = {"NOTA FISCAL", "BONIFICAÇÃO"}   # só estes tipos usam empenho
@@ -440,7 +440,7 @@ class DB:
                         part = (start, rows, start - 1 + len(raw), sig); fresh = None
                     else: fresh = self._read(tab); part = None
                 except Exception as ex:
-                    app.logger.warning("atualização de %s falhou: %s", tab, ex); e["ts"] = time.time() - TTL.get(tab, 60) + 30; continue
+                    app.logger.warning("atualização de %s falhou: %s", tab, ex); e["ts"] = time.time() - TTL.get(tab, 60) + (90 if "429" in str(ex) else 30); continue
                 with self.lock:
                     if self.pend[tab] > 0 or e["ver"] != ver: continue
                     if part:
