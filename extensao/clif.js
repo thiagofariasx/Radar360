@@ -38,8 +38,13 @@
   }
   async function espera(fn, ms, passo) { const t = Date.now(); while (Date.now() - t < ms) { const v = fn(); if (v) return v; await sleep(passo || 250); } return null; }
   function setIn(el, v) { el.focus(); el.value = String(v); fire(el, ['input', 'keyup', 'change', 'blur']); }
-  function dialogos() { return [...document.querySelectorAll('.ui-dialog')].filter(visivel); }
-  function dlgPorTitulo(t) { return dialogos().find((d) => norm((d.querySelector('.ui-dialog-title') || {}).textContent).includes(norm(t))); }
+  function dialogos() { return [...document.querySelectorAll('.ui-dialog,[role=dialog],.modal,.bootbox')].filter(visivel); }
+  function porCampo(ph) { // janela (qualquer tipo) que contém o campo com esse placeholder
+    const i = [...document.querySelectorAll('input')].filter(visivel).find((x) => norm(x.placeholder) === norm(ph)); if (!i) return null;
+    let n = i; while (n.parentElement && n.parentElement !== document.body) { n = n.parentElement; if (botao(n, 'Pesquisar') || botao(n, 'Filtrar')) return n; } return null;
+  }
+  const mouse = (el) => { ['mousedown', 'mouseup', 'click'].forEach((t) => el.dispatchEvent(new MouseEvent(t, { bubbles: true, cancelable: true, view: window }))); };
+  function dlgPorTitulo(t) { return dialogos().find((d) => norm((d.querySelector('.ui-dialog-title,.modal-title') || {}).textContent).includes(norm(t))); }
   function botao(raiz, texto) {
     return [...raiz.querySelectorAll('button,a,input[type=button],input[type=submit],span')].filter(visivel)
       .find((b) => norm(b.textContent || b.value) === norm(texto));
@@ -51,7 +56,7 @@
     }
   }
   const avisoErro = () => {
-    const d = dialogos().find((x) => /VERIFIQUE|JA EXISTE|ERRO|INVALID|OBRIGATORI|CADASTRAD/.test(norm(x.textContent)) && !/CONFIRMA O CLIENTE/.test(norm(x.textContent)) && !dlgPorTitulo('Procurar') && !dlgPorTitulo('Adicionar produtos'));
+    const d = dialogos().find((x) => /VERIFIQUE|JA EXISTE|ERRO|INVALID|OBRIGATORI|CADASTRAD/.test(norm(x.textContent)) && !/CONFIRMA O CLIENTE/.test(norm(x.textContent)) && !porCampo('Número ou texto') && !porCampo('Código ou Nome do produto'));
     return d ? norm(d.textContent).slice(0, 200) : '';
   };
 
@@ -89,9 +94,14 @@
 
     // remetente (busca por nome na lupa)
     const rem = byPh('Remetente'); if (!rem) falha('Campo Remetente não encontrado.');
-    rem.click();
-    let dl = await espera(() => dlgPorTitulo('Procurar'), 8000); if (!dl) falha('A busca de remetente não abriu.');
-    const q = dl.querySelector('input[type=text]'); setIn(q, P.remetente);
+    const pai = rem.parentElement, lupa = pai && pai.tagName !== 'BODY' && pai.tagName !== 'FORM' && [...pai.querySelectorAll('button,a,span,i')].filter((x) => visivel(x) && !x.textContent.trim() && !/SALVAR/.test(norm(x.value))).pop();
+    let dl = null;
+    for (const alvo of [lupa, rem]) {
+      if (!alvo) continue; mouse(alvo); try { alvo.click(); } catch (e) {}
+      dl = await espera(() => porCampo('Número ou texto'), 3500); if (dl) break;
+    }
+    if (!dl) falha('A busca de remetente não abriu.');
+    const q = dl.querySelector('input[type=text],input:not([type])'); setIn(q, P.remetente);
     (botao(dl, 'Pesquisar') || falha('Botão Pesquisar não encontrado.')).click();
     const linhas = await espera(() => { const r = [...dl.querySelectorAll('tr')].filter((t) => t.querySelectorAll('td').length >= 2 && visivel(t)); return r.length ? r : null; }, 20000);
     if (!linhas) falha('Fornecedor "' + P.remetente + '" não encontrado no CLIF. Confira o nome no cadastro.');
@@ -122,8 +132,8 @@
       const it = itens[i]; say('Produto ' + (i + 1) + '/' + itens.length + ': ' + it.cod);
       const abre = [...document.querySelectorAll('a')].find((a) => norm(a.textContent) === 'ADICIONAR PRODUTOS'); if (!abre) falha('Botão "Adicionar produtos" não encontrado.');
       abre.click(); await sleep(900); await fechaAvisos();
-      const md = await espera(() => dlgPorTitulo('Adicionar produtos'), 10000); if (!md) falha('A janela de produtos não abriu.');
-      setIn(md.querySelector('input[type=text]'), it.cod);
+      const md = await espera(() => porCampo('Código ou Nome do produto'), 10000); if (!md) falha('A janela de produtos não abriu.');
+      setIn(md.querySelector('input[type=text],input:not([type])'), it.cod);
       (botao(md, 'Filtrar') || falha('Botão Filtrar não encontrado.')).click();
       const tr = await espera(() => [...md.querySelectorAll('tr')].find((t) => visivel(t) && [...t.querySelectorAll('td')].some((td) => norm(td.textContent) === norm(it.cod))), 20000);
       if (!tr) falha('Produto ' + it.cod + (it.desc ? ' (' + it.desc + ')' : '') + ' não encontrado no CLIF.');
@@ -133,7 +143,7 @@
       const ck = tr.querySelector('input[type=checkbox]'); if (!ck.checked) ck.click(); await sleep(400);
       (botao(md, 'Adicionar') || falha('Botão Adicionar não encontrado.')).click(); await sleep(1200); await fechaAvisos();
     }
-    const md2 = dlgPorTitulo('Adicionar produtos'); if (md2) { const x = md2.querySelector('.ui-dialog-titlebar-close'); if (x) x.click(); await sleep(500); }
+    const md2 = porCampo('Código ou Nome do produto'); if (md2) { const x = (md2.closest('.ui-dialog,[role=dialog],.modal') || md2).querySelector('.ui-dialog-titlebar-close,.close'); if (x) x.click(); await sleep(500); }
     say('✔ ' + itens.length + ' produto(s)');
 
     // salvar
