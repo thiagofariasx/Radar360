@@ -116,3 +116,11 @@ Hora de saída do veículo (check-out), cadastro de fornecedores/docas pelo site
 - "Atrasada" removida; NF que não chegou no dia vira FALTOU sozinha (a cada 5 min; registrado no histórico como SISTEMA) e a linha fica com fundo vermelho sutil.
 - Calendário mostra, em cada dia, NFs (azul) e volumes (vermelho).
 - Nova aba "Consolidado": um dia por linha (NFs, volumes, galpão K/B, paletes, recebidas), total do mês, cores por fim de semana/hoje/capacidade (CONFIG max paletes e max agendamentos); clicar no dia abre o calendário.
+
+## Lote 8
+- Empenho: o saldo é reservado no momento do agendamento. Colunas Recebido / Agendado / Saldo livre; excesso é sinalizado (divergência a aceitar com observação) citando as NFs que já seguram o saldo.
+- Mini chat flutuante (aba `CHAT`, criada sozinha): mensagens somem após 8 h, emojis, aviso de não lidas.
+- Painel Operacional: cabeçalho novo e "Total geral" escuro e legível.
+- Consolidado: botão "+ Feriado / marcação" (aba `FERIADOS`, permissão `feriados`). Apenas indicação, sem trava; aparece também no calendário e no Painel.
+- Calendário: filtro Agendamentos totais / Galpão K / Galpão B.
+- Ocorrências: editar (inclusive resolvida, com motivo no histórico) e cancelar; canceladas ficam riscadas, nada é excluído.

@@ -288,6 +288,36 @@ table.ct{min-width:900px}.ct td{text-align:center;font-variant-numeric:tabular-n
 [data-t=dark] .ct tr.cwk td{background:#123a40;color:#9cc}[data-t=dark] .ct tr.ctd td{background:#12452a}[data-t=dark] .ct tr.cam td{background:#4a3a0e}[data-t=dark] .ct tr.ccr td{background:#4d1717}
 .ct tr:hover td{filter:brightness(.96)}.ct tfoot td{position:sticky;bottom:0;background:#0b2a55;color:#fff;font-weight:800;text-align:center;padding:11px}.ct tfoot td:first-child{text-align:left}
 .lgd{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px;border:1px solid rgba(0,0,0,.12)}.pop{max-height:calc(100vh - 16px);overflow:auto}.ct td{padding:6px 9px}
+
+/* ---- lote 8 */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;background:var(--card)}.seg button{border:0;background:transparent;color:var(--mut);font:600 12px inherit;font-family:inherit;padding:6px 12px;cursor:pointer;white-space:nowrap}.seg button.on{background:var(--pri);color:var(--priInk)}
+.cd.fer{background:repeating-linear-gradient(135deg,rgba(168,85,247,.12) 0 6px,transparent 6px 12px)}.fel{font-size:9.5px;font-weight:700;color:#7e22ce;margin-left:4px;vertical-align:middle}
+.phero{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:20px 24px;margin-bottom:16px;border-radius:18px;color:#fff;background:radial-gradient(120% 160% at 100% 0,#1f6fd1 0,transparent 55%),linear-gradient(120deg,#071a38,#0b2a55 60%,#12407f);box-shadow:0 14px 34px -18px rgba(7,26,56,.8);position:relative;overflow:hidden}
+.phero:after{content:"";position:absolute;right:-40px;bottom:-60px;width:220px;height:220px;border-radius:50%;border:34px solid rgba(255,184,28,.14)}
+.phero h2{margin:4px 0 8px;font-size:30px;font-weight:800;letter-spacing:-.02em;color:#fff}.pht{display:flex;align-items:center;gap:10px}.phk{font-size:11px;font-weight:800;letter-spacing:.16em;color:#ffb81c}
+.phero .live{background:rgba(255,255,255,.12);color:#fff}.phc{display:flex;gap:8px;flex-wrap:wrap}.phc span{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.16);padding:3px 11px;border-radius:99px;font-size:12.5px}.phc .phf{background:rgba(168,85,247,.35)}
+.ph2{display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:relative;z-index:1}.pnav{display:flex;align-items:center;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:99px;padding:3px}
+.pnav button{border:0;background:transparent;color:#fff;font-size:20px;width:34px;height:34px;border-radius:50%;cursor:pointer}.pnav button:hover{background:rgba(255,255,255,.18)}.pnav input{background:transparent;border:0;color:#fff;font-weight:700;color-scheme:dark;outline:0}
+.phb{border:0;background:#ffb81c;color:#3a2a00;font-weight:800;padding:9px 18px;border-radius:99px;cursor:pointer}.phg{font-size:12.5px;display:flex;gap:6px;align-items:center;opacity:.9;cursor:pointer}
+.pt tr.sub td{background:#c9d6ee!important;color:#0b2a55!important;border-top:1px solid #6f8fc4!important}
+.pt tr.tot td{background:#0b2a55!important;color:#fff!important;font-size:14.5px!important;border-top:3px solid #ffb81c!important;letter-spacing:.02em}
+[data-t=dark] .pt tr.sub td{background:#1d3a6e!important;color:#fff!important}[data-t=dark] .pt tr.tot td{background:#0f4fa8!important;color:#fff!important;border-top-color:#ffb81c!important}
+.pt tr.tot:hover td,.pt tr.sub:hover td{filter:none}
+.ct tr.cfe td{background:#ede0fb!important;color:#4c1d95!important}[data-t=dark] .ct tr.cfe td{background:#3b2260!important;color:#f3e8ff!important}
+.fetag{font-size:10.5px;font-weight:700;margin-top:2px}.fetag a{cursor:pointer;opacity:.7;margin-left:4px}
+.itscroll tr.exc td{background:rgba(220,38,38,.12)!important}.itscroll tr.exc td:nth-child(3){color:#dc2626;font-weight:800}
+tr.ocx td{text-decoration:line-through;opacity:.55}tr.ocx td .act{text-decoration:none}tr.ocr td:nth-child(2),tr.ocr td:nth-child(5){opacity:.85}
+#chatfab{position:fixed;right:22px;bottom:22px;z-index:60;width:56px;height:56px;border-radius:50%;border:0;cursor:pointer;color:#fff;background:linear-gradient(135deg,#0b2a55,#1f6fd1);box-shadow:0 10px 26px -6px rgba(11,42,85,.7);display:grid;place-items:center}
+#chatfab.pulse{animation:chp 1.4s infinite}@keyframes chp{0%,100%{box-shadow:0 0 0 0 rgba(255,184,28,.7),0 10px 26px -6px rgba(11,42,85,.7)}50%{box-shadow:0 0 0 12px rgba(255,184,28,0),0 10px 26px -6px rgba(11,42,85,.7)}}
+#chbadge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:99px;background:#e5242b;color:#fff;font:800 11px/20px inherit;font-style:normal;text-align:center;padding:0 5px}
+#chatbox{position:fixed;right:22px;bottom:90px;z-index:60;width:340px;max-width:calc(100vw - 24px);height:460px;max-height:calc(100vh - 120px);display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 50px -14px rgba(0,0,0,.45);overflow:hidden}#chatbox[hidden]{display:none}
+.chh{display:flex;align-items:center;gap:8px;padding:11px 14px;background:linear-gradient(120deg,#071a38,#0b2a55);color:#fff}.chh span{flex:1;font-size:11px;color:#9fb6da}.chh button{background:transparent;border:0;color:#fff;cursor:pointer;font-size:15px}
+#chmsgs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}.cm{max-width:84%;align-self:flex-start;background:var(--card);border:1px solid var(--line);padding:6px 10px;border-radius:12px 12px 12px 3px;font-size:13px;word-break:break-word}.cm small{display:block;font-size:10.5px;color:var(--mut);font-weight:700}
+.cm.me{align-self:flex-end;background:#0b2a55;color:#fff;border-color:#0b2a55;border-radius:12px 12px 3px 12px}.cm.me small{color:#9fb6da}
+.chemo{display:flex;flex-wrap:wrap;gap:2px;padding:5px 8px;border-top:1px solid var(--line)}.chemo button{border:0;background:transparent;font-size:17px;cursor:pointer;border-radius:6px;padding:1px 3px}.chemo button:hover{background:var(--tint)}
+.chin{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)}.chin input{flex:1;min-width:0}.chin button{border:0;background:#0b2a55;color:#fff;border-radius:8px;padding:0 14px;font-weight:700;cursor:pointer}
+#toast{z-index:95!important}
+@media print{ #chatfab,#chatbox{display:none!important}}
 </style></head><body>
 <header><div class="brand"><img src="/static/icon.png" alt=""><span class="bn">RADAR<b>360</b></span></div>
 <nav id="nav"></nav>
@@ -471,7 +501,7 @@ async function loadCal(quiet){const {y,m}=S.cal,first=new Date(y,m,1),start=new 
   if(!quiet)$('#main').innerHTML='<p class="mut">Carregando…</p>';
   try{const j=await api(`/agenda?de=${days[0]}&ate=${days[41]}&arq=${S.arq?1:0}&v=${quiet?encodeURIComponent(S.vtok):''}`);
     if(j.unchanged){setSync(j.pend);return}
-    S.rows=j.rows;S.vtok=j.v;S.err=j.err;setSync(j.pend,j.err)}catch(e){if(!quiet)toast(e.message,1);return}
+    S.rows=j.rows;S.vtok=j.v;S.err=j.err;S.fer={};(j.feriados||[]).forEach(f=>S.fer[f.data]=f);setSync(j.pend,j.err)}catch(e){if(!quiet)toast(e.message,1);return}
   S.days=days;S.rangeDe=days[0];S.rangeAte=days[41];rebuildPool();drawCal()}
 function calMes(n){let {y,m}=S.cal;m+=n;if(m<0){m=11;y--}if(m>11){m=0;y++}S.cal={y,m};S.vtok='';loadCal()}
 function selDay(d){S.sel=d;S.cfs='';S.cl='';S.cfp='';const [y,m]=d.split('-');if(+m-1!==S.cal.m){S.cal={y:+y,m:+m-1};S.vtok='';loadCal()}else drawCal()}
@@ -483,11 +513,11 @@ function cqInput(v){S.cq=v;doSearch()}
 function cqClear(){S.cq='';S.cres=null;rebuildPool();drawCal()}
 function toggleArq(on){S.arq=on;S.vtok='';if(S.cq.trim().length>=2)doSearch();loadCal()}
 function toggleRow(id){S.open=S.open===id?null:id;drawCal()}
-function drawCal(keepFocus){const src=S.cres||S.rows.filter(r=>r.status!=='REAGENDADO'),by={};src.forEach(r=>(by[r.data]=by[r.data]||[]).push(r));const {y,m}=S.cal;
+function drawCal(keepFocus){const gf=S.gf||'',src=(S.cres||S.rows.filter(r=>r.status!=='REAGENDADO')).filter(r=>!gf||(gf==='B')===(String(r.galpb).toUpperCase()==='SIM')),by={};src.forEach(r=>(by[r.data]=by[r.data]||[]).push(r));const {y,m}=S.cal;
   const sc0=$('.dlist'),st0=sc0?sc0.scrollTop:0;
   const cells=S.days.map(d=>{const L=(by[d]||[]).slice().sort((a,b)=>prio(a)-prio(b)),pal=L.reduce((a,r)=>a+(+r.pal||0),0),vol=L.filter(r=>r.status!=='CANCELADO').reduce((a,r)=>a+(+r.vol||0),0),dt=new Date(d+'T12:00:00');
-    return `<div class="cd ${dt.getMonth()!==m?'oth':''} ${d===B.today?'tod':''} ${d===S.sel?'sel':''} ${S.cres&&L.length?'hit':''}" onclick="selDay('${d}')" ondblclick="${can('agenda_criar')?`dlgAg(null,'${d}')`:''}">
-    <div class="cn"><b>${dt.getDate()}</b></div>
+    const fe=(S.fer||{})[d];return `<div class="cd ${dt.getMonth()!==m?'oth':''} ${fe?'fer':''} ${d===B.today?'tod':''} ${d===S.sel?'sel':''} ${S.cres&&L.length?'hit':''}" onclick="selDay('${d}')" ondblclick="${can('agenda_criar')?`dlgAg(null,'${d}')`:''}">
+    <div class="cn"><b>${dt.getDate()}</b>${fe?`<span class="fel" title="${esc(fe.nome)}">${esc(trunc(fe.nome,10))}</span>`:''}</div>
     ${L.length?`<div class="nm"><b class="n1" title="${L.length} NF(s)">${L.length}</b><b class="n2" title="${nf0(vol)} volumes">${nf0(vol)}</b></div>`:''}</div>`}).join('');
   const all=(by[S.sel]||[]),cnt={};all.forEach(r=>cnt[r.status]=(cnt[r.status]||0)+1);
   const ql=(S.cl||'').toLowerCase().trim(),projs=[...new Set(all.map(r=>r.proj).filter(Boolean))].sort();
@@ -497,6 +527,7 @@ function drawCal(keepFocus){const src=S.cres||S.rows.filter(r=>r.status!=='REAGE
     ${S.cres.slice(0,40).map(r=>`<div class="rl ${r.data===S.sel?'on':''}" onclick="selDay('${r.data}')"><b>${fmtD(r.data)}</b> · NF ${esc(r.nf)} · ${esc(trunc(r.forn,26))} ${bd(r.status)}${r.arq?' <span class="mut">(arquivo)</span>':''}</div>`).join('')||'<div class="mut">Nada encontrado.</div>'}</div>`:'';
   const act=document.activeElement&&document.activeElement.id==='cq',actl=document.activeElement&&document.activeElement.id==='cl';
   $('#main').innerHTML=`<div class="bar topb"><button class="b" onclick="calMes(-1)">‹</button><h3 style="min-width:150px;text-align:center">${MESES[m]} ${y}</h3><button class="b" onclick="calMes(1)">›</button><button class="b" onclick="S.sel=B.today;S.cal={y:+B.today.slice(0,4),m:+B.today.slice(5,7)-1};S.vtok='';loadCal()">Hoje</button>
+    <span class="seg" title="Filtrar por galpão">${[['','Agendamentos totais'],['K','Galpão K'],['B','Galpão B']].map(([k,t])=>`<button class="${gf===k?'on':''}" onclick="S.gf='${k}';drawCal()">${t}</button>`).join('')}</span>
     <span class="srch"><input id="cq" placeholder="Buscar NF, fornecedor, empenho, item, motorista… (todas as datas)" value="${esc(S.cq)}" oninput="cqInput(this.value)">${S.cq?'<button class="x" onclick="cqClear()" title="Limpar busca">×</button>':''}</span>
     <label class="chk" title="Inclui NFs antigas que foram arquivadas"><input type="checkbox" ${S.arq?'checked':''} onchange="toggleArq(this.checked)"> arquivo</label>
     ${can('agenda_criar')?`<button class="b pri" onclick="dlgAg(null,S.sel)">+ Agendar</button>`:''}</div>
@@ -555,9 +586,9 @@ const empChange=deb(async()=>{const e=g('f_emp').toUpperCase().replace(/[\s.\-\/
   try{const j=await api('/empenho/'+e+'?ignore='+(window._agId||''));
     if(!j.ok){box.innerHTML=`<div class="hint bad">${esc(j.motivo)}</div>`;renderItens();return chk()}
     EMPI=j;$('#f_forn').value=j.forn;$('#f_proj').value=j.proj;
-    box.innerHTML=`<div class="hint ok2">Empenho <b>${e}</b> · ${esc(j.forn)} · projeto ${pj(j.proj)} · ${j.itens.length} item(ns) — fornecedor e projeto preenchidos automaticamente</div>`;
+    box.innerHTML=`<div class="hint ok2">Empenho <b>${e}</b> · ${esc(j.forn)} · projeto ${pj(j.proj)} · ${j.itens.length} item(ns) — fornecedor e projeto preenchidos automaticamente</div>`+(j.itens.some(i=>i.agendado>0)?`<div class="hint" style="margin-top:6px">🔒 <b>Saldo já reservado por agendamentos:</b> ${j.itens.filter(i=>i.agendado>0).map(i=>`${esc(trunc(i.item,28))} — ${qn(i.agendado)} (${i.reservas.map(r=>'NF '+esc(r.nf)).join(', ')})`).join(' · ')}</div>`:'');
     LN=LN.filter(l=>!l.emp||l.on).map(l=>l.emp?l:{...l,extra:true});
-    j.itens.forEach(it=>{const c=itcod(it.item),k=LN.find(l=>itcod(l.item)===c);if(k){k.emp=true;k.extra=false;k.saldo=it.saldo;k.vemp=it.vunit;k.item=it.item}else LN.push({item:it.item,qtd:'',vunit:it.vunit,saldo:it.saldo,vemp:it.vunit,on:false,emp:true})});
+    j.itens.forEach(it=>{const c=itcod(it.item),k=LN.find(l=>itcod(l.item)===c);if(k){k.emp=true;k.extra=false;k.saldo=it.saldo;k.ag=it.agendado;k.rec=it.recebido;k.vemp=it.vunit;k.item=it.item}else LN.push({item:it.item,qtd:'',vunit:it.vunit,saldo:it.saldo,ag:it.agendado,rec:it.recebido,vemp:it.vunit,on:false,emp:true})});
     renderItens()}catch(x){box.innerHTML=`<div class="hint bad">${esc(x.message)}</div>`}
   chk()},350);
 const itcod=s=>String(s||'').split(' - ')[0].trim().toUpperCase();
@@ -566,7 +597,7 @@ function renderItens(){const box=$('#itbox');if(!box)return;const emp=usaEmp()&&
   if(emp)LN=LN.filter(l=>l.item||l.qtd!==''||l.vunit!=='');
   if(emp){const q=ITQ.toLowerCase();
     box.innerHTML=`<div class="itwrap"><div class="ith"><b>Itens que estão chegando nesta NF</b><input placeholder="Filtrar os ${EMPI.itens.length} itens do empenho…" value="${esc(ITQ)}" oninput="ITQ=this.value;itFilter()"><button class="b" type="button" onclick="itAll()">Marcar todos com saldo</button><button class="b" type="button" onclick="itNone()">Limpar</button><span id="ittot" class="mut"></span></div>
-     <div class="itscroll"><table class="dense"><thead><tr><th></th><th>Item</th><th class="num">Saldo</th><th class="num">Valor emp.</th><th>Qtd na NF</th><th>Valor unit. NF</th><th class="num">Total</th></tr></thead><tbody id="itbody">${LN.map((l,i)=>`<tr data-i="${i}" class="${l.on?'on':''} ${l.saldo!==undefined&&l.saldo<=0?'zero':''}" ${q&&!l.item.toLowerCase().includes(q)?'style="display:none"':''}><td><input type="checkbox" ${l.on?'checked':''} onchange="itOn(${i},this.checked)"></td><td>${esc(l.item)}${l.extra?' <span class="ocb dv" title="Item que não consta no empenho">≠</span>':''}</td><td class="num">${l.saldo!==undefined?qn(l.saldo):'—'}</td><td class="num">${l.vemp!==undefined?brl(l.vemp):''}</td>
+     <div class="itscroll"><table class="dense"><thead><tr><th></th><th>Item</th><th class="num" title="Empenhado − recebido − já agendado">Saldo livre</th><th class="num">Valor emp.</th><th>Qtd na NF</th><th>Valor unit. NF</th><th class="num">Total</th></tr></thead><tbody id="itbody">${LN.map((l,i)=>`<tr data-i="${i}" class="${l.on?'on':''} ${l.saldo!==undefined&&l.saldo<=0?'zero':''} ${l.on&&l.saldo!==undefined&&l.qtd>l.saldo?'exc':''}" ${q&&!l.item.toLowerCase().includes(q)?'style="display:none"':''}><td><input type="checkbox" ${l.on?'checked':''} onchange="itOn(${i},this.checked)"></td><td>${esc(l.item)}${l.extra?' <span class="ocb dv" title="Item que não consta no empenho">≠</span>':''}</td><td class="num" title="Recebido ${qn(l.rec||0)} · Agendado ${qn(l.ag||0)}">${l.saldo!==undefined?qn(l.saldo):'—'}${l.ag>0?`<div class="mut sm">reservado ${qn(l.ag)}</div>`:''}</td><td class="num">${l.vemp!==undefined?brl(l.vemp):''}</td>
       <td><input class="sm" type="number" min="0" step="any" value="${esc(l.qtd)}" oninput="onLn(${i},'qtd',this.value)"></td><td><input class="sm" type="number" min="0" step="0.01" value="${esc(l.vunit)}" oninput="onLn(${i},'vunit',this.value)"></td><td class="num" id="lt${i}">${lineTot(l)}</td></tr>`).join('')}</tbody></table></div></div>`}
   else{if(!LN.length)LN.push({item:'',qtd:'',vunit:'',on:true});
     box.innerHTML=`<div class="itwrap"><div class="ith"><b>Itens da NF</b>${can('cadastro')?`<button type="button" class="plus" title="Cadastrar item novo" onclick="dlgCad('item')">+</button>`:''}<span id="ittot" class="mut"></span></div>
@@ -581,7 +612,7 @@ function renderItensKeep(){const sc=$('.itscroll'),t=sc?sc.scrollTop:0;renderIte
 function itAll(){LN.forEach(l=>{if(l.emp&&l.saldo>0){l.on=true;if(l.qtd==='')l.qtd=l.saldo}});renderItensKeep();chk()}
 function itNone(){LN.forEach(l=>{if(l.emp){l.on=false;l.qtd=''}});renderItensKeep();chk()}
 function itDel(i){LN.splice(i,1);renderItens();chk()}
-function onLn(i,k,v){const l=LN[i];l[k]=k==='item'?v:(v===''?'':parseFloat(v));if(k==='qtd'&&l.emp){l.on=l.qtd>0;const tr=document.querySelector(`#itbody tr[data-i="${i}"]`);if(tr){tr.classList.toggle('on',l.on);const cb=tr.querySelector('input[type=checkbox]');if(cb)cb.checked=l.on}}
+function onLn(i,k,v){const l=LN[i];l[k]=k==='item'?v:(v===''?'':parseFloat(v));if(k==='qtd'&&l.emp){l.on=l.qtd>0;const tr=document.querySelector(`#itbody tr[data-i="${i}"]`);if(tr){tr.classList.toggle('on',l.on);tr.classList.toggle('exc',l.on&&l.saldo!==undefined&&l.qtd>l.saldo);const cb=tr.querySelector('input[type=checkbox]');if(cb)cb.checked=l.on}}
   const t=$('#lt'+i);if(t)t.textContent=lineTot(l);itTot();chk()}
 const payItens=()=>LN.filter(l=>l.on&&(l.qtd>0||String(l.item).trim())).map(l=>({item:l.item,qtd:l.qtd,vunit:l.vunit}));
 const AGK=['data','tipo','nf','forn','transp','emp','proj','vol','pal','agend','galpb','crit','conf100','temp','notas'];
@@ -631,12 +662,18 @@ function drawOc(){const q=S.ocq.toLowerCase().trim(),R=S.ocRows.filter(r=>(!S.oc
   $('#main').innerHTML=`<div class="bar"><span class="srch" style="min-width:300px"><input id="ocq" placeholder="Pesquisar NF, fornecedor, tipo, descrição…" value="${esc(S.ocq)}" oninput="S.ocq=this.value;clearTimeout(S.t);S.t=setTimeout(drawOc,200)"></span>
    <select onchange="S.oc=this.value;drawOc()"><option value="">Todos os status</option>${['ABERTA','EM TRATATIVA','RESOLVIDA','CANCELADA'].map(s=>`<option ${S.oc===s?'selected':''}>${s}</option>`).join('')}</select><span class="sp"></span>${can('ocorrencia')?'<button class="b pri" onclick="dlgOc()">+ Nova ocorrência</button>':''}</div>
   <div class="tw tall"><table class="dense"><thead><tr><th>Ocorrência</th><th>NF / Fornecedor</th><th>Tipo</th><th>Gravidade</th><th>Descrição / última tratativa</th><th>Status</th><th>Prazo</th><th></th></tr></thead><tbody>
-  ${R.map(r=>`<tr><td><b>${esc(r.id)}</b><div class="mut sm">${fmtD(r.data)} ${r.hora}</div></td><td><b>NF ${esc(r.nf)}</b><div class="mut sm">${esc(r.forn)}</div></td><td>${esc(r.tipo)}</td><td>${bd(r.grav)}</td><td style="max-width:380px">${esc(trunc(r.desc,120))}<div class="mut sm">${esc(trunc(r.ult,150))}</div></td><td>${bd(r.status)}</td><td>${fmtD(r.prazo)} ${bd(r.situacao)}</td>
-  <td><div class="act"><button class="b" onclick="dlgOcHist('${r.id}')">Histórico</button>${can('ocorrencia')&&!['RESOLVIDA','CANCELADA'].includes(r.status)?`${r.status==='ABERTA'?`<button class="b" onclick="dlgOcSt('${r.id}','EM TRATATIVA')">Tratar</button>`:''}<button class="b ok" onclick="dlgOcSt('${r.id}','RESOLVIDA')">Resolver</button><button class="b" onclick="dlgOcSt('${r.id}','CANCELADA')">Cancelar</button>`:''}</div></td></tr>`).join('')||'<tr><td colspan=8 class="mut" style="padding:24px;text-align:center">Sem ocorrências.</td></tr>'}</tbody></table></div>`;
+  ${R.map(r=>`<tr class="${r.status==='CANCELADA'?'ocx':r.status==='RESOLVIDA'?'ocr':''}"><td><b>${esc(r.id)}</b><div class="mut sm">${fmtD(r.data)} ${r.hora}</div></td><td><b>NF ${esc(r.nf)}</b><div class="mut sm">${esc(r.forn)}</div></td><td>${esc(r.tipo)}</td><td>${bd(r.grav)}</td><td style="max-width:380px">${esc(trunc(r.desc,120))}<div class="mut sm">${esc(trunc(r.ult,150))}</div></td><td>${bd(r.status)}</td><td>${fmtD(r.prazo)} ${bd(r.situacao)}</td>
+  <td><div class="act"><button class="b" onclick="dlgOcHist('${r.id}')">Histórico</button>${can('ocorrencia')&&!['RESOLVIDA','CANCELADA'].includes(r.status)?`${r.status==='ABERTA'?`<button class="b" onclick="dlgOcSt('${r.id}','EM TRATATIVA')">Tratar</button>`:''}<button class="b ok" onclick="dlgOcSt('${r.id}','RESOLVIDA')">Resolver</button><button class="b" onclick="dlgOcSt('${r.id}','CANCELADA')">Cancelar</button>`:''}${can('ocorrencia')&&r.status!=='CANCELADA'?`<button class="b" onclick="dlgOcEd('${r.id}')">Editar</button>`:''}${can('ocorrencia')&&r.status==='RESOLVIDA'?`<button class="b" onclick="dlgOcSt('${r.id}','CANCELADA')">Cancelar</button>`:''}</div></td></tr>`).join('')||'<tr><td colspan=8 class="mut" style="padding:24px;text-align:center">Sem ocorrências.</td></tr>'}</tbody></table></div>`;
   if(hasFocus){const e=$('#ocq');e.focus();e.setSelectionRange(e.value.length,e.value.length)}}
 function dlgOcSt(id,st){const r=S.ocRows.find(x=>x.id===id);
   dlg(`<div class="dh">${st==='EM TRATATIVA'?'Registrar tratativa':st==='RESOLVIDA'?'Resolver ocorrência':'Cancelar ocorrência'} ${id} — NF ${esc(r.nf)}</div><div class="db"><p class="mut">${esc(r.tipo)} · ${esc(trunc(r.desc,160))}</p><label class="mut">Observação (obrigatória) — o que foi feito${st==='RESOLVIDA'?' para resolver':''}?</label><textarea id="os_obs" rows=4 style="width:100%"></textarea><div id="derr"></div></div><div class="df"><button class="b" onclick="closeDlg()">Voltar</button><button class="b ${st==='RESOLVIDA'?'ok':'pri'}" onclick="okOcSt('${id}','${st}',this)">Confirmar</button></div>`)}
 async function okOcSt(id,st,btn){busy(btn,1);try{await api(`/ocorrencias/${id}/status`,'POST',{status:st,obs:g('os_obs')});closeDlg();toast(id+': '+st);ocView()}catch(e){busy(btn,0);showErr(e)}}
+function dlgOcEd(id){const r=S.ocRows.find(x=>x.id===id);
+  dlg(`<div class="dh">Editar ocorrência ${id} — NF ${esc(r.nf)}</div><div class="db"><p class="mut">Nada é apagado: o que mudou e o motivo ficam no histórico.</p><div class="g">
+   <label>Tipo${sel('o_tipo',B.tipos_oc,r.tipo,1)}</label><label>Gravidade${sel('o_grav',B.gravidades,r.grav)}</label><label>Prazo<input id="o_prazo" type="date" value="${r.prazo||''}"></label>
+   <label class="wf">Descrição<textarea id="o_desc" rows=3>${esc(r.desc)}</textarea></label><label class="wf">Ação imediata<input id="o_acao" value="${esc(r.acao)}"></label><label class="wf">Link da evidência<input id="o_link" value="${esc(r.link)}"></label>
+   <label class="wf">Motivo da edição (obrigatório)<input id="o_mot"></label></div><div id="derr"></div></div><div class="df"><button class="b" onclick="closeDlg()">Voltar</button><button class="b pri" onclick="okOcEd('${id}',this)">Salvar</button></div>`)}
+async function okOcEd(id,btn){busy(btn,1);try{await api('/ocorrencias/'+id,'PUT',{tipo:g('o_tipo'),grav:g('o_grav'),prazo:g('o_prazo'),desc:g('o_desc'),acao:g('o_acao'),link:g('o_link'),motivo:g('o_mot')});closeDlg();toast(id+' atualizada');ocView()}catch(e){busy(btn,0);showErr(e)}}
 async function dlgOcHist(id){const j=await api(`/ocorrencias/${id}/hist`);const r=S.ocRows.find(x=>x.id===id);
   dlg(`<div class="dh">Histórico da ocorrência ${id} — NF ${esc(r.nf)}</div><div class="db"><div class="tl">${j.rows.map(h=>`<div class="tli"><div>${bd(h.status)} <b>${esc(h.user)}</b> <span class="mut">${esc(h.quando)}</span></div><div>${esc(h.obs)}</div></div>`).join('')}</div></div><div class="df"><button class="b" onclick="closeDlg()">Fechar</button></div>`)}
 function dlgOc(idag){const r=idag?find(idag):null;
@@ -659,10 +696,10 @@ function drawEmp(){const q=S.eq.toLowerCase().trim(),G=groupEmp(S.erows).filter(
   const hasFocus=document.activeElement&&document.activeElement.id==='eqi';S.eopen=S.eopen||{};
   $('#main').innerHTML=`<div class="bar"><span class="srch" style="min-width:300px"><input id="eqi" placeholder="Pesquisar empenho, fornecedor, item, projeto…" value="${esc(S.eq)}" oninput="S.eq=this.value;clearTimeout(S.t);S.t=setTimeout(drawEmp,200)"></span>
    <select onchange="S.es=this.value;drawEmp()"><option value="">Todas as situações</option>${['ABERTO','PARCIAL','CONCLUÍDO','EXCEDIDO'].map(s=>`<option ${S.es===s?'selected':''}>${s}</option>`).join('')}</select><span class="sp"></span><span class="mut">${G.length} empenho(s)</span>${can('empenho')?'<button class="b pri" onclick="dlgEmp()">+ Cadastrar empenho</button>':''}</div>
-  <div class="tw tall"><table class="dense"><thead><tr><th></th><th>Empenho</th><th>Projeto</th><th>Fornecedor</th><th class="num">Itens</th><th class="num">Valor total</th><th>Consumido</th><th>Situação</th><th></th></tr></thead><tbody>
+  <div class="tw tall"><table class="dense"><thead><tr><th></th><th>Empenho</th><th>Projeto</th><th>Fornecedor</th><th class="num">Itens</th><th class="num">Valor total</th><th title="Recebido + agendado">Consumido + agendado</th><th>Situação</th><th></th></tr></thead><tbody>
   ${G.map(g=>{const o=S.eopen[g.emp];return `<tr class="eh" onclick="S.eopen['${g.emp}']=!S.eopen['${g.emp}'];drawEmp()"><td>${o?'▾':'▸'}</td><td><b>${esc(g.emp)}</b><div class="mut sm">${fmtD(g.data)}</div></td><td>${pj(g.proj)}</td><td>${esc(g.forn)}</td><td class="num">${g.items.length}</td><td class="num">${brl(g.vtotal)}</td><td style="min-width:130px">${Math.round(g.pct*100)}% <span class="mut sm">${brl(g.vcons)}</span><div class="bar1" style="width:${Math.min(100,g.pct*100)}%"></div></td><td>${bd(g.sit)}${g.divs?` <span class="ocb dv" title="${g.divs} NF(s) com divergência aceita">≠ ${g.divs}</span>`:''}</td>
    <td onclick="event.stopPropagation()">${can('empenho')?`<button class="b" onclick="dlgEmp('${g.emp}')">+ itens</button>`:''}</td></tr>
-   ${o?`<tr><td></td><td colspan=8 style="padding:0"><table class="dense sub"><thead><tr><th>Item</th><th class="num">Empenhado</th><th class="num">Consumido</th><th class="num">Saldo</th><th>%</th><th class="num">Valor unit.</th><th class="num">Valor total</th><th>Situação</th><th></th></tr></thead><tbody>${g.items.map(r=>`<tr><td>${esc(r.cod)} - ${esc(trunc(r.desc,46))}</td><td class="num">${qn(r.qtd)}</td><td class="num">${qn(r.consumido)}</td><td class="num"><b>${qn(r.saldo)}</b></td><td style="min-width:80px">${Math.round(r.pct*100)}%<div class="bar1" style="width:${Math.min(100,r.pct*100)}%"></div></td><td class="num">${brl(r.vunit)}</td><td class="num">${brl(r.vtotal)}</td><td>${bd(r.situacao)}${r.divs?` <span class="ocb dv">≠ ${r.divs}</span>`:''}</td>
+   ${o?`<tr><td></td><td colspan=8 style="padding:0"><table class="dense sub"><thead><tr><th>Item</th><th class="num">Empenhado</th><th class="num">Recebido</th><th class="num" title="Reservado por NFs agendadas, ainda não recebidas">Agendado</th><th class="num">Saldo livre</th><th>%</th><th class="num">Valor unit.</th><th class="num">Valor total</th><th>Situação</th><th></th></tr></thead><tbody>${g.items.map(r=>`<tr><td>${esc(r.cod)} - ${esc(trunc(r.desc,46))}</td><td class="num">${qn(r.qtd)}</td><td class="num">${qn(r.recebido)}</td><td class="num">${r.agendado>0?`<b style="color:#c76a00">${qn(r.agendado)}</b>`:'<span class="mut">0</span>'}</td><td class="num"><b style="${r.saldo<0?'color:#dc2626':''}">${qn(r.saldo)}</b></td><td style="min-width:80px">${Math.round(r.pct*100)}%<div class="bar1" style="width:${Math.min(100,r.pct*100)}%"></div></td><td class="num">${brl(r.vunit)}</td><td class="num">${brl(r.vtotal)}</td><td>${bd(r.situacao)}${r.divs?` <span class="ocb dv">≠ ${r.divs}</span>`:''}</td>
       <td><div class="act"><button class="ib i-rec" title="NFs deste item" onclick="dlgEmpNfs('${r.emp}','${esc(r.cod)}')">🧾</button>${can('empenho')?`<button class="ib i-edit" title="Editar quantidade/valor" onclick="dlgEmpItem('${r.emp}','${esc(r.cod)}')">✏️</button>`:''}${can('excluir')?`<button class="ib i-del" title="Excluir item" onclick="dlgEmpDel('${r.emp}','${esc(r.cod)}')">🗑️</button>`:''}</div></td></tr>`).join('')}</tbody></table></td></tr>`:''}`}).join('')||'<tr><td colspan=9 class="mut" style="padding:24px;text-align:center">Nenhum empenho cadastrado.</td></tr>'}</tbody></table></div>`;
   if(hasFocus){const e=$('#eqi');e.focus();e.setSelectionRange(e.value.length,e.value.length)}}
 /* cadastro de empenho com vários itens (também usado pelo botão + do agendamento, em janela sobreposta) */
@@ -712,9 +749,9 @@ function pnlRow(r){const [sb,sf]=PST[r.status]||['#e5e7eb','#111'];
 const sum3=L=>[L.length,L.reduce((a,r)=>a+(+r.vol||0),0),L.reduce((a,r)=>a+(+r.pal||0),0)];
 function pnlTot(t,L,cls){const [n,v,p]=sum3(L);return `<tr class="${cls}"><td colspan="14" class="ptl">${t}</td><td class="pn1">${n}</td><td class="pn1">${qn(v)}</td><td class="pn1">${qn(p)}</td></tr>`}
 async function pnlView(){S.pd=S.pd||B.today;S.pg=S.pg||'';
-  $('#main').innerHTML=`<div class="pgh"><div><h2>Painel Operacional <span class="live"><i></i>ao vivo</span></h2><p id="pinfo">Carregando…</p></div>
-   <div class="bar" style="margin:0"><button class="b" onclick="pnlDia(-1)">‹</button><input type="date" id="pdt" value="${S.pd}" onchange="S.pd=this.value;pnlLoad()"><button class="b" onclick="pnlDia(1)">›</button><button class="b" onclick="S.pd=B.today;pnlLoad()">Hoje</button>
-   <label class="chk"><input type="checkbox" ${S.pg?'checked':''} onchange="S.pg=this.checked?'1':'';pnlDraw()"> Agrupar por conferente</label></div></div>
+  $('#main').innerHTML=`<div class="phero"><div class="ph1"><div class="pht"><span class="phk">PAINEL OPERACIONAL</span><span class="live"><i></i>ao vivo</span></div><h2 id="pday">—</h2><div id="pinfo" class="phc">Carregando…</div></div>
+   <div class="ph2"><div class="pnav"><button onclick="pnlDia(-1)" title="Dia anterior">‹</button><input type="date" id="pdt" value="${S.pd}" onchange="S.pd=this.value;pnlLoad()"><button onclick="pnlDia(1)" title="Próximo dia">›</button></div>
+   <button class="phb" onclick="S.pd=B.today;pnlLoad()">Hoje</button><label class="phg"><input type="checkbox" ${S.pg?'checked':''} onchange="S.pg=this.checked?'1':'';pnlDraw()"> Agrupar por conferente</label></div></div>
    <div id="pdocas"></div><div id="pchips" class="legend" style="gap:6px;margin:12px 0"></div><div class="tw ptw"><table class="pt" id="ptab"></table></div>`;
   await pnlLoad()}
 function pnlDia(n){const d=new Date(S.pd+'T12:00:00');d.setDate(d.getDate()+n);S.pd=iso(d);pnlLoad()}
@@ -722,7 +759,8 @@ async function pnlLoad(quiet){const pe=$('#pdt');if(pe&&pe.value!==S.pd)pe.value
 function pnlDraw(){if(view!=='pnl')return;const R=S.prow||[],f=S.pf||'',L=f?R.filter(r=>r.status===f):R;
   const mxw=Math.max(0,...R.filter(r=>r.status==='RECEPÇÃO'&&r.espera!=='').map(r=>r.espera));
   const cnt={};R.forEach(r=>cnt[r.status]=(cnt[r.status]||0)+1);
-  $('#pinfo').textContent=`${DIAS[new Date(S.pd+'T12:00:00').getDay()]}, ${fmtD(S.pd)} · ${R.length} NF(s)${mxw?' · maior espera '+hhmm(mxw):''} · atualizado às ${S.pnow}`;
+  $('#pday').textContent=`${DIAS[new Date(S.pd+'T12:00:00').getDay()]}, ${fmtD(S.pd)}`;const fp=(S.fer||{})[S.pd];
+  $('#pinfo').innerHTML=`<span><b>${R.length}</b> NF(s)</span>${mxw?`<span>maior espera <b>${hhmm(mxw)}</b></span>`:''}<span>atualizado às <b>${S.pnow}</b></span>${fp?`<span class="phf">📌 ${esc(fp.nome)}</span>`:''}`;
   $('#pdocas').innerHTML=`<div class="dk">${B.galpoes.map(g=>`<div class="dkg"><h6>${esc(g.nome)}</h6><div class="dkr">${g.docas.map(d=>{const o=(S.pocup||{})[d];return `<div class="dkt ${o?'occ':''}" title="${esc(d)}${o?' — '+esc(o.forn)+' · NF '+esc(o.nf):' — livre'}"><b>${d.split('Doca ')[1]}</b><span>${o?esc(trunc(o.forn,14)):'livre'}</span></div>`}).join('')}</div></div>`).join('')}</div>`;
   $('#pchips').innerHTML=`<span class="fchip ${!f?'on':''}" onclick="S.pf='';pnlDraw()">Todos ${R.length}</span>`+Object.entries(cnt).map(([k,v])=>`<span class="fchip ${f===k?'on':''}" onclick="S.pf=S.pf==='${k}'?'':'${k}';pnlDraw()">${bd(k)} ${v}</span>`).join('');
   const H=['Hora<br>chegou','Fornecedor','Transp','Status','Doca','Técnico(a)','Conferente','Fim','Agendado','Galpão B?','Projeto','Tempo<br>espera','CRT','Motorista',"NF's",'Volumes','Paletes'];
@@ -736,19 +774,22 @@ function pnlDraw(){if(view!=='pnl')return;const R=S.prow||[],f=S.pf||'',L=f?R.fi
 const MESN=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'],DSEM=['SEGUNDA','TERÇA','QUARTA','QUINTA','SEXTA','SÁBADO','DOMINGO'];
 async function consView(){S.cm=S.cm||B.today.slice(0,7);
   $('#main').innerHTML=`<div class="pgh"><div><h2>Consolidado</h2><p id="cinfo">Carregando…</p></div>
-   <div class="bar" style="margin:0"><button class="b" onclick="consMes(-1)">‹</button><input type="month" id="cmes" value="${S.cm}" onchange="S.cm=this.value;consLoad()"><button class="b" onclick="consMes(1)">›</button><button class="b" onclick="S.cm=B.today.slice(0,7);consLoad()">Hoje</button></div></div>
+   <div class="bar" style="margin:0"><button class="b" onclick="consMes(-1)">‹</button><input type="month" id="cmes" value="${S.cm}" onchange="S.cm=this.value;consLoad()"><button class="b" onclick="consMes(1)">›</button><button class="b" onclick="S.cm=B.today.slice(0,7);consLoad()">Hoje</button>${can('feriados')?`<button class="b" onclick="dlgFer()">+ Feriado / marcação</button>`:''}</div></div>
    <div class="tw ptw"><table class="pt ct" id="ctab"></table></div>
-   <div class="legend" style="margin-top:12px;gap:14px"><span><b class="lgd" style="background:#d6f0f2"></b>Fim de semana</span><span><b class="lgd" style="background:#d3efdc"></b>Hoje</span><span><b class="lgd" style="background:#ffe3a8"></b>Acima de 80% da capacidade</span><span><b class="lgd" style="background:#ffc9c9"></b>Acima da capacidade</span><span class="mut">Clique no dia para abrir no calendário</span></div>`;
+   <div class="legend" style="margin-top:12px;gap:14px"><span><b class="lgd" style="background:#d6f0f2"></b>Fim de semana</span><span><b class="lgd" style="background:#d3efdc"></b>Hoje</span><span><b class="lgd" style="background:#ffe3a8"></b>Acima de 80% da capacidade</span><span><b class="lgd" style="background:#ffc9c9"></b>Acima da capacidade</span><span><b class="lgd" style="background:#e9d5ff"></b>Feriado / dia marcado (só indicação, sem trava)</span><span class="mut">Clique no dia para abrir no calendário</span></div>`;
   await consLoad()}
 function consMes(n){const [y,m]=S.cm.split('-').map(Number);S.cm=iso(new Date(y,m-1+n,1)).slice(0,7);consLoad()}
 async function consLoad(){const e=$('#cmes');if(e&&e.value!==S.cm)e.value=S.cm;if(!S.cm)return;try{consDraw(await api('/consolidado?mes='+S.cm))}catch(x){showErr(x)}}
 function consDraw(j){const T={nfs:0,vol:0,nf_k:0,vol_k:0,nf_b:0,vol_b:0,pal:0,rec:0,vol_rec:0},[y,m]=j.mes.split('-').map(Number);
   const H=[['Dia','#3d3d3d'],['Data','#3d3d3d'],['NFs prog.','#6aa84f'],['Volumes','#222'],['NF K','#34a853'],['Vol. K','#34a853'],['NF B','#46bdc6'],['Vol. B','#46bdc6'],['Paletes','#3d3d3d'],['NFs recebidas','#0b2a55'],['Vol. recebidos','#0b2a55']];
   const body=j.rows.map(r=>{Object.keys(T).forEach(k=>T[k]+=r[k]);const lot=Math.max(j.max_p>0?r.pal/j.max_p:0,j.max_v>0?r.nfs/j.max_v:0);
-    const cl=r.data===B.today?'ctd':lot>1?'ccr':lot>=.8?'cam':r.dow>=5?'cwk':'',z=v=>v?nf0(v):'<span class="mut">0</span>';
-    return `<tr class="${cl}" onclick="consAbrir('${r.data}')"><td class="cdw">${DSEM[r.dow]}</td><td class="cdt">${fmtD(r.data)}</td><td>${z(r.nfs)}</td><td>${z(r.vol)}</td><td>${z(r.nf_k)}</td><td>${z(r.vol_k)}</td><td>${z(r.nf_b)}</td><td>${z(r.vol_b)}</td><td>${z(r.pal)}</td><td>${z(r.rec)}</td><td>${z(r.vol_rec)}</td></tr>`}).join('');
+    const cl=r.fer?'cfe':r.data===B.today?'ctd':lot>1?'ccr':lot>=.8?'cam':r.dow>=5?'cwk':'',z=v=>v?nf0(v):'<span class="mut">0</span>';
+    return `<tr class="${cl}" onclick="consAbrir('${r.data}')"><td class="cdw">${DSEM[r.dow]}</td><td class="cdt">${fmtD(r.data)}${r.fer?`<div class="fetag" title="Apenas indicação: o sistema não bloqueia agendamentos">📌 ${esc(trunc(r.fer.nome,22))}${can('feriados')?` <a title="Remover marcação" onclick="event.stopPropagation();ferDel('${r.data}')">✕</a>`:''}</div>`:''}</td><td>${z(r.nfs)}</td><td>${z(r.vol)}</td><td>${z(r.nf_k)}</td><td>${z(r.vol_k)}</td><td>${z(r.nf_b)}</td><td>${z(r.vol_b)}</td><td>${z(r.pal)}</td><td>${z(r.rec)}</td><td>${z(r.vol_rec)}</td></tr>`}).join('');
   $('#ctab').innerHTML=`<thead><tr>${H.map(([t,c])=>`<th style="background:${c};color:#fff">${t}</th>`).join('')}</tr></thead><tbody>${body}</tbody><tfoot><tr><td colspan="2">Total do mês</td>${['nfs','vol','nf_k','vol_k','nf_b','vol_b','pal','rec','vol_rec'].map(k=>`<td>${nf0(T[k])}</td>`).join('')}</tr></tfoot>`;
   $('#cinfo').textContent=`${MESN[m-1]} de ${y} · ${nf0(T.nfs)} NFs · ${nf0(T.vol)} volumes · ${nf0(T.pal)} paletes`}
+function dlgFer(d){dlg(`<div class="dh">Marcar dia</div><div class="db"><p class="mut">Só uma indicação visual de que não é recomendado agendar nesse dia. O sistema <b>não bloqueia</b> nenhum agendamento.</p><div class="g"><label>Data<input id="fe_d" type="date" value="${d||S.cm+'-01'}"></label><label>Tipo<select id="fe_t"><option>FERIADO</option><option>SEM AGENDAMENTO</option><option>OUTRO</option></select></label><label class="wf">Descrição<input id="fe_n" maxlength="60" placeholder="Ex.: Natal, inventário, manutenção…"></label></div><div id="derr"></div></div><div class="df"><button class="b" onclick="closeDlg()">Cancelar</button><button class="b pri" onclick="ferSave(this)">Marcar</button></div>`)}
+async function ferSave(btn){busy(btn,1);try{await api('/feriados','POST',{data:g('fe_d'),tipo:g('fe_t'),nome:g('fe_n')});closeDlg();toast('Dia marcado');S.vtok='';consLoad()}catch(e){busy(btn,0);showErr(e)}}
+async function ferDel(d){try{await api('/feriados/'+d,'DELETE');toast('Marcação removida');S.vtok='';consLoad()}catch(e){showErr(e)}}
 function consAbrir(d){const [y,m]=d.split('-');S.sel=d;S.cal={y:+y,m:+m-1};view='cal';S.vtok='';nav();render()}
 /* ------------------------------------------------ VIDA ÚTIL (3 cálculos independentes; só calcula, não grava) */
 const DAY=86400000, pd=v=>v?Date.UTC(+v.slice(0,4),+v.slice(5,7)-1,+v.slice(8,10)):null, dd=(a,b)=>Math.round((b-a)/DAY);
@@ -880,6 +921,24 @@ async function dashView(){const hoje=B.today;S.de=S.de||hoje.slice(0,8)+'01';S.a
   ${pnl('Tipo de NF',donut(tipo,d.total,'NFs'))}${pnl('NFs por projeto',hbars(proj))}${pnl('NFs por macro',hbars(macro))}
   ${pnl('Tempos médios',hbars(tempos,v=>mm(v)||'0'))}${pnl('Taxa de conclusão',`<div class="rgs">${ring(pctOk,'#12a150','Concluídas')}${ring(d.noshow_pct,'#dc2626','No-show')}${ring(d.total?d.nfs_div/d.total:0,'#ffb81c','Com divergência')}</div>`)}
   ${pnl('Maiores fornecedores',hbars(d.por_forn.map(x=>({n:x.nome,v:x.agend}))))}${pnl('Transportadoras',hbars(d.por_transp.map(x=>({n:x.nome,v:x.agend}))))}</div>`}
-init().catch(e=>{if(e.message!=='login')$('#main').innerHTML=`<div class="err">${esc(e.message)}</div>`});
+/* ---- mini chat temporário (mensagens somem 8 h após o envio) */
+const CH={open:false,rows:[],seen:0,eu:'',init:false,emo:['😀','😂','😉','👍','🙏','👏','🎉','❤️','🚚','📦','⏰','✅','⚠️','❓','🔥','😅']};
+const chKey=()=>'r360_chat_seen_'+(B&&B.user?B.user.usuario:'');
+function chatBoot(){if(!can('chat')||$('#chatfab'))return;try{CH.seen=+localStorage.getItem(chKey())||0}catch(e){}
+  const w=document.createElement('div');w.className='noprt';w.innerHTML=`<button id="chatfab" onclick="chatToggle()" title="Mini chat"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><i id="chbadge" hidden>0</i></button>
+   <div id="chatbox" hidden><div class="chh"><b>💬 Chat da equipe</b><span class="mut">some após 8 h</span><button onclick="chatToggle()" title="Fechar">✕</button></div><div id="chmsgs"></div>
+   <div class="chemo">${CH.emo.map(e=>`<button onclick="chatEmo('${e}')">${e}</button>`).join('')}</div><div class="chin"><input id="chtxt" maxlength="500" placeholder="Escreva uma mensagem…" autocomplete="off" onkeydown="if(event.key==='Enter')chatSend()"><button onclick="chatSend()">Enviar</button></div></div>`;document.body.appendChild(w);
+  chatPoll();setInterval(()=>{if(!document.hidden)chatPoll()},CH.open?3000:7000)}
+function chatToggle(){CH.open=!CH.open;$('#chatbox').hidden=!CH.open;if(CH.open){chatDraw();chatSeen();setTimeout(()=>{const i=$('#chtxt');if(i)i.focus()},50)}}
+function chatSeen(){const m=Math.max(0,...CH.rows.map(r=>r.ts));CH.seen=Math.max(CH.seen,m);try{localStorage.setItem(chKey(),CH.seen)}catch(e){}chatBadge()}
+function chatUnread(){return CH.rows.filter(r=>r.user!==CH.eu&&r.ts>CH.seen).length}
+function chatBadge(){const n=chatUnread(),b=$('#chbadge'),f=$('#chatfab');if(!b)return;b.hidden=!n;b.textContent=n>9?'9+':n;f.classList.toggle('pulse',n>0);document.title=(n?`(${n}) `:'')+document.title.replace(/^\(\d+\) /,'')}
+async function chatPoll(){try{const j=await api('/chat');const antes=chatUnread();CH.rows=j.rows;CH.eu=j.eu;const n=chatUnread();
+  if(CH.open){chatDraw();chatSeen()}else{chatBadge();if(CH.init&&n>antes){const u=CH.rows.filter(r=>r.user!==CH.eu&&r.ts>CH.seen).pop();toast('💬 '+u.nome+': '+trunc(u.texto,50))}}CH.init=true}catch(e){}}
+function chatDraw(){const b=$('#chmsgs');if(!b)return;const fim=b.scrollTop+b.clientHeight>=b.scrollHeight-40;
+  b.innerHTML=CH.rows.map(r=>`<div class="cm ${r.user===CH.eu?'me':''}"><small>${r.user===CH.eu?'Você':esc(r.nome||r.user)} · ${r.hora}</small><div>${esc(r.texto)}</div></div>`).join('')||'<p class="mut" style="text-align:center;margin:30px 10px">Nenhuma mensagem. Diga um oi 👋</p>';if(fim||!b._d)b.scrollTop=b.scrollHeight;b._d=1}
+function chatEmo(e){const i=$('#chtxt');i.value+=e;i.focus()}
+async function chatSend(){const i=$('#chtxt'),t=i.value.trim();if(!t)return;i.value='';try{await api('/chat','POST',{texto:t});await chatPoll()}catch(e){toast(e.message,1);i.value=t}}
+init().then(()=>chatBoot()).catch(e=>{if(e.message!=='login')$('#main').innerHTML=`<div class="err">${esc(e.message)}</div>`});
 
 </script></body></html>

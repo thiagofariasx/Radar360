@@ -51,13 +51,15 @@ SPECS = {
     "ITENS": ["cod", "desc", "ativo"],
     "NF_ITENS": ["id", "emp", "cod", "desc", "qtd", "vunit", "vtotal", "div"],
 }
+SPECS["CHAT"] = ["id", "ts", "user", "nome", "texto"]
+SPECS["FERIADOS"] = ["data", "nome", "tipo", "por"]
 SPECS["AGENDAMENTOS_ARQ"] = SPECS["AGENDAMENTOS"]; SPECS["NF_ITENS_ARQ"] = SPECS["NF_ITENS"]
-HEADERS = {"EQUIPE": ["NOME", "FUNÇÃO", "ATIVO"], "PERMISSOES": ["PERMISSÃO", "TÉCNICO", "OPERADOR", "CLIENTE"], "NF_ITENS": ["ID DO AGENDAMENTO", "EMPENHO", "CÓDIGO", "DESCRIÇÃO", "QUANTIDADE", "VALOR UNIT.", "VALOR TOTAL", "DIVERGÊNCIA"], "OCORRENCIA_HIST": ["OCORRÊNCIA", "DATA/HORA", "USUÁRIO", "STATUS", "OBSERVAÇÃO"], "ITENS": ["CÓDIGO", "DESCRIÇÃO", "ATIVO"],
+HEADERS = {"CHAT": ["ID", "DATA/HORA", "USUÁRIO", "NOME", "MENSAGEM (apagada após 8 h)"], "FERIADOS": ["DATA", "DESCRIÇÃO", "TIPO", "CADASTRADO POR"], "EQUIPE": ["NOME", "FUNÇÃO", "ATIVO"], "PERMISSOES": ["PERMISSÃO", "TÉCNICO", "OPERADOR", "CLIENTE"], "NF_ITENS": ["ID DO AGENDAMENTO", "EMPENHO", "CÓDIGO", "DESCRIÇÃO", "QUANTIDADE", "VALOR UNIT.", "VALOR TOTAL", "DIVERGÊNCIA"], "OCORRENCIA_HIST": ["OCORRÊNCIA", "DATA/HORA", "USUÁRIO", "STATUS", "OBSERVAÇÃO"], "ITENS": ["CÓDIGO", "DESCRIÇÃO", "ATIVO"],
            "AUDITORIA": ["DATA/HORA", "USUÁRIO", "ABA", "ID DO REGISTRO", "CAMPO", "VALOR ANTERIOR", "VALOR NOVO", "AÇÃO", "REFERÊNCIA"]}
 MAXROW = {"NF_ITENS": 200000, "AGENDAMENTOS": 30000, "EMPENHOS": 5000, "AUDITORIA": 60000, "OCORRENCIA_HIST": 20000, "ITENS": 30000, "DOCAS": 31,
           "FORNECEDORES": 3000, "TRANSPORTADORAS": 3000, "USUARIOS": 201}
 RAW_TABS = {"CONFIG": (24, 80)}
-TTL = {"AGENDAMENTOS": 20, "NF_ITENS": 20, "CHAMADAS_DOCA": 15, "OCORRENCIAS": 20, "OCORRENCIA_HIST": 600, "USUARIOS": 20, "PERMISSOES": 20, "EQUIPE": 20, "EMPENHOS": 20, "VIDA_UTIL": 30, "AUDITORIA": 10 ** 9}
+TTL = {"CHAT": 6, "FERIADOS": 60, "AGENDAMENTOS": 20, "NF_ITENS": 20, "CHAMADAS_DOCA": 15, "OCORRENCIAS": 20, "OCORRENCIA_HIST": 600, "USUARIOS": 20, "PERMISSOES": 20, "EQUIPE": 20, "EMPENHOS": 20, "VIDA_UTIL": 30, "AUDITORIA": 10 ** 9}
 WINDOWED = {"AGENDAMENTOS", "NF_ITENS"}      # atualização parcial (só as linhas mais recentes); completa a cada FULL_REFRESH
 WINDOW, FULL_REFRESH = 1500, 1800
 TIPOS_EMP = {"NOTA FISCAL", "BONIFICAÇÃO"}   # só estes tipos usam empenho
@@ -83,6 +85,8 @@ PERMS = {
     "ocorrencia":    ("Registrar e tratar ocorrências", 1, 1, 1, 0, 0),
     "empenho":       ("Cadastrar e editar empenhos", 1, 1, 1, 0, 0),
     "cadastro":      ("Cadastrar fornecedores, transportadoras e itens", 1, 1, 1, 0, 0),
+    "feriados":      ("Marcar feriados / dias sem agendamento (apenas indicação)", 1, 1, 0, 0, 0),
+    "chat":          ("Usar o mini chat", 1, 1, 1, 1, 0),
     "financeiro":    ("Informar entrega ao financeiro ($)", 1, 1, 1, 0, 0),
     "agenda_hist":   ("Ver o histórico de cada agendamento", 1, 1, 1, 0, 0),
     "criticidade":   ("Alterar a criticidade do agendamento", 1, 1, 1, 1, 0),
@@ -601,6 +605,17 @@ def consumo_base():
         _CM["k"], _CM["m"] = k, m
     return _CM["m"]
 
+def consumo_split():
+    """(emp, item) -> recebido (concluído/coletado), agendado (reservado por NFs ainda em andamento) e as NFs que seguram o saldo."""
+    m = collections.defaultdict(lambda: {"rec": 0.0, "ag": 0.0, "nfs": []})
+    for a in db.rows("AGENDAMENTOS"):
+        if a["status"] in CONSOME:
+            for l in lines_of(a):
+                if l["emp"]:
+                    x = m[(norm_emp(l["emp"]), item_cod(l["cod"]))]; q = num(l["qtd"]); x["rec" if a["status"] in FECHADOS else "ag"] += q
+                    x["nfs"].append({"id": a["id"], "nf": a["nf"], "data": ser2date(a["data"]) if is_num(a["data"]) else "", "status": a["status"], "qtd": q})
+    return m
+
 def consumo_map(ignore=None):
     m = dict(consumo_base())
     if ignore:
@@ -611,7 +626,7 @@ def consumo_map(ignore=None):
     return m
 
 def empenhos_calc():
-    cm = consumo_base(); nfs = collections.Counter(); divs = collections.Counter()
+    cm = consumo_base(); nfs = collections.Counter(); divs = collections.Counter(); split = consumo_split()
     for a in db.rows("AGENDAMENTOS"):
         if a["status"] in CONSOME:
             for l in lines_of(a):
@@ -621,7 +636,7 @@ def empenhos_calc():
     out = []
     for r in db.rows("EMPENHOS"):
         k = (r["emp"], item_cod(r["cod"])); q, vu, used = num(r["qtd"]), num(r["vunit"]), cm.get(k, 0.0); saldo = q - used
-        o = pub(r); o.update(consumido=used, saldo=saldo, pct=round(used / q, 4) if q else 0, vtotal=round(q * vu, 2), vconsumido=round(used * vu, 2), nfs=nfs.get(k, 0), divs=divs.get(k, 0),
+        o = pub(r); sp = split.get(k, {"rec": 0.0, "ag": 0.0}); o.update(recebido=sp["rec"], agendado=sp["ag"], consumido=used, saldo=saldo, pct=round(used / q, 4) if q else 0, vtotal=round(q * vu, 2), vconsumido=round(used * vu, 2), nfs=nfs.get(k, 0), divs=divs.get(k, 0),
                              situacao="EXCEDIDO" if saldo < -1e-9 else "CONCLUÍDO" if abs(saldo) < 1e-9 else "ABERTO" if used == 0 else "PARCIAL")
         out.append(o)
     return out
@@ -663,7 +678,9 @@ def validar_nf(rec, lines, ignore):
             if not it: ld.append(f"Item {cod} não consta no empenho {emp}")
             else:
                 used = cm.get((emp, cod), 0.0); saldo = num(it["qtd"]) - used; qin[cod] = q
-                if q > saldo + 1e-9: ld.append(f"Item {cod}: quantidade {fnum(q)} excede o saldo ({fnum(saldo)}; empenhado {fnum(it['qtd'])}, já consumido {fnum(used)})")
+                if q > saldo + 1e-9:
+                    sp = consumo_split().get((emp, cod), {"rec": 0.0, "ag": 0.0, "nfs": []}); outras = ", ".join(sorted({str(n["nf"]) for n in sp["nfs"] if n["id"] != ignore and n["status"] not in FECHADOS}))[:80]
+                    ld.append(f"Item {cod}: EXCESSO — quantidade {fnum(q)} acima do saldo livre ({fnum(saldo)}); empenhado {fnum(it['qtd'])}, recebido {fnum(sp['rec'])}, já agendado {fnum(sp['ag'])}" + (f" (NFs {outras})" if outras else ""))
                 if abs(num(v) - num(it["vunit"])) > 0.0049:
                     ld.append(f"Item {cod}: valor unitário R$ {fmoney(v)} difere do empenho R$ {fmoney(it['vunit'])} (total R$ {fmoney(q * num(v))} contra R$ {fmoney(q * num(it['vunit']))})")
         ref = it or c or {}
@@ -780,11 +797,41 @@ def oc_counts():
         if o["status"] in ("ABERTA", "EM TRATATIVA") and o["idag"] != "": m[o["idag"]] += 1
     return m
 
+def feriados_list(de="", ate=""):
+    return [{"data": ser2date(r["data"]), "nome": r["nome"], "tipo": r["tipo"]} for r in db.rows("FERIADOS")
+            if is_num(r["data"]) and (de == "" or ate == "" or de <= r["data"] <= ate)]
+
+@app.route("/api/feriados", methods=["POST"])
+@api("feriados")
+def feriado_set():
+    b, u = body(), cur(); d = date2ser(b.get("data")); nome = clean(str(b.get("nome", ""))).strip()[:60]
+    tipo = b.get("tipo") if b.get("tipo") in ("FERIADO", "SEM AGENDAMENTO", "OUTRO") else "FERIADO"
+    if d == "": raise ApiError("Informe a data.")
+    if not nome: raise ApiError("Escreva uma descrição curta (ex.: Natal).")
+    with db.lock:
+        ex = next((r for r in db.rows("FERIADOS") if is_num(r["data"]) and int(r["data"]) == int(d)), None)
+        rec = {"data": int(d), "nome": nome, "tipo": tipo, "por": u["usuario"]}
+        if ex: db.save("FERIADOS", rec, ex["_row"])
+        else: db.add("FERIADOS", rec)
+    audit(u, "FERIADOS", ser2date(d), {}, "MARCAR DIA", f"{tipo}: {nome}")
+    return jsonify(ok=True)
+
+@app.route("/api/feriados/<dia>", methods=["DELETE"])
+@api("feriados")
+def feriado_del(dia):
+    u = cur(); d = date2ser(dia)
+    with db.lock:
+        ex = next((r for r in db.rows("FERIADOS") if d != "" and is_num(r["data"]) and int(r["data"]) == int(d)), None)
+        if not ex: raise ApiError("Esse dia não está marcado.", 404)
+        db.save("FERIADOS", {}, ex["_row"])
+    audit(u, "FERIADOS", dia, {}, "DESMARCAR DIA", f"{ex['tipo']}: {ex['nome']}")
+    return jsonify(ok=True)
+
 @app.route("/api/agenda")
 @api()
 def agenda_list():
     de, ate = date2ser(request.args.get("de") or request.args.get("date")), date2ser(request.args.get("ate") or request.args.get("date")); arq = request.args.get("arq") == "1"
-    token = f"{db.ver('AGENDAMENTOS', 'OCORRENCIAS', 'NF_ITENS')}-{now():%H%M}-{de}-{ate}-{int(arq)}"
+    token = f"{db.ver('AGENDAMENTOS', 'OCORRENCIAS', 'NF_ITENS', 'FERIADOS')}-{now():%H%M}-{de}-{ate}-{int(arq)}"
     if request.args.get("v") == token: return jsonify(unchanged=True, v=token, pend=db.pending())
     cfg = db.config(); oc = oc_counts(); inr = lambda r: de != "" and ate != "" and is_num(r["data"]) and de <= r["data"] <= ate
     sel = [full(r, cfg, oc) for r in db.rows("AGENDAMENTOS") if inr(r)]
@@ -792,7 +839,7 @@ def agenda_list():
         for r in db.read_extra("AGENDAMENTOS_ARQ", "AGENDAMENTOS"):
             if inr(r): o = pub(r); o.update(derive(r, cfg)); o.update(oc=0, n_itens=0, arq=True); sel.append(o)
     sel.sort(key=lambda r: (r["data"], r["id"]))
-    return jsonify(rows=sel, v=token, pend=db.pending(), err=db.err)
+    return jsonify(rows=sel, v=token, pend=db.pending(), err=db.err, feriados=feriados_list(de, ate))
 
 @app.route("/api/status")
 @api()
@@ -824,6 +871,30 @@ def buscar():
     found.sort(key=lambda r: (r["data"], r["id"]), reverse=True)
     return jsonify(rows=found[:400], total=len(found), nao_encontradas=[" ".join(g) for i, g in enumerate(grupos) if i not in hit])
 
+CHAT_HORAS = 8
+@app.route("/api/chat")
+@api("chat")
+def chat_list():
+    lim = now_ts() - CHAT_HORAS / 24
+    rows = sorted((r for r in db.rows("CHAT") if is_num(r["ts"]) and r["ts"] >= lim), key=lambda r: r["id"] if is_num(r["id"]) else 0)[-200:]
+    return jsonify(rows=[{"id": r["id"], "user": r["user"], "nome": r["nome"], "texto": r["texto"], "hora": ts2str(r["ts"])[-5:], "dia": ts2str(r["ts"])[:5], "ts": r["ts"]} for r in rows], horas=CHAT_HORAS, eu=cur()["usuario"])
+
+@app.route("/api/chat", methods=["POST"])
+@api("chat")
+def chat_send():
+    u = cur(); t = clean(str(body().get("texto", ""))).strip()[:500]
+    if not t: raise ApiError("Escreva a mensagem.")
+    with db.lock:
+        ids = [r["id"] for r in db.rows("CHAT") if is_num(r["id"])]; nid = (max(ids) if ids else 0) + 1
+        db.add("CHAT", {"id": nid, "ts": now_ts(), "user": u["usuario"], "nome": u["nome"], "texto": t})
+    return jsonify(ok=True, id=nid)
+
+def chat_purge():
+    lim = now_ts() - CHAT_HORAS / 24
+    with db.lock:
+        for r in list(db.rows("CHAT")):
+            if not is_num(r["ts"]) or r["ts"] < lim: db.save("CHAT", {}, r["_row"])
+
 SISTEMA = {"usuario": "SISTEMA", "nome": "Sistema", "perfil": "ADM"}
 def auto_faltou():
     """Dia encerrado e a NF não chegou: passa sozinha para FALTOU (registrado no histórico)."""
@@ -840,6 +911,8 @@ def _sweeper():
     while True:
         try: auto_faltou()
         except Exception as e: app.logger.warning("auto_faltou: %s", e)
+        try: chat_purge()
+        except Exception as e: app.logger.warning("chat_purge: %s", e)
         time.sleep(300)
 
 @app.route("/api/consolidado")
@@ -857,13 +930,15 @@ def consolidado():
         x = dias[int(r["data"])]; v = num(r["vol"]); b = str(r["galpb"]).upper() == "SIM"
         x["nfs"] += 1; x["vol"] += v; x["pal"] += num(r["pal"]); x["nf_b" if b else "nf_k"] += 1; x["vol_b" if b else "vol_k"] += v
         if r["status"] in FECHADOS: x["rec"] += 1; x["vol_rec"] += v
-    rows = [dict(data=ser2date(d), dow=dt.date(1899, 12, 30).__add__(dt.timedelta(days=d)).weekday(), **x) for d, x in dias.items()]
+    fer = {f["data"]: f for f in feriados_list()}
+    rows = [dict(data=ser2date(d), dow=dt.date(1899, 12, 30).__add__(dt.timedelta(days=d)).weekday(), fer=fer.get(ser2date(d)), **x) for d, x in dias.items()]
     return jsonify(rows=rows, max_p=cfg["max_p"], max_v=cfg["max_v"], mes=mes)
 
 @app.route("/api/capacidade")
 @api()
 def cap_api():
-    return jsonify(cap=capacity(db.rows("AGENDAMENTOS"), db.config(), date2ser(request.args.get("data")), parse_in("pal", request.args.get("pal")), request.args.get("ignore")))
+    d = date2ser(request.args.get("data")); fer = next((f for f in feriados_list() if f["data"] == ser2date(d)), None) if d != "" else None
+    return jsonify(cap=capacity(db.rows("AGENDAMENTOS"), db.config(), d, parse_in("pal", request.args.get("pal")), request.args.get("ignore")), fer=fer)
 
 def check_new(rows, cfg, rec, ignore, forcar, user):
     cap = capacity(rows, cfg, rec["data"], rec["pal"], ignore)
@@ -888,11 +963,13 @@ def active_docas(): return doca_names()
 def empenho_info(emp):
     emp = norm_emp(emp)
     if not EMP_RE.match(emp): return jsonify(ok=False, motivo="Nº do empenho fora do padrão (ex.: 2026NE002145).")
-    cm = consumo_map(request.args.get("ignore")); its = []
+    cm = consumo_map(request.args.get("ignore")); split = consumo_split(); its = []
     for r in db.rows("EMPENHOS"):
         if r["emp"] == emp:
             used = cm.get((emp, item_cod(r["cod"])), 0.0)
-            its.append({"item": f'{r["cod"]} - {r["desc"]}', "cod": r["cod"], "proj": r["proj"], "forn": r["forn"], "qtd": num(r["qtd"]), "vunit": num(r["vunit"]), "consumido": used, "saldo": num(r["qtd"]) - used})
+            sp = split.get((emp, item_cod(r["cod"])), {"rec": 0.0, "ag": 0.0, "nfs": []})
+            its.append({"item": f'{r["cod"]} - {r["desc"]}', "cod": r["cod"], "proj": r["proj"], "forn": r["forn"], "qtd": num(r["qtd"]), "vunit": num(r["vunit"]), "consumido": used, "saldo": num(r["qtd"]) - used,
+                        "recebido": sp["rec"], "agendado": sp["ag"], "reservas": [n for n in sp["nfs"] if n["id"] != request.args.get("ignore")][:6]})
     if not its: return jsonify(ok=False, motivo=f"O empenho {emp} não está cadastrado. Use o botão (+) ao lado do nº do empenho para cadastrá-lo.")
     return jsonify(ok=True, emp=emp, forn=its[0]["forn"], proj=its[0]["proj"], itens=its)
 
@@ -1168,6 +1245,25 @@ def oc_create():
     audit(u, "OCORRENCIAS", rec["id"], {}, "CRIAR", f"NF {rec['nf']} · {rec['forn']} · {rec['tipo']}")
     return jsonify(ok=True, id=rec["id"])
 
+@app.route("/api/ocorrencias/<rid>", methods=["PUT"])
+@api("ocorrencia")
+def oc_edit(rid):
+    """Edita os dados de uma ocorrência (inclusive resolvida). Nada é apagado: o motivo e o que mudou entram no histórico."""
+    b, u = body(), cur(); motivo = str(b.get("motivo", "")).strip()
+    if not motivo: raise ApiError("Escreva o motivo da edição.")
+    with db.lock:
+        r = dict(find(db.rows("OCORRENCIAS"), rid)); old = dict(r)
+        if r["status"] == "CANCELADA": raise ApiError("Ocorrência cancelada fica só como registro e não pode mais ser alterada.", 403)
+        for k in ("tipo", "grav", "prazo", "desc", "acao", "link"):
+            if k in b: r[k] = parse_in(k, b[k])
+        if not r["tipo"] or not r["desc"]: raise ApiError("Informe o tipo e a descrição.")
+        ch = diff(old, r, ["tipo", "grav", "prazo", "desc", "acao", "link"])
+        if not ch: raise ApiError("Nada foi alterado.")
+        db.save("OCORRENCIAS", r, r["_row"])
+        db.add("OCORRENCIA_HIST", {"oid": rid, "ts": now_ts(), "user": u["usuario"], "status": r["status"], "obs": clean(f"EDITADA ({', '.join(ch)}): {motivo}")})
+    audit(u, "OCORRENCIAS", rid, ch, f"EDITAR: {motivo}", f"NF {r['nf']} · {r['forn']}")
+    return jsonify(ok=True)
+
 @app.route("/api/ocorrencias/<rid>/status", methods=["POST"])
 @api("ocorrencia")
 def oc_status(rid):
@@ -1176,6 +1272,7 @@ def oc_status(rid):
     if not obs: raise ApiError("Escreva a observação desta tratativa/resolução.")
     with db.lock:
         r = dict(find(db.rows("OCORRENCIAS"), rid)); old = dict(r)
+        if r["status"] == "CANCELADA": raise ApiError("Ocorrência cancelada fica só como registro e não pode mais ser alterada.", 403)
         r["status"] = b["status"]; r["dres"] = today_ser() if b["status"] in ("RESOLVIDA", "CANCELADA") else ""
         db.save("OCORRENCIAS", r, r["_row"])
         db.add("OCORRENCIA_HIST", {"oid": rid, "ts": now_ts(), "user": u["usuario"], "status": b["status"], "obs": clean(obs)})
