@@ -335,6 +335,10 @@ tr.ocx td{text-decoration:line-through;opacity:.55}tr.ocx td .act{text-decoratio
 .ckl{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;margin:4px 0;font-weight:500;cursor:pointer}.ckl input{width:auto!important;margin:0}
 #nav{min-width:0;overflow-x:auto;scrollbar-width:none;flex:1}#nav::-webkit-scrollbar{display:none}#nav a{padding-left:10px!important;padding-right:10px!important;white-space:nowrap;flex:none}
 @media(max-width:1560px){ #nav a svg{display:none}#nav a{padding-left:9px!important;padding-right:9px!important;font-size:13px}}
+
+#chon{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:6px 12px;font-size:11.5px;background:var(--card);border-bottom:1px solid var(--line);color:var(--mut)}#chon a{cursor:pointer;color:var(--ink);font-weight:700;background:var(--tint);padding:1px 8px;border-radius:99px}
+.mt{font-weight:800;color:#0b5fb8}.cm.me .mt{color:#ffd166}.mt.me{background:#fff3bf;color:#7a4b00!important;padding:0 4px;border-radius:4px}.cm.cmn{border-color:#ffb81c;box-shadow:0 0 0 2px rgba(255,184,28,.35)}
+#chsug{position:absolute;left:8px;right:8px;bottom:52px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 26px -10px rgba(0,0,0,.5);overflow:hidden;z-index:3}#chsug[hidden]{display:none}#chsug a{display:block;padding:7px 12px;cursor:pointer;font-size:12.5px}#chsug a:hover{background:var(--tint)}
 </style></head><body>
 <header><div class="brand"><img src="/static/icon.png" alt=""><span class="bn">RADAR<b>360</b></span></div>
 <nav id="nav"></nav>
@@ -818,12 +822,12 @@ function consAbrir(d){const [y,m]=d.split('-');S.sel=d;S.cal={y:+y,m:+m-1};view=
 const DAY=86400000, pd=v=>v?Date.UTC(+v.slice(0,4),+v.slice(5,7)-1,+v.slice(8,10)):null, dd=(a,b)=>Math.round((b-a)/DAY);
 const VMIN={MEDICAMENTO:.75,MATERIAL:.70}, VNOME={MEDICAMENTO:'Medicamento',MATERIAL:'Material',DIETA:'Dieta'};
 const vrow=()=>({cod:'',fab:'',ven:'',rec:''}), vmk=()=>({modo:'MEDICAMENTO',nf:'',cod:'',rows:[vrow()],fabd:'',recd:''});
-let VUS=[vmk(),vmk(),vmk()];
+let VUS=[vmk()];
 const vuRow=r=>{const f=pd(r.fab),v=pd(r.ven),c=pd(r.rec);if(f==null||v==null||c==null)return null;const tot=dd(f,v),real=dd(c,v);return{tot,real,pct:tot>0?real/tot:0}};
 function anosMesesDias(a,b){let A=new Date(a),Z=new Date(b);if(Z<A)return null;let y=Z.getUTCFullYear()-A.getUTCFullYear(),m=Z.getUTCMonth()-A.getUTCMonth(),d=Z.getUTCDate()-A.getUTCDate();
   if(d<0){m--;d+=new Date(Date.UTC(Z.getUTCFullYear(),Z.getUTCMonth(),0)).getUTCDate()}if(m<0){y--;m+=12}return{y,m,d}}
 const pl=(n,s,p)=>`${n} ${n===1?s:p}`;
-function vuView(){$('#main').innerHTML=`<div class="pgh"><div><h2>Vida útil</h2><p>Três cálculos independentes: use um para cada NF e imprima em PDF quando precisar.</p></div></div>`+VUS.map((_,i)=>`<section class="vu" id="vu${i}"></section>`).join('');VUS.forEach((_,i)=>vuDraw(i))}
+function vuView(){$('#main').innerHTML=`<div class="pgh"><div><h2>Vida útil</h2><p>Calculadora do dia a dia: nada é gravado. O que você digita fica só na sua tela, sem afetar outros usuários.</p></div></div>`+VUS.map((_,i)=>`<section class="vu" id="vu${i}"></section>`).join('');VUS.forEach((_,i)=>vuDraw(i))}
 function vuDraw(i){const v=VUS[i],min=VMIN[v.modo],dieta=v.modo==='DIETA';
   $('#vu'+i).innerHTML=`<div class="vh"><img src="/static/rv-logo-branca.png" alt=""><div class="vt">Cálculo de vida útil<small>Cálculo ${i+1}${dieta?'':' · aceitável a partir de '+Math.round(min*100)+'%'}</small></div>
     <div class="seg noprt">${Object.keys(VNOME).map(m=>`<a class="${v.modo===m?'on':''}" onclick="vuModo(${i},'${m}')">${VNOME[m]}</a>`).join('')}</div><button class="b noprt" onclick="vuPrint(${i})">🖨 Imprimir PDF</button></div>
@@ -977,18 +981,25 @@ const CH={open:false,rows:[],seen:0,eu:'',init:false,emo:['😀','😂','😉','
 const chKey=()=>'r360_chat_seen_'+(B&&B.user?B.user.usuario:'');
 function chatBoot(){if(!can('chat')||$('#chatfab'))return;try{CH.seen=+localStorage.getItem(chKey())||0}catch(e){}
   const w=document.createElement('div');w.className='noprt';w.innerHTML=`<button id="chatfab" onclick="chatToggle()" title="Mini chat"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><i id="chbadge" hidden>0</i></button>
-   <div id="chatbox" hidden><div class="chh"><b>💬 Chat da equipe</b><span class="mut">some após 8 h</span><button onclick="chatToggle()" title="Fechar">✕</button></div><div id="chmsgs"></div>
-   <div class="chemo">${CH.emo.map(e=>`<button onclick="chatEmo('${e}')">${e}</button>`).join('')}</div><div class="chin"><input id="chtxt" maxlength="500" placeholder="Escreva uma mensagem…" autocomplete="off" onkeydown="if(event.key==='Enter')chatSend()"><button onclick="chatSend()">Enviar</button></div></div>`;document.body.appendChild(w);
+   <div id="chatbox" hidden><div class="chh"><b>💬 Chat da equipe</b><span class="mut">some após 8 h</span><button onclick="chatToggle()" title="Fechar">✕</button></div><div id="chon"></div><div id="chmsgs"></div><div id="chsug" hidden></div>
+   <div class="chemo">${CH.emo.map(e=>`<button onclick="chatEmo('${e}')">${e}</button>`).join('')}</div><div class="chin"><input id="chtxt" maxlength="500" placeholder="Escreva… use @ para chamar alguém" autocomplete="off" oninput="chatSug()" onkeydown="if(event.key==='Enter'&&$('#chsug').hidden)chatSend();if(event.key==='Escape')$('#chsug').hidden=true"><button onclick="chatSend()">Enviar</button></div></div>`;document.body.appendChild(w);
   chatPoll();setInterval(()=>{if(!document.hidden)chatPoll()},CH.open?3000:7000)}
 function chatToggle(){CH.open=!CH.open;$('#chatbox').hidden=!CH.open;if(CH.open){chatDraw();chatSeen();setTimeout(()=>{const i=$('#chtxt');if(i)i.focus()},50)}}
 function chatSeen(){const m=Math.max(0,...CH.rows.map(r=>r.ts));CH.seen=Math.max(CH.seen,m);try{localStorage.setItem(chKey(),CH.seen)}catch(e){}chatBadge()}
 function chatUnread(){return CH.rows.filter(r=>r.user!==CH.eu&&r.ts>CH.seen).length}
 function chatBadge(){const n=chatUnread(),b=$('#chbadge'),f=$('#chatfab');if(!b)return;b.hidden=!n;b.textContent=n>9?'9+':n;f.classList.toggle('pulse',n>0);document.title=(n?`(${n}) `:'')+document.title.replace(/^\(\d+\) /,'')}
-async function chatPoll(){try{const j=await api('/chat');const antes=chatUnread();CH.rows=j.rows;CH.eu=j.eu;const n=chatUnread();
-  if(CH.open){chatDraw();chatSeen()}else{chatBadge();if(CH.init&&n>antes){const u=CH.rows.filter(r=>r.user!==CH.eu&&r.ts>CH.seen).pop();toast('💬 '+u.nome+': '+trunc(u.texto,50))}}CH.init=true}catch(e){}}
-function chatDraw(){const b=$('#chmsgs');if(!b)return;const fim=b.scrollTop+b.clientHeight>=b.scrollHeight-40;
-  b.innerHTML=CH.rows.map(r=>`<div class="cm ${r.user===CH.eu?'me':''}"><small>${r.user===CH.eu?'Você':esc(r.nome||r.user)} · ${r.hora}</small><div>${esc(r.texto)}</div></div>`).join('')||'<p class="mut" style="text-align:center;margin:30px 10px">Nenhuma mensagem. Diga um oi 👋</p>';if(fim||!b._d)b.scrollTop=b.scrollHeight;b._d=1}
-function chatEmo(e){const i=$('#chtxt');i.value+=e;i.focus()}
+async function chatPoll(){try{const j=await api('/chat');const antes=chatUnread();CH.rows=j.rows;CH.eu=j.eu;CH.on=j.online;CH.pess=j.pessoas;const n=chatUnread();
+  if(CH.open){chatDraw();chatSeen()}else{chatBadge();if(CH.init&&n>antes){const u=CH.rows.filter(r=>r.user!==CH.eu&&r.ts>CH.seen).pop();toast((chatMe(u.texto)?'📣 '+u.nome+' chamou você: ':'💬 '+u.nome+': ')+trunc(u.texto,50))}}CH.init=true}catch(e){}}
+const chatMe=t=>new RegExp('@('+CH.eu+'|todos)\\b','i').test(t||'');
+function chatTxt(t){return esc(t).replace(/@(\w+)/g,(m,u)=>`<span class="mt ${u.toLowerCase()===CH.eu.toLowerCase()||u.toLowerCase()==='todos'?'me':''}">${m}</span>`)}
+function chatOn(){const o=$('#chon');if(!o)return;o.innerHTML=`<span>🟢 Online (${(CH.on||[]).length}):</span>`+(CH.on||[]).map(p=>`<a onclick="chatEmo('@${p.user} ')" title="Clique para chamar">${esc(p.nome.split(' ')[0])}${p.user===CH.eu?' (você)':''}</a>`).join('')}
+function chatSug(){const i=$('#chtxt'),s=$('#chsug'),m=i.value.slice(0,i.selectionStart).match(/@(\w*)$/);if(!m){s.hidden=true;return}
+  const q=m[1].toLowerCase(),L=[{user:'todos',nome:'Todos (avisa a equipe)'},...(CH.pess||[])].filter(p=>p.user!==CH.eu&&(p.user.includes(q)||p.nome.toLowerCase().includes(q))).slice(0,6);
+  s.innerHTML=L.map(p=>`<a onmousedown="event.preventDefault();chatPick('${p.user}')"><b>@${esc(p.user)}</b> ${esc(p.nome)}${(CH.on||[]).some(o=>o.user===p.user)?' 🟢':''}</a>`).join('');s.hidden=!L.length}
+function chatPick(u){const i=$('#chtxt'),p=i.selectionStart;i.value=i.value.slice(0,p).replace(/@\w*$/,'@'+u+' ')+i.value.slice(p);$('#chsug').hidden=true;i.focus()}
+function chatDraw(){chatOn();const b=$('#chmsgs');if(!b)return;const fim=b.scrollTop+b.clientHeight>=b.scrollHeight-40;
+  b.innerHTML=CH.rows.map(r=>`<div class="cm ${r.user===CH.eu?'me':''} ${r.user!==CH.eu&&chatMe(r.texto)?'cmn':''}"><small>${r.user===CH.eu?'Você':esc(r.nome||r.user)} · ${r.hora}</small><div>${chatTxt(r.texto)}</div></div>`).join('')||'<p class="mut" style="text-align:center;margin:30px 10px">Nenhuma mensagem. Diga um oi 👋</p>';if(fim||!b._d)b.scrollTop=b.scrollHeight;b._d=1}
+function chatEmo(e){const i=$('#chtxt');i.value+=e;i.focus();chatSug()}
 async function chatSend(){const i=$('#chtxt'),t=i.value.trim();if(!t)return;i.value='';try{await api('/chat','POST',{texto:t});await chatPoll()}catch(e){toast(e.message,1);i.value=t}}
 init().then(()=>chatBoot()).catch(e=>{if(e.message!=='login')$('#main').innerHTML=`<div class="err">${esc(e.message)}</div>`});
 

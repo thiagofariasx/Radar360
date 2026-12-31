@@ -891,12 +891,16 @@ def buscar():
     return jsonify(rows=found[:400], total=len(found), nao_encontradas=[" ".join(g) for i, g in enumerate(grupos) if i not in hit])
 
 CHAT_HORAS = 8
+PRES = {}   # quem está com o RADAR aberto: usuário -> (nome, última vez visto)
 @app.route("/api/chat")
 @api("chat")
 def chat_list():
+    me = cur(); PRES[me["usuario"]] = (me["nome"], time.time()); t0 = time.time()
+    online = sorted(({"user": k, "nome": v[0]} for k, v in PRES.items() if t0 - v[1] < 45), key=lambda x: x["nome"].lower())
+    pess = sorted(({"user": str(r["usuario"]).lower(), "nome": r["nome"]} for r in db.rows("USUARIOS") if str(r["ativo"]).upper() == "SIM" and r["usuario"] != ""), key=lambda x: x["nome"].lower())
     lim = now_ts() - CHAT_HORAS / 24
     rows = sorted((r for r in db.rows("CHAT") if is_num(r["ts"]) and r["ts"] >= lim), key=lambda r: r["id"] if is_num(r["id"]) else 0)[-200:]
-    return jsonify(rows=[{"id": r["id"], "user": r["user"], "nome": r["nome"], "texto": r["texto"], "hora": ts2str(r["ts"])[-5:], "dia": ts2str(r["ts"])[:5], "ts": r["ts"]} for r in rows], horas=CHAT_HORAS, eu=cur()["usuario"])
+    return jsonify(rows=[{"id": r["id"], "user": r["user"], "nome": r["nome"], "texto": (r["texto"][1:] if str(r["texto"])[:1] == "'" and str(r["texto"])[1:2] in ("=", "+", "-", "@") else r["texto"]), "hora": ts2str(r["ts"])[-5:], "dia": ts2str(r["ts"])[:5], "ts": r["ts"]} for r in rows], horas=CHAT_HORAS, eu=me["usuario"], online=online, pessoas=pess)
 
 @app.route("/api/chat", methods=["POST"])
 @api("chat")
