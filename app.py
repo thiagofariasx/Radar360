@@ -229,7 +229,11 @@ class SheetsStore:
     def ws(self, tab):
         if tab not in self._ws:
             import gspread
-            try: self._ws[tab] = self.sh.worksheet(tab)
+            if not getattr(self, "_all", False):      # uma única chamada traz todas as abas (antes era 1 leitura por aba)
+                for w_ in self.sh.worksheets(): self._ws[w_.title] = w_
+                self._all = True
+            try:
+                if tab not in self._ws: raise gspread.WorksheetNotFound(tab)
             except gspread.WorksheetNotFound:
                 keys = SPECS.get(tab)
                 if not keys: raise
@@ -250,7 +254,7 @@ class SheetsStore:
         if time.time() - getattr(self, "_tn_ts", 0) > 60: self._tn = [w.title for w in self.sh.worksheets()]; self._tn_ts = time.time()
         return self._tn
     def rotate_tab(self, tab, new):
-        ws = self.ws(tab); ws.update_title(new); self._ws.pop(tab, None); self._tn_ts = 0; self.ws(tab)
+        ws = self.ws(tab); ws.update_title(new); self._ws.pop(tab, None); self._ws[new] = ws; self._tn_ts = 0; self.ws(tab)
     def ensure_col(self, tab, n, title):
         ws = self.ws(tab)
         if ws.col_count < n: ws.add_cols(n - ws.col_count)
@@ -461,8 +465,13 @@ class DB:
             if hasattr(self.s, "ensure_col"): self.s.ensure_col("FERIADOS", 5, "COR")
         except Exception as ex: app.logger.warning("cabeçalho feriados: %s", ex)
         for tab in ("CONFIG", "USUARIOS", "PERMISSOES", "EQUIPE", "AGENDAMENTOS", "NF_ITENS", "EMPENHOS", "DOCAS", "FORNECEDORES", "TRANSPORTADORAS", "ITENS", "OCORRENCIAS", "OCORRENCIA_HIST", "CHAMADAS_DOCA"):
-            try: self._ent(tab)
-            except Exception as ex: app.logger.warning("pré-carga de %s falhou: %s", tab, ex)
+            for tentativa in range(3):
+                try: self._ent(tab); break
+                except Exception as ex:
+                    app.logger.warning("pré-carga de %s falhou: %s", tab, ex)
+                    if "429" in str(ex): time.sleep(25)   # limite de leituras do Google: espera e tenta de novo
+                    else: break
+            time.sleep(0.6)
     def flush(self, timeout=20):
         end = time.time() + timeout
         while self.pending() > 0 and time.time() < end: time.sleep(0.2)
@@ -1444,6 +1453,16 @@ def arquivar_ate(corte, user, auto=False, limite=4000):
         ex_c = db.__dict__.get("extra", {}); ex_c.pop("AGENDAMENTOS_ARQ", None); ex_c.pop("NF_ITENS_ARQ", None)
     audit(user, "AGENDAMENTOS", "arquivo", {}, ("AUTOMÁTICO · " if auto else "") + f"ARQUIVAR {len(rows)} NFs anteriores a {ser2date(corte)}", f"{len(its)} itens")
     return len(rows), len(its)
+
+@app.errorhandler(Exception)
+def erro_geral(ex):
+    from werkzeug.exceptions import HTTPException
+    if isinstance(ex, HTTPException): return ex
+    app.logger.exception("erro não tratado")
+    msg = f"{type(ex).__name__}: {str(ex)[:300]}"
+    if request.path.startswith("/api/"): return jsonify(error="Erro no servidor: " + msg), 500
+    q429 = "429" in str(ex)
+    return Response(f"<html><head><meta charset=utf-8><meta http-equiv=refresh content=20><title>RADAR 360</title></head><body style='font-family:system-ui;max-width:640px;margin:60px auto;padding:0 20px'><h2>RADAR 360 está carregando…</h2><p>{'O Google limitou as leituras da planilha por um instante. ' if q429 else ''}Esta página tenta de novo sozinha em 20 segundos.</p><p style='color:#667;font-size:13px'>Detalhe técnico: {msg.replace('<', '&lt;')}</p></body></html>", 503, mimetype="text/html")
 
 @app.route("/api/arquivar", methods=["POST"])
 @api("excluir")
