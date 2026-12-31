@@ -1,5 +1,5 @@
 // Roda dentro do RADAR 360: avisa que a extensão está instalada e repassa os pedidos de Input.
-document.documentElement.dataset.radarClif = '1.0.6';
+document.documentElement.dataset.radarClif = '1.0.7';
 window.addEventListener('message', (e) => {
   if (e.source !== window || !e.data || e.data.radar !== 'clif-start') return;
   chrome.runtime.sendMessage({ t: 'start', payload: e.data.payload }, (r) => {

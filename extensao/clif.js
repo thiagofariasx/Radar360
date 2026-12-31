@@ -96,6 +96,35 @@
     await espera(carregou(uniEl, 2), 10000); await sleep(300);
     if (!setSel(uniEl(), P.unidade)) falha('Unidade "' + P.unidade + '" não encontrada.'); say('✔ Unidade');
 
+    const ocupado = () => dialogos().some((d) => /AGUARD|PESQUISANDO|CARREGANDO/.test(norm(d.textContent)) && !porCampoIn(d));
+    const porCampoIn = (d) => d.querySelector('#snome_prod,#ncod_snome');
+    const aguardaLivre = async (ms) => { let livre = 0; const t0 = Date.now(); while (Date.now() - t0 < (ms || 20000)) { livre = ocupado() ? 0 : livre + 1; if (livre >= 5) return true; await sleep(300); } return false; };
+    const projOk = () => { const p = prjEl(), u = uniEl(); return !!(p && u && p.selectedIndex > 0 && u.selectedIndex > 0 && norm(p.options[p.selectedIndex].text) === norm(P.projeto)); };
+    async function garanteProjUni(avisa) {
+      for (let t = 0; t < 6; t++) {
+        await aguardaLivre(20000);
+        if (!(prjEl() && prjEl().options.length >= 3)) { // lista vazia: só aqui pede nova carga ao CLIF (se o Cliente ainda não estiver travado)
+          const c = cliEl(); if (c && !c.disabled) { firePag(c); blurReal(c); await sleep(1500); await aguardaLivre(20000); }
+        }
+        if (prjEl() && prjEl().options.length >= 3) { setSel(prjEl(), P.projeto); await sleep(300); }
+        if (uniEl() && uniEl().options.length >= 2) { setSel(uniEl(), P.unidade); await sleep(300); }
+        await sleep(1800); await aguardaLivre(8000); // confere de novo: o CLIF pode ter recarregado depois
+        if (projOk()) return true;
+        if (avisa) say('Reajustando projeto/unidade…');
+      }
+      falha('Não consegui manter Projeto e Unidade preenchidos. Tente de novo.');
+    }
+    function faltando() {
+      const f = [], v = (e) => e && String(e.value || '').trim() !== '' && e.value !== '-1';
+      if (!v(byLabel('Tipo Entrada'))) f.push('Tipo de entrada');
+      if (!v(cliEl()) ) f.push('Cliente');
+      if (!projOk()) f.push('Projeto/Unidade');
+      if (!v(byPh('Remetente'))) f.push('Remetente');
+      if (!v(byPh('CFOP'))) f.push('CFOP');
+      [['Data de emissão', 'Data de emissão'], ['Número NF', 'Número'], ['Série NF', 'Série'], ['Volumes NF', 'Volumes']].forEach(([ph, n]) => { if (!v(byPh(ph))) f.push(n); });
+      if (!document.querySelector('.products-list-itens, .products-list tr')) f.push('Produtos');
+      return f;
+    }
     // remetente (busca por nome na lupa)
     const rem = byPh('Remetente'); if (!rem) falha('Campo Remetente não encontrado.');
     const lupaR = document.querySelector('button.pesquisarCampo[data-field="scnpj_emp_EMISSOR"]');
@@ -129,16 +158,7 @@
     say('✔ Dados da NF'); await sleep(1200);
     const av = avisoErro(); if (av) falha('O CLIF avisou: ' + av);
 
-    // o CLIF zera Projeto/Unidade se o Cliente perder o foco de novo: confere e refaz se preciso
-    for (let t = 0; t < 4; t++) {
-      const okP = prjEl() && prjEl().selectedIndex > 0 && norm(prjEl().options[prjEl().selectedIndex].text) === norm(P.projeto);
-      const okU = uniEl() && uniEl().selectedIndex > 0;
-      if (okP && okU) break;
-      say('Reajustando projeto/unidade…'); const c = cliEl(); firePag(c); blurReal(c);
-      await espera(carregou(prjEl, 3), 10000); await sleep(1500);
-      setSel(prjEl(), P.projeto); await espera(carregou(uniEl, 2), 8000); await sleep(300); setSel(uniEl(), P.unidade);
-    }
-    if (!(prjEl().selectedIndex > 0 && uniEl().selectedIndex > 0)) falha('Não consegui manter Projeto e Unidade preenchidos. Tente de novo.');
+    await garanteProjUni(true);
     // produtos
     const itens = P.itens || [];
     for (let i = 0; i < itens.length; i++) {
@@ -162,12 +182,26 @@
     const md2 = porCampo('Código ou Nome do produto'); if (md2) { const x = (md2.closest('.ui-dialog,[role=dialog],.modal') || md2).querySelector('.ui-dialog-titlebar-close,.close'); if (x) x.click(); await sleep(500); }
     say('✔ ' + itens.length + ' produto(s)');
 
+    // conferência final antes de salvar
+    say('Conferindo tudo antes de salvar…');
+    await aguardaLivre(10000);
+    if (!projOk()) await garanteProjUni(true);
+    { const m = faltando(); if (m.length) falha('Faltou preencher no CLIF: ' + m.join(', ') + '. Nada foi salvo.'); }
+    say('✔ Tudo conferido');
     // salvar
     const sv = [...document.querySelectorAll('button,a,input[type=submit]')].filter(visivel).find((b) => norm(b.textContent || b.value) === 'SALVAR');
     if (!sv) falha('Botão Salvar não encontrado.');
     await send({ t: 'setjob', patch: { state: 'saving' } }); say('Salvando…'); sv.click();
     const t0 = Date.now();
-    while (Date.now() - t0 < 30000) { await sleep(700); const e = avisoErro(); if (e) { await send({ t: 'setjob', patch: { state: 'running' } }); falha('O CLIF não salvou: ' + e); } }
+    let tentou = false;
+    while (Date.now() - t0 < 30000) {
+      await sleep(700); const e = avisoErro();
+      if (e) {
+        const v = dialogos().find((x) => /VERIFIQUE OS CAMPOS/.test(norm(x.textContent))); if (v) { const s = botao(v, 'Sair'); if (s) s.click(); await sleep(500); }
+        if (!tentou && /VERIFIQUE OS CAMPOS/.test(e)) { tentou = true; say('O CLIF pediu campos obrigatórios; conferindo e tentando de novo…'); await garanteProjUni(true); const m = faltando(); if (m.length) { await send({ t: 'setjob', patch: { state: 'running' } }); falha('Faltou preencher no CLIF: ' + m.join(', ') + '. Nada foi salvo.'); } sv.click(); continue; }
+        await send({ t: 'setjob', patch: { state: 'running' } }); falha('O CLIF não salvou: ' + e);
+      }
+    }
     falha('O CLIF não respondeu ao Salvar. Confira no CLIF se a NF foi criada antes de repetir.');
   } catch (e) {
     await fim(false, e instanceof Parar ? e.message : 'Erro inesperado: ' + e.message);
