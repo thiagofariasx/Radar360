@@ -840,6 +840,7 @@ def feriado_del(dia):
 @api()
 def agenda_list():
     de, ate = date2ser(request.args.get("de") or request.args.get("date")), date2ser(request.args.get("ate") or request.args.get("date")); arq = request.args.get("arq") == "1"
+    if is_num(de) and de < today_ser() - ARQ_DIAS + 15: arq = True   # período antigo: inclui o arquivo automaticamente, sem marcar nada
     token = f"{db.ver('AGENDAMENTOS', 'OCORRENCIAS', 'NF_ITENS', 'FERIADOS')}-{now():%H%M}-{de}-{ate}-{int(arq)}"
     if request.args.get("v") == token: return jsonify(unchanged=True, v=token, pend=db.pending())
     cfg = db.config(); oc = oc_counts(); inr = lambda r: de != "" and ate != "" and is_num(r["data"]) and de <= r["data"] <= ate
@@ -874,7 +875,7 @@ def buscar():
         return False
     for r in db.rows("AGENDAMENTOS"):
         if teste(r, " ".join(f'{l["cod"]} {l["desc"]}' for l in idx.get(r["id"], []))): found.append(full(r, cfg, oc))
-    if request.args.get("arq") == "1":
+    if True:   # a busca sempre inclui o arquivo
         for r in db.read_extra("AGENDAMENTOS_ARQ", "AGENDAMENTOS"):
             if teste(r): o = pub(r); o.update(derive(r, cfg)); o.update(oc=0, n_itens=0, arq=True); found.append(o)
     found.sort(key=lambda r: (r["data"], r["id"]), reverse=True)
@@ -936,7 +937,9 @@ def consolidado():
     z = lambda: {"nfs": 0, "vol": 0, "nf_k": 0, "vol_k": 0, "nf_b": 0, "vol_b": 0, "pal": 0, "rec": 0, "vol_rec": 0}
     dias = {first + i: z() for i in range(calendar.monthrange(y, m)[1])}
     num = lambda v: v if is_num(v) else 0
-    for r in db.rows("AGENDAMENTOS"):
+    base = list(db.rows("AGENDAMENTOS"))
+    if first < today_ser() - ARQ_DIAS + 15: base += db.read_extra("AGENDAMENTOS_ARQ", "AGENDAMENTOS")
+    for r in base:
         if not is_num(r["data"]) or int(r["data"]) not in dias or r["status"] in ("REAGENDADO", "CANCELADO"): continue
         x = dias[int(r["data"])]; v = num(r["vol"]); b = str(r["galpb"]).upper() == "SIM"
         x["nfs"] += 1; x["vol"] += v; x["pal"] += num(r["pal"]); x["nf_b" if b else "nf_k"] += 1; x["vol_b" if b else "vol_k"] += v
@@ -1585,6 +1588,7 @@ def por_dia(D, de, ate):
 
 def dashboard(de, ate, cfg):
     ag = [r for r in db.rows("AGENDAMENTOS") if is_num(r["data"]) and de <= r["data"] <= ate]
+    if de < today_ser() - ARQ_DIAS + 15: ag += [r for r in db.read_extra("AGENDAMENTOS_ARQ", "AGENDAMENTOS") if is_num(r["data"]) and de <= r["data"] <= ate]   # NFs já arquivadas entram sozinhas
     D = [(r, derive(r, cfg)) for r in ag]
     cnt = lambda st: sum(1 for r, _ in D if r["status"] == st)
     avg = lambda xs: round(sum(xs) / len(xs)) if xs else 0
