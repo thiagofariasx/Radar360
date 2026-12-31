@@ -24,7 +24,7 @@
   const falha = (m) => { throw new Parar(m); };
 
   const visivel = (e) => !!(e && (e.offsetWidth || e.offsetHeight || e.getClientRects().length));
-  const blurReal = (el) => { el.focus(); ['focusout', 'blur'].forEach((t) => el.dispatchEvent(new FocusEvent(t, { bubbles: t === 'focusout' }))); };
+  const blurReal = (el) => { ['focusout', 'blur'].forEach((t) => el.dispatchEvent(new FocusEvent(t, { bubbles: t === 'focusout' }))); };
   const firePag = (el) => { el.setAttribute('data-radar-fire', '1'); window.dispatchEvent(new CustomEvent('radar-fire')); };
   const fire = (el, tipos) => { tipos.forEach((t) => el.dispatchEvent(new Event(t, { bubbles: true }))); if (window.jQuery) { try { window.jQuery(el).trigger('change'); } catch (e) {} } };
   const byPh = (ph) => [...document.querySelectorAll('input,textarea')].find((e) => norm(e.placeholder) === norm(ph));
@@ -125,16 +125,28 @@
       if (!e) { if (['Data de emissão', 'Número NF', 'Série NF', 'Volumes NF'].includes(ph)) falha('Campo "' + ph + '" não encontrado.'); continue; }
       setIn(e, v);
     }
+    { const d = byPh('Data de emissão'); if (d) { d.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, which: 27, bubbles: true })); } }
     say('✔ Dados da NF'); await sleep(1200);
     const av = avisoErro(); if (av) falha('O CLIF avisou: ' + av);
 
+    // o CLIF zera Projeto/Unidade se o Cliente perder o foco de novo: confere e refaz se preciso
+    for (let t = 0; t < 4; t++) {
+      const okP = prjEl() && prjEl().selectedIndex > 0 && norm(prjEl().options[prjEl().selectedIndex].text) === norm(P.projeto);
+      const okU = uniEl() && uniEl().selectedIndex > 0;
+      if (okP && okU) break;
+      say('Reajustando projeto/unidade…'); const c = cliEl(); firePag(c); blurReal(c);
+      await espera(carregou(prjEl, 3), 10000); await sleep(1500);
+      setSel(prjEl(), P.projeto); await espera(carregou(uniEl, 2), 8000); await sleep(300); setSel(uniEl(), P.unidade);
+    }
+    if (!(prjEl().selectedIndex > 0 && uniEl().selectedIndex > 0)) falha('Não consegui manter Projeto e Unidade preenchidos. Tente de novo.');
     // produtos
     const itens = P.itens || [];
     for (let i = 0; i < itens.length; i++) {
       const it = itens[i]; say('Produto ' + (i + 1) + '/' + itens.length + ': ' + it.cod);
       const abre = [...document.querySelectorAll('a')].find((a) => norm(a.textContent) === 'ADICIONAR PRODUTOS'); if (!abre) falha('Botão "Adicionar produtos" não encontrado.');
       abre.click(); await sleep(900); await fechaAvisos();
-      const md = await espera(() => porCampo('Código ou Nome do produto'), 10000); if (!md) falha('A janela de produtos não abriu.');
+      const md = await espera(() => porCampo('Código ou Nome do produto'), 10000);
+      if (!md) { const v = dialogos().find((x) => /VERIFIQUE OS CAMPOS/.test(norm(x.textContent))); if (v) { const sair = botao(v, 'Sair'); if (sair) sair.click(); falha('O CLIF pediu campos obrigatórios (confira Projeto, Unidade e dados da NF).'); } falha('A janela de produtos não abriu.'); }
       setIn(md.querySelector('input[type=text],input:not([type])'), it.cod);
       (botao(md, 'Filtrar') || falha('Botão Filtrar não encontrado.')).click();
       const tr = await espera(() => [...md.querySelectorAll('tr')].find((t) => visivel(t) && [...t.querySelectorAll('td')].some((td) => norm(td.textContent) === norm(it.cod))), 20000);
