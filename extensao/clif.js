@@ -24,6 +24,8 @@
   const falha = (m) => { throw new Parar(m); };
 
   const visivel = (e) => !!(e && (e.offsetWidth || e.offsetHeight || e.getClientRects().length));
+  const blurReal = (el) => { el.focus(); ['focusout', 'blur'].forEach((t) => el.dispatchEvent(new FocusEvent(t, { bubbles: t === 'focusout' }))); };
+  const firePag = (el) => { el.setAttribute('data-radar-fire', '1'); window.dispatchEvent(new CustomEvent('radar-fire')); };
   const fire = (el, tipos) => { tipos.forEach((t) => el.dispatchEvent(new Event(t, { bubbles: true }))); if (window.jQuery) { try { window.jQuery(el).trigger('change'); } catch (e) {} } };
   const byPh = (ph) => [...document.querySelectorAll('input,textarea')].find((e) => norm(e.placeholder) === norm(ph));
   function byLabel(txt) {
@@ -83,10 +85,12 @@
     if (!setSel(byLabel('Cliente'), P.cliente)) falha('Cliente não encontrado.'); say('✔ Cliente');
     const cliEl = () => byLabel('Cliente'), prjEl = () => byLabel('Projeto'), uniEl = () => byLabel('Unidade');
     const carregou = (get, min) => () => { const x = get(); return x && x.options.length >= min; };
-    if (!await espera(carregou(prjEl, 3), 10000)) { // o CLIF só carrega os projetos após um "change" real no Cliente
-      const c = cliEl(); c.focus(); fire(c, ['input', 'change']); c.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowDown', bubbles: true }));
-      if (!await espera(carregou(prjEl, 3), 20000)) falha('A lista de projetos não carregou. Tente de novo.');
+    let ok = false;
+    for (let t = 0; t < 6 && !ok; t++) { // o CLIF só carrega os projetos após um "change" real no Cliente
+      const c = cliEl(); if (t > 0) { c.selectedIndex = 0; firePag(c); await sleep(500); setSel(c, P.cliente); }
+      firePag(c); blurReal(c); ok = await espera(carregou(prjEl, 3), 8000);
     }
+    if (!ok) falha('A lista de projetos não carregou. Tente de novo.');
     await sleep(400);
     if (!setSel(prjEl(), P.projeto)) falha('Projeto "' + P.projeto + '" não existe no CLIF. Ajuste o projeto do agendamento.'); say('✔ Projeto: ' + P.projeto);
     await espera(carregou(uniEl, 2), 10000); await sleep(300);
@@ -94,23 +98,21 @@
 
     // remetente (busca por nome na lupa)
     const rem = byPh('Remetente'); if (!rem) falha('Campo Remetente não encontrado.');
-    const pai = rem.parentElement, lupa = pai && pai.tagName !== 'BODY' && pai.tagName !== 'FORM' && [...pai.querySelectorAll('button,a,span,i')].filter((x) => visivel(x) && !x.textContent.trim() && !/SALVAR/.test(norm(x.value))).pop();
+    const lupaR = document.querySelector('button.pesquisarCampo[data-field="scnpj_emp_EMISSOR"]');
     let dl = null;
-    for (const alvo of [lupa, rem]) {
-      if (!alvo) continue; mouse(alvo); try { alvo.click(); } catch (e) {}
-      dl = await espera(() => porCampo('Número ou texto'), 3500); if (dl) break;
+    for (const alvo of [lupaR, rem]) {
+      if (!alvo) continue; mouse(alvo); dl = await espera(() => porCampo('Número ou texto'), 3500); if (dl) break;
     }
     if (!dl) falha('A busca de remetente não abriu.');
-    const q = dl.querySelector('input[type=text],input:not([type])'); setIn(q, P.remetente);
-    (botao(dl, 'Pesquisar') || falha('Botão Pesquisar não encontrado.')).click();
-    const linhas = await espera(() => { const r = [...dl.querySelectorAll('tr')].filter((t) => t.querySelectorAll('td').length >= 2 && visivel(t)); return r.length ? r : null; }, 20000);
-    if (!linhas) falha('Fornecedor "' + P.remetente + '" não encontrado no CLIF. Confira o nome no cadastro.');
-    const nomeDe = (tr) => norm(tr.querySelectorAll('td')[1].textContent);
-    let achadas = linhas.filter((tr) => nomeDe(tr) === norm(P.remetente));
-    if (!achadas.length) achadas = linhas.filter((tr) => nomeDe(tr).includes(norm(P.remetente)) || norm(P.remetente).includes(nomeDe(tr)));
-    if (achadas.length === 1 || (!achadas.length && linhas.length === 1)) {
-      const tr = achadas[0] || linhas[0]; (tr.querySelector('a,button,i,span') || tr).click();
-    } else {
+    setIn(document.querySelector('#ncod_snome') || dl.querySelector('input'), P.remetente);
+    (document.querySelector('.btn-send-form-search-field') || falha('Botão Pesquisar não encontrado.')).click();
+    const btns = await espera(() => { const x = [...document.querySelectorAll('.btn-select-item-search-field')].filter(visivel); return x.length ? x : null; }, 20000);
+    if (!btns) falha('Fornecedor "' + P.remetente + '" não encontrado no CLIF. Confira o nome no cadastro.');
+    const nomeB = (x) => norm(x.getAttribute('data-name'));
+    let achadas = btns.filter((x) => nomeB(x) === norm(P.remetente));
+    if (!achadas.length) achadas = btns.filter((x) => nomeB(x).includes(norm(P.remetente)) || norm(P.remetente).includes(nomeB(x)));
+    if (achadas.length === 1 || (!achadas.length && btns.length === 1)) (achadas[0] || btns[0]).click();
+    else {
       say('👉 Há mais de um cadastro para "' + P.remetente + '" (filiais). Escolha o correto na lista; o RADAR continua depois.', true);
       if (!await espera(() => rem.value, 300000, 500)) falha('Nenhum remetente foi escolhido a tempo.');
     }
@@ -138,8 +140,9 @@
       const tr = await espera(() => [...md.querySelectorAll('tr')].find((t) => visivel(t) && [...t.querySelectorAll('td')].some((td) => norm(td.textContent) === norm(it.cod))), 20000);
       if (!tr) falha('Produto ' + it.cod + (it.desc ? ' (' + it.desc + ')' : '') + ' não encontrado no CLIF.');
       const nums = [...tr.querySelectorAll('input')].filter((x) => x.type !== 'checkbox' && !x.readOnly && !x.disabled);
-      if (nums.length < 2) falha('Campos de quantidade/valor não encontrados para ' + it.cod + '.');
-      setIn(nums[0], String(it.qtd).replace(',', '.')); setIn(nums[1], String(it.vunit).replace(',', '.'));
+      const iq = tr.querySelector('[class*="qtdSearchProduct-"]') || nums[0], iv = tr.querySelector('[class*="valorSearchProduct-"]') || nums[1];
+      if (!iq || !iv) falha('Campos de quantidade/valor não encontrados para ' + it.cod + '.');
+      setIn(iq, String(it.qtd).replace(',', '.')); setIn(iv, String(it.vunit).replace(',', '.'));
       const ck = tr.querySelector('input[type=checkbox]'); if (!ck.checked) ck.click(); await sleep(400);
       (botao(md, 'Adicionar') || falha('Botão Adicionar não encontrado.')).click(); await sleep(1200); await fechaAvisos();
     }
