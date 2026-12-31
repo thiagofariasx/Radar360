@@ -51,21 +51,22 @@ SPECS = {
     "ITENS": ["cod", "desc", "ativo"],
     "NF_ITENS": ["id", "emp", "cod", "desc", "qtd", "vunit", "vtotal", "div"],
 }
+SPECS["CLIF_INPUT"] = ["id", "tipo", "dt_emi", "serie", "processo", "chave", "status", "por", "ts"]   # dados extras para o Input no CLIF, por agendamento
 SPECS["ARQ_CONSUMO"] = ["emp", "cod", "qtd", "nfs"]   # quanto de cada item de empenho já foi recebido por NFs arquivadas (o saldo nunca se perde)
 SPECS["CHAT"] = ["id", "ts", "user", "nome", "texto"]
 SPECS["FERIADOS"] = ["data", "nome", "tipo", "por", "cor"]
 SPECS["AGENDAMENTOS_ARQ"] = SPECS["AGENDAMENTOS"]; SPECS["NF_ITENS_ARQ"] = SPECS["NF_ITENS"]
-HEADERS = {"ARQ_CONSUMO": ["EMPENHO", "CÓDIGO DO ITEM", "QTD RECEBIDA (NFs ARQUIVADAS)", "Nº DE NFs"], "CHAT": ["ID", "DATA/HORA", "USUÁRIO", "NOME", "MENSAGEM (apagada após 8 h)"], "FERIADOS": ["DATA", "DESCRIÇÃO", "TIPO", "CADASTRADO POR", "COR"], "EQUIPE": ["NOME", "FUNÇÃO", "ATIVO"], "PERMISSOES": ["PERMISSÃO", "TÉCNICO", "OPERADOR", "CLIENTE"], "NF_ITENS": ["ID DO AGENDAMENTO", "EMPENHO", "CÓDIGO", "DESCRIÇÃO", "QUANTIDADE", "VALOR UNIT.", "VALOR TOTAL", "DIVERGÊNCIA"], "OCORRENCIA_HIST": ["OCORRÊNCIA", "DATA/HORA", "USUÁRIO", "STATUS", "OBSERVAÇÃO"], "ITENS": ["CÓDIGO", "DESCRIÇÃO", "ATIVO"],
+HEADERS = {"CLIF_INPUT": ["ID DO AGENDAMENTO", "TIPO DE ENTRADA CLIF", "DATA DE EMISSÃO", "SÉRIE", "PROCESSO", "CHAVE NFE", "STATUS", "POR", "QUANDO"], "ARQ_CONSUMO": ["EMPENHO", "CÓDIGO DO ITEM", "QTD RECEBIDA (NFs ARQUIVADAS)", "Nº DE NFs"], "CHAT": ["ID", "DATA/HORA", "USUÁRIO", "NOME", "MENSAGEM (apagada após 8 h)"], "FERIADOS": ["DATA", "DESCRIÇÃO", "TIPO", "CADASTRADO POR", "COR"], "EQUIPE": ["NOME", "FUNÇÃO", "ATIVO"], "PERMISSOES": ["PERMISSÃO", "TÉCNICO", "OPERADOR", "CLIENTE"], "NF_ITENS": ["ID DO AGENDAMENTO", "EMPENHO", "CÓDIGO", "DESCRIÇÃO", "QUANTIDADE", "VALOR UNIT.", "VALOR TOTAL", "DIVERGÊNCIA"], "OCORRENCIA_HIST": ["OCORRÊNCIA", "DATA/HORA", "USUÁRIO", "STATUS", "OBSERVAÇÃO"], "ITENS": ["CÓDIGO", "DESCRIÇÃO", "ATIVO"],
            "AUDITORIA": ["DATA/HORA", "USUÁRIO", "ABA", "ID DO REGISTRO", "CAMPO", "VALOR ANTERIOR", "VALOR NOVO", "AÇÃO", "REFERÊNCIA"]}
-MAXROW = {"ARQ_CONSUMO": 20000, "NF_ITENS": 200000, "AGENDAMENTOS": 30000, "EMPENHOS": 5000, "AUDITORIA": 60000, "OCORRENCIA_HIST": 20000, "ITENS": 30000, "DOCAS": 31,
+MAXROW = {"CLIF_INPUT": 40000, "ARQ_CONSUMO": 20000, "NF_ITENS": 200000, "AGENDAMENTOS": 30000, "EMPENHOS": 5000, "AUDITORIA": 60000, "OCORRENCIA_HIST": 20000, "ITENS": 30000, "DOCAS": 31,
           "FORNECEDORES": 3000, "TRANSPORTADORAS": 3000, "USUARIOS": 201}
 RAW_TABS = {"CONFIG": (24, 80)}
-TTL = {"ARQ_CONSUMO": 600, "CHAT": 3600, "FERIADOS": 600, "AGENDAMENTOS": 30, "NF_ITENS": 40, "CHAMADAS_DOCA": 90, "OCORRENCIAS": 40, "OCORRENCIA_HIST": 600, "USUARIOS": 90, "PERMISSOES": 120, "EQUIPE": 120, "EMPENHOS": 60, "VIDA_UTIL": 120, "AUDITORIA": 10 ** 9}
+TTL = {"CLIF_INPUT": 600, "ARQ_CONSUMO": 600, "CHAT": 3600, "FERIADOS": 600, "AGENDAMENTOS": 30, "NF_ITENS": 40, "CHAMADAS_DOCA": 90, "OCORRENCIAS": 40, "OCORRENCIA_HIST": 600, "USUARIOS": 90, "PERMISSOES": 120, "EQUIPE": 120, "EMPENHOS": 60, "VIDA_UTIL": 120, "AUDITORIA": 10 ** 9}
 WINDOWED = {"AGENDAMENTOS", "NF_ITENS"}      # atualização parcial (só as linhas mais recentes); completa a cada FULL_REFRESH
 WINDOW, FULL_REFRESH = 1500, 1800
 TIPOS_EMP = {"NOTA FISCAL", "BONIFICAÇÃO"}   # só estes tipos usam empenho
 ATIVOS = {"AGUARDANDO CHEGADA", "RECEPÇÃO", "RECEBENDO", "RETIDA", "AGUARDANDO RECOLHIMENTO"}
-DATE_KEYS = {"data", "data_real", "dt_entrega", "fab", "val", "prazo", "dres"}
+DATE_KEYS = {"dt_emi", "data", "data_real", "dt_entrega", "fab", "val", "prazo", "dres"}
 TIME_KEYS = {"chegada", "ini", "fim", "ini_an", "fim_an", "hora"}
 NUM_KEYS = {"vol", "pal", "qtd", "min", "vunit", "vtotal"}
 
@@ -889,6 +890,76 @@ def buscar():
             if teste(r): o = pub(r); o.update(derive(r, cfg)); o.update(oc=0, n_itens=0, arq=True); found.append(o)
     found.sort(key=lambda r: (r["data"], r["id"]), reverse=True)
     return jsonify(rows=found[:400], total=len(found), nao_encontradas=[" ".join(g) for i, g in enumerate(grupos) if i not in hit])
+
+# ---------------------------------------------------------------- Input no CLIF (preenchimento assistido pelo navegador de quem está logado no CLIF)
+CLIF_TIPOS = ["COMODATO", "CORREIOS", "ENTRADA PADRÃO", "IMPORTADO", "INDEFINIDO", "NOTA FISCAL", "PERMUTA", "REPOSICAO", "REVERSA", "TROCA DE PROJETO"]
+CLIF_UNIDADE = "RVIMOLA SES-CE"; CLIF_CLIENTE = "SECRETARIA DE SAUDE DO ESTADO DO CEARA"
+def clif_tipo_padrao(t):
+    n = nm(t).replace("Ã", "A")
+    for c in CLIF_TIPOS:
+        if nm(c).replace("Ã", "A") == n: return c
+    return "NOTA FISCAL"
+
+def clif_rec(ag):
+    return next((r for r in db.rows("CLIF_INPUT") if r["id"] == ag["id"]), None)
+
+def clif_resumo(ag):
+    ls = lines_of(ag)
+    return {"nf": ag["nf"], "forn": ag["forn"], "proj": ag["proj"], "emp": ag["emp"], "vol": ag["vol"], "tipo_radar": ag["tipo"],
+            "itens": [{"cod": l["cod"], "desc": l["desc"], "qtd": l["qtd"], "vunit": l["vunit"]} for l in ls]}
+
+@app.route("/api/clif/<rid>")
+@api("agenda_editar")
+def clif_get(rid):
+    ag = find(db.rows("AGENDAMENTOS"), rid); r = clif_rec(ag)
+    o = pub(r) if r else {"id": rid, "tipo": clif_tipo_padrao(ag["tipo"]), "dt_emi": "", "serie": "", "processo": "", "chave": "", "status": "", "por": "", "ts": ""}
+    if r and r["ts"] != "": o["quando"] = ts2str(r["ts"])
+    return jsonify(clif=o, resumo=clif_resumo(ag), tipos=CLIF_TIPOS)
+
+@app.route("/api/clif/<rid>", methods=["PUT"])
+@api("agenda_editar")
+def clif_save(rid):
+    b, u = body(), cur(); ag = find(db.rows("AGENDAMENTOS"), rid)
+    tipo = b.get("tipo") if b.get("tipo") in CLIF_TIPOS else clif_tipo_padrao(ag["tipo"])
+    chave = re.sub(r"\D", "", str(b.get("chave", "")))
+    if chave and len(chave) != 44: raise ApiError("A chave da NFe tem 44 números (você digitou %d)." % len(chave))
+    dte = date2ser(b.get("dt_emi"))
+    if dte == "": raise ApiError("Informe a data de emissão da NF.")
+    serie = clean(str(b.get("serie", ""))).strip()
+    if not serie: raise ApiError("Informe a série da NF.")
+    with db.lock:
+        r = clif_rec(ag); old = dict(r) if r else {}
+        rec = {"id": rid, "tipo": tipo, "dt_emi": dte, "serie": serie, "processo": clean(str(b.get("processo", ""))).strip(), "chave": chave,
+               "status": (r or {}).get("status") or "PENDENTE", "por": (r or {}).get("por", ""), "ts": (r or {}).get("ts", "")}
+        if r: db.save("CLIF_INPUT", rec, r["_row"])
+        else: db.add("CLIF_INPUT", rec)
+    audit(u, "AGENDAMENTOS", rid, diff(old, rec, ["tipo", "dt_emi", "serie", "processo", "chave"]) if old else {}, "DADOS DO INPUT CLIF", ref_ag(ag))
+    return jsonify(ok=True)
+
+@app.route("/api/clif/<rid>/payload")
+@api("agenda_editar")
+def clif_payload(rid):
+    ag = find(db.rows("AGENDAMENTOS"), rid); r = clif_rec(ag)
+    if not r or r["dt_emi"] == "" or not r["serie"]: raise ApiError("Preencha os dados do Input CLIF (data de emissão e série) antes de copiar.")
+    d = ser2date(r["dt_emi"])
+    return jsonify(v=1, radar=ag["id"], tipo=r["tipo"], cliente=CLIF_CLIENTE, unidade=CLIF_UNIDADE, projeto=ag["proj"], remetente=ag["forn"], empenho=ag["emp"] or "",
+                   data_emissao=f"{d[8:10]}/{d[5:7]}/{d[:4]}", numero=str(ag["nf"]), serie=r["serie"], volumes=ag["vol"], processo=r["processo"], chave=r["chave"],
+                   itens=[{"cod": l["cod"], "desc": l["desc"], "qtd": l["qtd"], "vunit": l["vunit"]} for l in lines_of(ag)])
+
+@app.route("/api/clif/<rid>/feito", methods=["POST"])
+@api("agenda_editar")
+def clif_feito(rid):
+    u = cur(); ag = find(db.rows("AGENDAMENTOS"), rid)
+    with db.lock:
+        r = clif_rec(ag)
+        if not r: raise ApiError("Salve os dados do Input CLIF primeiro.")
+        n = dict(r); n["status"] = "FEITO"; n["por"] = u["usuario"]; n["ts"] = now_ts(); db.save("CLIF_INPUT", n, r["_row"])
+    audit(u, "AGENDAMENTOS", rid, {"input_clif": ("PENDENTE", "FEITO")}, "INPUT FEITO NO CLIF", ref_ag(ag))
+    return jsonify(ok=True)
+
+@app.route("/api/clif_status")
+@api()
+def clif_status(): return jsonify(feitos={r["id"]: r["status"] for r in db.rows("CLIF_INPUT")})
 
 CHAT_HORAS = 8
 PRES = {}   # quem está com o RADAR aberto: usuário -> (nome, última vez visto)

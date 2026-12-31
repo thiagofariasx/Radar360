@@ -428,6 +428,7 @@ function menuItems(r){const m=[],id=r.id,L=lockN(r);
   if(canF2()&&L===0)m.push(['🚚','Dados da chegada',`dlgChegada('${id}')`,'']);
   if(canF3())m.push(['📋',L===2?'Análise técnica':'Dados do recebimento',`dlgReceb('${id}',1)`,'']);
   if(can('financeiro')&&L===2)m.push(['$',r.fin==='ENTREGUE'?'Financeiro — entregue a '+esc(r.fin_para||''):'Informar entrega ao financeiro',`dlgFin('${id}')`,'']);
+  if(canF1())m.push(['🔗','Input no CLIF',`dlgClif('${id}')`,'']);
   if(can('agenda_hist'))m.push(['🕘','Histórico do agendamento',`dlgHistAg('${id}')`,'']);
   if(can('criticidade')&&!canF1())m.push(['🚩','Alterar criticidade',`dlgCrit('${id}')`,'']);
   if(reagOk(r))m.push(['📅','Reagendar',`dlgResch('${id}')`,'']);
@@ -650,7 +651,7 @@ async function capHint(){const id=window._agId||'',d=g('f_data'),p=g('f_pal')||0
    $('#hint').className='hint'+(c.excede?' bad':'');$('#hint').innerHTML=`Dia ${fmtD(d)} com esta NF: <b>${c.veiculos}</b> agendamento(s)${lim(c.max_veiculos)} · <b>${c.paletes}</b> paletes${lim(c.max_paletes)}${c.excede?' — <b>ACIMA DA CAPACIDADE</b>':''}`}catch(e){}}
 async function saveAg(id,forcar){const d=agData(),btn=$('#btnsave');if(forcar)d.forcar=true;const o=g('f_div_obs').trim();if(o){d.div_obs=o;d.aceitar_div=true}
   busy(btn,1);
-  try{const j=await api(id?`/agenda/${id}`:'/agenda',id?'PUT':'POST',d);closeDlg();toast(id?'Agendamento atualizado':`NF ${esc(j.row.nf)} agendada`);
+  try{const j=await api(id?`/agenda/${id}`:'/agenda',id?'PUT':'POST',d);closeDlg();toast(id?'Agendamento atualizado':`NF ${esc(j.row.nf)} agendada`);if(!id&&canF1())setTimeout(()=>dlgClifAsk(j.row.id),400);
     if(d.data){S.sel=d.data;const[y,m]=d.data.split('-');if(+m-1!==S.cal.m||+y!==S.cal.y){S.cal={y:+y,m:+m-1};S.vtok='';return loadCal()}}
     patch(j.row)}
   catch(e){busy(btn,0);if(e.data&&e.data.precisa_aceite){chk();showErr({message:'Há divergência com o empenho: escreva a observação para aceitar.'})}else showErr(e);if(e.data&&e.data.can_force)$('#forcar').innerHTML=`<button class="b bad" onclick="saveAg('${id}',true)">Salvar mesmo assim</button>`}}
@@ -918,6 +919,22 @@ function dlgArq(){const d=new Date();d.setDate(d.getDate()-120);
   dlg(`<div class="dh">Arquivar NFs antigas</div><div class="db"><p>Move para as abas <b>AGENDAMENTOS_ARQ</b> e <b>NF_ITENS_ARQ</b> as NFs <b>já encerradas</b> (concluídas, faltou, voltou, cancelada…) anteriores à data abaixo. NFs ainda em andamento nunca são arquivadas. Mantém o sistema rápido; as arquivadas continuam consultáveis marcando <b>arquivo</b> no calendário.</p><label class="mut">Arquivar NFs com data anterior a</label><input id="ar_data" type="date" value="${iso(d)}"><div id="derr"></div></div><div class="df"><button class="b" onclick="closeDlg()">Cancelar</button><button class="b pri" onclick="okArq(this)">Arquivar</button></div>`)}
 async function okArq(btn){busy(btn,1);try{const j=await api('/arquivar','POST',{antes:g('ar_data')});closeDlg();toast(`${j.n} NF(s) arquivada(s)`);setSync(1);S.vtok=''}catch(e){busy(btn,0);showErr(e)}}
 
+/* ------------------------------------------------ INPUT NO CLIF (preenchimento assistido) */
+function dlgClifAsk(id){const r=find(id)||{};dlg(`<div class="dh">NF ${esc(r.nf||'')} agendada ✔</div><div class="db"><p style="font-size:15px"><b>Deseja fazer o Input no CLIF?</b></p><p class="mut">Você informa só o que o RADAR ainda não tem (data de emissão, série, processo e chave) e o RADAR prepara o preenchimento do CLIF.</p></div><div class="df"><button class="b" onclick="closeDlg()">Agora não</button><button class="b pri" onclick="closeDlg();dlgClif('${id}')">Sim, fazer o Input</button></div>`)}
+async function dlgClif(id){let j;try{j=await api('/clif/'+id)}catch(e){return toast(e.message,1)}const c=j.clif,r=j.resumo;
+  const BM="javascript:(function(){var s=document.createElement('script');s.src='"+location.origin+"/static/clif.js?'+Date.now();document.body.appendChild(s)})()";
+  dlg(`<div class="dh">Input no CLIF — NF ${esc(r.nf)} ${c.status==='FEITO'?'<span class="badge s-concluido">FEITO por '+esc(c.por)+'</span>':''}</div><div class="db">
+   <div class="hint">${esc(r.forn)} · projeto ${pj(r.proj)} · empenho ${esc(r.emp||'—')} · ${esc(r.vol)} volume(s) · ${r.itens.length} item(ns)<br><span class="mut sm">Cliente e unidade (RVIMOLA SES-CE) já vão fixos. Nº, fornecedor, projeto, empenho, volumes e itens vêm do agendamento.</span></div>
+   <div class="g" style="margin-top:10px"><label>Tipo de entrada no CLIF${sel('cl_tipo',j.tipos,c.tipo)}</label><label>Data de emissão *<input id="cl_dt" type="date" value="${c.dt_emi||''}"></label>
+   <label>Série *<input id="cl_se" value="${esc(c.serie)}" placeholder="ex.: 1"></label><label>Processo<input id="cl_pr" value="${esc(c.processo)}"></label>
+   <label class="wf">Chave da NFe (44 números)<input id="cl_ch" value="${esc(c.chave)}" maxlength="60" inputmode="numeric"></label></div>
+   <details style="margin-top:10px"><summary><b>Como usar</b> (1ª vez: 1 minuto)</summary><ol class="sm" style="line-height:1.7"><li>Arraste este botão para a sua barra de favoritos: <a class="b pri" href="${esc(BM)}" onclick="event.preventDefault();toast('Arraste para a barra de favoritos, não clique.',1)" style="display:inline-block;padding:3px 10px;text-decoration:none">Preencher CLIF</a> (Ctrl+Shift+B mostra a barra).</li>
+   <li>Aqui, clique em <b>Copiar para o CLIF</b>.</li><li>No CLIF, entre com o seu login, abra <b>WMS → Entrada → NF de entrada → Novo</b> e clique no favorito <b>Preencher CLIF</b>.</li><li>Escolha o remetente na lupa, confira tudo e clique em <b>Salvar</b>. O Input fica no seu login.</li><li>Volte aqui e clique em <b>Marcar como feito</b>.</li></ol></details><div id="derr"></div></div>
+   <div class="df"><button class="b" onclick="closeDlg()">Fechar</button><button class="b" onclick="clifSave('${id}',this)">Salvar dados</button><button class="b pri" onclick="clifCopy('${id}',this)">Copiar para o CLIF</button>${c.status!=='FEITO'?`<button class="b ok" onclick="clifFeito('${id}',this)">Marcar como feito</button>`:''}</div>`)}
+const clifData=()=>({tipo:g('cl_tipo'),dt_emi:g('cl_dt'),serie:g('cl_se'),processo:g('cl_pr'),chave:g('cl_ch')});
+async function clifSave(id,btn,quiet){busy(btn,1);try{await api('/clif/'+id,'PUT',clifData());busy(btn,0);if(!quiet)toast('Dados do Input salvos');return true}catch(e){busy(btn,0);showErr(e);return false}}
+async function clifCopy(id,btn){if(!await clifSave(id,btn,true))return;try{const p=await api('/clif/'+id+'/payload');await navigator.clipboard.writeText(JSON.stringify(p));toast('Copiado! Agora abra o CLIF (NF de entrada → Novo) e clique no favorito "Preencher CLIF".')}catch(e){showErr({message:'Não consegui copiar automaticamente: '+e.message})}}
+async function clifFeito(id,btn){busy(btn,1);try{if(!await clifSave(id,btn,true)){busy(btn,0);return}await api('/clif/'+id+'/feito','POST',{});closeDlg();toast('Input marcado como feito no CLIF')}catch(e){busy(btn,0);showErr(e)}}
 /* ------------------------------------------------ RELATÓRIOS EM EXCEL */
 const RABAS=[['ag','Agendamentos (todas as colunas + galpão, espera, conferência, permanência)'],['it','Itens das NFs (empenho, código, quantidade, valores)'],['oc','Ocorrências'],['emp','Empenhos (recebido, agendado, saldo livre)'],['cons','Consolidado diário (NFs, volumes, K/B, paletes)']];
 async function relView(){const h=B.today,y=h.slice(0,4),m=h.slice(0,7);S.rl=S.rl||{de:m+'-01',ate:h,abas:['ag','it','oc','emp','cons'],status:'',proj:'',galpao:'',forn:'',arq:true};const R=S.rl;

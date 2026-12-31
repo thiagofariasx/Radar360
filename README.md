@@ -130,3 +130,8 @@ Hora de saída do veículo (check-out), cadastro de fornecedores/docas pelo site
 - Relatórios em Excel (menu Relatórios): período, status, projeto, galpão, fornecedor; abas Agendamentos, Itens das NFs, Ocorrências, Empenhos, Consolidado diário; inclui o arquivo.
 - Saúde do sistema (ADM): linhas por aba e uso do limite de células da planilha.
 - requirements.txt ganhou openpyxl.
+
+## Lote 10 — Input no CLIF (preenchimento assistido)
+- Ao agendar, o RADAR pergunta "Deseja fazer o Input no CLIF?"; também há "Input no CLIF" no menu ⋯ de cada NF. Guarda na aba CLIF_INPUT: tipo de entrada, data de emissão, série, processo e chave (não guarda senha nenhuma).
+- "Copiar para o CLIF" + favorito "Preencher CLIF" (static/clif.js) preenche o formulário "NF de entrada" na sessão de quem está logado no CLIF; o Input fica no login dessa pessoa. Quem confere clica em Salvar.
+- Fixos: cliente SECRETARIA DE SAUDE DO ESTADO DO CEARA, unidade RVIMOLA SES-CE, CFOP automático do CLIF. Remetente é escolhido pela lupa; produtos ainda são adicionados à mão (etapa seguinte).
