@@ -932,8 +932,8 @@ async function dlgClif(id){let j;try{j=await api('/clif/'+id)}catch(e){return to
    <label>Série *<input id="cl_se" value="${esc(c.serie)}" placeholder="ex.: 1"></label><label>Processo<input id="cl_pr" value="${esc(c.processo)}"></label>
    <label class="wf">Chave da NFe (44 números)<input id="cl_ch" value="${esc(c.chave)}" maxlength="60" inputmode="numeric"></label></div>
    ${instal}<div id="clifst" class="sm" style="margin-top:8px;line-height:1.6"></div><div id="derr"></div></div>
-   <div class="df"><button class="b" onclick="closeDlg()">Fechar</button><button class="b" onclick="clifSave('${id}',this)">Salvar dados</button>${ext&&c.status!=='FEITO'?`<button class="b pri" id="clifgo" onclick="clifRun('${id}',this)">⚡ Fazer Input agora</button>`:''}${c.status!=='FEITO'?`<button class="b ok" onclick="clifFeito('${id}',this)" title="Se você fez o Input à mão no CLIF">Marcar como feito</button>`:''}</div>`)}
-async function clifRun(id,btn){if(!await clifSave(id,btn,true))return;let p;try{p=await api('/clif/'+id+'/payload')}catch(e){return showErr(e)}
+   <div class="df"><button class="b" onclick="closeDlg()">Fechar</button><button class="b" onclick="clifSave('${id}',this)">Salvar dados</button>${ext?`<button class="b pri" id="clifgo" onclick="clifRun('${id}',this,${c.status==='FEITO'})">${c.status==='FEITO'?'⚡ Refazer Input':'⚡ Fazer Input agora'}</button>`:''}${c.status!=='FEITO'?`<button class="b ok" onclick="clifFeito('${id}',this)" title="Se você fez o Input à mão no CLIF">Marcar como feito</button>`:''}</div>`)}
+async function clifRun(id,btn,feito){if(feito&&!confirm('Este Input já consta como FEITO. Refazer vai criar OUTRA NF no CLIF (duplicada), a menos que a anterior tenha sido cancelada. Continuar?'))return;if(!await clifSave(id,btn,true))return;let p;try{p=await api('/clif/'+id+'/payload')}catch(e){return showErr(e)}
   const st=g_('clifst');if(st)st.innerHTML='Abrindo o CLIF…';busy(btn,1);window.postMessage({radar:'clif-start',payload:p},'*')}
 const g_=i=>document.getElementById(i);
 window.addEventListener('message',async e=>{const d=e.data;if(e.source!==window||!d)return;
