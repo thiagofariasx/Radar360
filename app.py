@@ -52,9 +52,9 @@ SPECS = {
     "NF_ITENS": ["id", "emp", "cod", "desc", "qtd", "vunit", "vtotal", "div"],
 }
 SPECS["CHAT"] = ["id", "ts", "user", "nome", "texto"]
-SPECS["FERIADOS"] = ["data", "nome", "tipo", "por"]
+SPECS["FERIADOS"] = ["data", "nome", "tipo", "por", "cor"]
 SPECS["AGENDAMENTOS_ARQ"] = SPECS["AGENDAMENTOS"]; SPECS["NF_ITENS_ARQ"] = SPECS["NF_ITENS"]
-HEADERS = {"CHAT": ["ID", "DATA/HORA", "USUÁRIO", "NOME", "MENSAGEM (apagada após 8 h)"], "FERIADOS": ["DATA", "DESCRIÇÃO", "TIPO", "CADASTRADO POR"], "EQUIPE": ["NOME", "FUNÇÃO", "ATIVO"], "PERMISSOES": ["PERMISSÃO", "TÉCNICO", "OPERADOR", "CLIENTE"], "NF_ITENS": ["ID DO AGENDAMENTO", "EMPENHO", "CÓDIGO", "DESCRIÇÃO", "QUANTIDADE", "VALOR UNIT.", "VALOR TOTAL", "DIVERGÊNCIA"], "OCORRENCIA_HIST": ["OCORRÊNCIA", "DATA/HORA", "USUÁRIO", "STATUS", "OBSERVAÇÃO"], "ITENS": ["CÓDIGO", "DESCRIÇÃO", "ATIVO"],
+HEADERS = {"CHAT": ["ID", "DATA/HORA", "USUÁRIO", "NOME", "MENSAGEM (apagada após 8 h)"], "FERIADOS": ["DATA", "DESCRIÇÃO", "TIPO", "CADASTRADO POR", "COR"], "EQUIPE": ["NOME", "FUNÇÃO", "ATIVO"], "PERMISSOES": ["PERMISSÃO", "TÉCNICO", "OPERADOR", "CLIENTE"], "NF_ITENS": ["ID DO AGENDAMENTO", "EMPENHO", "CÓDIGO", "DESCRIÇÃO", "QUANTIDADE", "VALOR UNIT.", "VALOR TOTAL", "DIVERGÊNCIA"], "OCORRENCIA_HIST": ["OCORRÊNCIA", "DATA/HORA", "USUÁRIO", "STATUS", "OBSERVAÇÃO"], "ITENS": ["CÓDIGO", "DESCRIÇÃO", "ATIVO"],
            "AUDITORIA": ["DATA/HORA", "USUÁRIO", "ABA", "ID DO REGISTRO", "CAMPO", "VALOR ANTERIOR", "VALOR NOVO", "AÇÃO", "REFERÊNCIA"]}
 MAXROW = {"NF_ITENS": 200000, "AGENDAMENTOS": 30000, "EMPENHOS": 5000, "AUDITORIA": 60000, "OCORRENCIA_HIST": 20000, "ITENS": 30000, "DOCAS": 31,
           "FORNECEDORES": 3000, "TRANSPORTADORAS": 3000, "USUARIOS": 201}
@@ -455,6 +455,9 @@ class DB:
         try:
             if hasattr(self.s, "ensure_col"): self.s.ensure_col("AGENDAMENTOS", len(SPECS["AGENDAMENTOS"]), "ENTREGUE AO FINANCEIRO PARA")
         except Exception as ex: app.logger.warning("cabeçalho fin_para: %s", ex)
+        try:
+            if hasattr(self.s, "ensure_col"): self.s.ensure_col("FERIADOS", 5, "COR")
+        except Exception as ex: app.logger.warning("cabeçalho feriados: %s", ex)
         for tab in ("CONFIG", "USUARIOS", "PERMISSOES", "EQUIPE", "AGENDAMENTOS", "NF_ITENS", "EMPENHOS", "DOCAS", "FORNECEDORES", "TRANSPORTADORAS", "ITENS", "OCORRENCIAS", "OCORRENCIA_HIST", "CHAMADAS_DOCA"):
             try: self._ent(tab)
             except Exception as ex: app.logger.warning("pré-carga de %s falhou: %s", tab, ex)
@@ -798,7 +801,7 @@ def oc_counts():
     return m
 
 def feriados_list(de="", ate=""):
-    return [{"data": ser2date(r["data"]), "nome": r["nome"], "tipo": r["tipo"]} for r in db.rows("FERIADOS")
+    return [{"data": ser2date(r["data"]), "nome": r["nome"], "tipo": r["tipo"], "cor": r["cor"] or "roxo"} for r in db.rows("FERIADOS")
             if is_num(r["data"]) and (de == "" or ate == "" or de <= r["data"] <= ate)]
 
 @app.route("/api/feriados", methods=["POST"])
@@ -810,7 +813,8 @@ def feriado_set():
     if not nome: raise ApiError("Escreva uma descrição curta (ex.: Natal).")
     with db.lock:
         ex = next((r for r in db.rows("FERIADOS") if is_num(r["data"]) and int(r["data"]) == int(d)), None)
-        rec = {"data": int(d), "nome": nome, "tipo": tipo, "por": u["usuario"]}
+        cor = b.get("cor") if b.get("cor") in ("roxo", "vermelho", "laranja", "verde", "azul") else "roxo"
+        rec = {"data": int(d), "nome": nome, "tipo": tipo, "por": u["usuario"], "cor": cor}
         if ex: db.save("FERIADOS", rec, ex["_row"])
         else: db.add("FERIADOS", rec)
     audit(u, "FERIADOS", ser2date(d), {}, "MARCAR DIA", f"{tipo}: {nome}")
