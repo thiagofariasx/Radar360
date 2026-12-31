@@ -330,6 +330,11 @@ tr.ocx td{text-decoration:line-through;opacity:.55}tr.ocx td .act{text-decoratio
 .ct tr.ctd td{box-shadow:inset 0 2px 0 var(--pri),inset 0 -2px 0 var(--pri)}
 .cpy{border:0;background:transparent;color:var(--mut);font-size:11px;line-height:1;padding:1px 3px;cursor:pointer;border-radius:4px;opacity:.6}.cpy:hover{opacity:1;background:var(--tint)}
 .fcs{display:flex;gap:10px;margin-top:6px}.fcs label{cursor:pointer}.fcs input{display:none}.fcs i{display:block;width:30px;height:30px;border-radius:50%;border:2px solid;opacity:.75}.fcs input:checked+i{opacity:1;box-shadow:0 0 0 3px var(--pri)}
+
+/* ---- lote 9b */
+.ckl{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;margin:4px 0;font-weight:500;cursor:pointer}.ckl input{width:auto!important;margin:0}
+#nav{min-width:0;overflow-x:auto;scrollbar-width:none;flex:1}#nav::-webkit-scrollbar{display:none}#nav a{padding-left:10px!important;padding-right:10px!important;white-space:nowrap;flex:none}
+@media(max-width:1560px){#nav a svg{display:none}#nav a{padding-left:9px!important;padding-right:9px!important;font-size:13px}}
 </style></head><body>
 <header><div class="brand"><img src="/static/icon.png" alt=""><span class="bn">RADAR<b>360</b></span></div>
 <nav id="nav"></nav>
@@ -371,15 +376,15 @@ const nowHM=()=>new Date().toTimeString().slice(0,5), g=id=>($('#'+id)||{}).valu
 const anyDlg=()=>$('#dlg').open||$('#dlg2').open;
 const deb=(fn,ms)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms)}};
 
-const ICO={cal:'<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>',oc:'<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',emp:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',vu:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',dash:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',hist:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',cons:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',pnl:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4M6 12l3-3 3 2 4-5"/>',usr:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6"/>'};
-const VIEWS=[['cal','Calendário'],['pnl','Painel Operacional'],['cons','Consolidado'],['oc','Ocorrências'],['emp','Empenhos'],['vu','Vida útil'],['dash','Dashboard'],['hist','Histórico'],['usr','Usuários']];
-const NEED={hist:'historico',usr:'usuarios'};
+const ICO={rel:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13l3 4m0-4-3 4M14 14h3M14 17h3"/>',cal:'<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>',oc:'<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',emp:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',vu:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',dash:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',hist:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',cons:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',pnl:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4M6 12l3-3 3 2 4-5"/>',usr:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6"/>'};
+const VIEWS=[['cal','Calendário'],['pnl','Painel Operacional'],['cons','Consolidado'],['rel','Relatórios'],['oc','Ocorrências'],['emp','Empenhos'],['vu','Vida útil'],['dash','Dashboard'],['hist','Histórico'],['usr','Usuários']];
+const NEED={hist:'historico',usr:'usuarios',rel:'relatorios'};
 function nav(){ $('#nav').innerHTML=VIEWS.filter(([k])=>!NEED[k]||can(NEED[k])).map(([k,t])=>`<a class="${view===k?'on':''}" onclick="go('${k}')"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg><span>${t}</span></a>`).join('') }
 function go(v){view=v;S.vtok='';nav();render()}
 async function init(){B=await api('/bootstrap');S.date=S.sel=B.today;const [y,m]=B.today.split('-');S.cal={y:+y,m:+m-1};
   $('#av').textContent=ini(B.user.nome);$('#un').textContent=B.user.nome;$('#up').textContent=B.user.perfil+(B.demo?' · DEMO':'');nav();render();
   setInterval(()=>{if(!anyDlg()&&!document.hidden&&view==='cal')refresh(true)},25000);setInterval(syncTick,2500);setInterval(()=>{if(view==='pnl'&&!anyDlg()&&!document.hidden)pnlLoad(true)},8000)}
-function render(){({cal:calView,oc:ocView,emp:empView,vu:vuView,hist:histView,dash:dashView,usr:usrView,pnl:pnlView,cons:consView})[view]()}
+function render(){({cal:calView,oc:ocView,emp:empView,vu:vuView,hist:histView,dash:dashView,usr:usrView,pnl:pnlView,cons:consView,rel:relView})[view]()}
 function refresh(q){view==='cal'?loadCal(q):render()}
 const find=id=>S.pool[id];
 function rebuildPool(){S.pool={};S.rows.forEach(r=>S.pool[r.id]=r);(S.cres||[]).forEach(r=>S.pool[r.id]=r)}
@@ -909,6 +914,34 @@ function dlgArq(){const d=new Date();d.setDate(d.getDate()-120);
   dlg(`<div class="dh">Arquivar NFs antigas</div><div class="db"><p>Move para as abas <b>AGENDAMENTOS_ARQ</b> e <b>NF_ITENS_ARQ</b> as NFs <b>já encerradas</b> (concluídas, faltou, voltou, cancelada…) anteriores à data abaixo. NFs ainda em andamento nunca são arquivadas. Mantém o sistema rápido; as arquivadas continuam consultáveis marcando <b>arquivo</b> no calendário.</p><label class="mut">Arquivar NFs com data anterior a</label><input id="ar_data" type="date" value="${iso(d)}"><div id="derr"></div></div><div class="df"><button class="b" onclick="closeDlg()">Cancelar</button><button class="b pri" onclick="okArq(this)">Arquivar</button></div>`)}
 async function okArq(btn){busy(btn,1);try{const j=await api('/arquivar','POST',{antes:g('ar_data')});closeDlg();toast(`${j.n} NF(s) arquivada(s)`);setSync(1);S.vtok=''}catch(e){busy(btn,0);showErr(e)}}
 
+/* ------------------------------------------------ RELATÓRIOS EM EXCEL */
+const RABAS=[['ag','Agendamentos (todas as colunas + galpão, espera, conferência, permanência)'],['it','Itens das NFs (empenho, código, quantidade, valores)'],['oc','Ocorrências'],['emp','Empenhos (recebido, agendado, saldo livre)'],['cons','Consolidado diário (NFs, volumes, K/B, paletes)']];
+async function relView(){const h=B.today,y=h.slice(0,4),m=h.slice(0,7);S.rl=S.rl||{de:m+'-01',ate:h,abas:['ag','it','oc','emp','cons'],status:'',proj:'',galpao:'',forn:'',arq:true};const R=S.rl;
+  $('#main').innerHTML=`<div class="pgh"><div><h2>Relatórios em Excel</h2><p>Planilha pronta, com todas as informações em colunas, filtros e cabeçalho fixo. Inclui o arquivo (NFs antigas).</p></div></div>
+  <div class="card" style="padding:18px;max-width:880px"><div class="g">
+   <label>De<input type="date" id="r_de" value="${R.de}" onchange="S.rl.de=this.value"></label><label>Até<input type="date" id="r_ate" value="${R.ate}" onchange="S.rl.ate=this.value"></label>
+   <div class="wf"><span class="mut">Atalhos</span><div class="legend" style="gap:6px;margin-top:4px"><span class="fchip" onclick="relP('hoje')">Hoje</span><span class="fchip" onclick="relP('mes')">Este mês</span><span class="fchip" onclick="relP('mesant')">Mês anterior</span><span class="fchip" onclick="relP('ano')">Ano ${y}</span></div></div>
+   <label>Status${sel('r_st',['',...B.status],R.status,0,'onchange="S.rl.status=this.value"')}</label><label>Projeto${sel('r_pj',['',...B.projetos],R.proj,0,'onchange="S.rl.proj=this.value"')}</label>
+   <label>Galpão<select id="r_gp" onchange="S.rl.galpao=this.value"><option value="">Todos</option><option value="K" ${R.galpao==='K'?'selected':''}>Galpão K</option><option value="B" ${R.galpao==='B'?'selected':''}>Galpão B</option></select></label><label>Fornecedor (contém)<input id="r_fn" value="${esc(R.forn)}" oninput="S.rl.forn=this.value"></label>
+   <div class="wf"><span class="mut">Abas do arquivo</span>${RABAS.map(([k,t])=>`<label class="ckl"><input type="checkbox" ${R.abas.includes(k)?'checked':''} onchange="relAba('${k}',this.checked)"> ${t}</label>`).join('')}
+    <label class="ckl" style="margin-top:8px"><input type="checkbox" ${R.arq?'checked':''} onchange="S.rl.arq=this.checked"> Incluir NFs já arquivadas (mais antigas)</label></div></div>
+   <div id="derr"></div><div style="margin-top:14px"><button class="b pri" id="rbtn" onclick="relBaixar(this)">⬇ Baixar Excel</button></div></div>
+  ${can('historico')?'<div id="saude" style="max-width:880px;margin-top:20px"></div>':''}`;
+  if(can('historico'))saudeLoad()}
+function relP(k){const d=new Date(B.today+'T12:00:00'),y=d.getFullYear(),m=d.getMonth(),R=S.rl;
+  if(k==='hoje'){R.de=R.ate=B.today}else if(k==='mes'){R.de=iso(new Date(y,m,1));R.ate=B.today}else if(k==='mesant'){R.de=iso(new Date(y,m-1,1));R.ate=iso(new Date(y,m,0))}else{R.de=y+'-01-01';R.ate=B.today}
+  $('#r_de').value=R.de;$('#r_ate').value=R.ate}
+function relAba(k,on){const a=S.rl.abas;S.rl.abas=on?[...new Set([...a,k])]:a.filter(x=>x!==k)}
+async function relBaixar(btn){const R=S.rl;busy(btn,1);try{
+  const q=new URLSearchParams({de:R.de,ate:R.ate,abas:R.abas.join(','),status:R.status,proj:R.proj,galpao:R.galpao,forn:R.forn,arq:R.arq?1:0});
+  const r=await fetch('/api/relatorio.xlsx?'+q);if(!r.ok){let m='Não foi possível gerar o relatório.';try{m=(await r.json()).error||m}catch(e){}throw new Error(m)}
+  const b=await r.blob(),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=(r.headers.get('Content-Disposition')||'').split('filename=')[1]||'relatorio.xlsx';document.body.appendChild(a);a.click();a.remove();toast('Relatório gerado');busy(btn,0)}catch(e){busy(btn,0);showErr(e)}}
+async function saudeLoad(){try{const j=await api('/saude'),p=Math.min(100,j.celulas/j.limite*100);
+  $('#saude').innerHTML=`<div class="card" style="padding:18px"><h4 style="margin:0 0 8px">Saúde do sistema <span class="mut sm">(só ADM)</span></h4>
+   <div class="mut sm" style="margin-bottom:6px">Uso da planilha: ${nf0(j.celulas)} de ${nf0(j.limite)} células (${p.toFixed(1)}%)</div><div class="bar1" style="width:${Math.max(p,1)}%;height:8px"></div>
+   <table class="dense" style="margin-top:10px"><thead><tr><th>Aba</th><th class="num">Linhas</th></tr></thead><tbody>${[...j.ativas,...j.arquivo].map(x=>`<tr><td>${x.aba}</td><td class="num">${nf0(x.linhas)}</td></tr>`).join('')}</tbody></table>
+   <p class="mut sm">Arquivamento automático: NFs encerradas há mais de ${j.auto_dias} dias vão sozinhas para o arquivo, todas as madrugadas. ${j.auto?`Última execução: ${j.auto} (${j.auto_n} NFs).`:'Ainda não rodou desde que o sistema iniciou.'} O saldo dos empenhos é preservado.</p>
+   ${can('excluir')?'<button class="b" onclick="dlgArq()">Arquivar agora…</button>':''}</div>`}catch(e){}}
 /* ------------------------------------------------ DASHBOARD (gráficos em SVG, sem bibliotecas) */
 const PAL=['#0a4d9a','#0091d5','#ffb81c','#12a150','#8b5cf6','#e5484d','#14b8a6','#f97316'];
 const STC={'AGUARDANDO CHEGADA':'#3b82f6','RECEPÇÃO':'#f59e0b','RECEBENDO':'#fbbf24','CONCLUÍDO':'#12a150','RETIDA':'#ea580c','FALTOU':'#dc2626','VOLTOU':'#ef4444','REAGENDADO':'#8b5cf6','COLETADO':'#16a34a','CANCELADO':'#94a3b8','AUSENTOU-SE':'#b91c1c','CARGA NÃO APRESENTADA':'#991b1b','AGUARDANDO RECOLHIMENTO':'#d97706'};

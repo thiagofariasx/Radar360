@@ -3,3 +3,4 @@ gunicorn>=22.0
 gspread>=6.0
 google-auth>=2.29
 tzdata
+openpyxl>=3.1

@@ -124,3 +124,9 @@ Hora de saída do veículo (check-out), cadastro de fornecedores/docas pelo site
 - Consolidado: botão "+ Feriado / marcação" (aba `FERIADOS`, permissão `feriados`). Apenas indicação, sem trava; aparece também no calendário e no Painel.
 - Calendário: filtro Agendamentos totais / Galpão K / Galpão B.
 - Ocorrências: editar (inclusive resolvida, com motivo no histórico) e cancelar; canceladas ficam riscadas, nada é excluído.
+
+## Lote 9 — escala e relatórios
+- Arquivamento automático (toda madrugada): NFs encerradas há mais de 90 dias vão para AGENDAMENTOS_ARQ / NF_ITENS_ARQ. O que cada item de empenho já recebeu é somado na aba ARQ_CONSUMO, então o saldo dos empenhos não muda. O arquivo é gravado antes de limpar a aba ativa.
+- Relatórios em Excel (menu Relatórios): período, status, projeto, galpão, fornecedor; abas Agendamentos, Itens das NFs, Ocorrências, Empenhos, Consolidado diário; inclui o arquivo.
+- Saúde do sistema (ADM): linhas por aba e uso do limite de células da planilha.
+- requirements.txt ganhou openpyxl.

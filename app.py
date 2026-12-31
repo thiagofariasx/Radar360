@@ -51,15 +51,16 @@ SPECS = {
     "ITENS": ["cod", "desc", "ativo"],
     "NF_ITENS": ["id", "emp", "cod", "desc", "qtd", "vunit", "vtotal", "div"],
 }
+SPECS["ARQ_CONSUMO"] = ["emp", "cod", "qtd", "nfs"]   # quanto de cada item de empenho já foi recebido por NFs arquivadas (o saldo nunca se perde)
 SPECS["CHAT"] = ["id", "ts", "user", "nome", "texto"]
 SPECS["FERIADOS"] = ["data", "nome", "tipo", "por", "cor"]
 SPECS["AGENDAMENTOS_ARQ"] = SPECS["AGENDAMENTOS"]; SPECS["NF_ITENS_ARQ"] = SPECS["NF_ITENS"]
-HEADERS = {"CHAT": ["ID", "DATA/HORA", "USUÁRIO", "NOME", "MENSAGEM (apagada após 8 h)"], "FERIADOS": ["DATA", "DESCRIÇÃO", "TIPO", "CADASTRADO POR", "COR"], "EQUIPE": ["NOME", "FUNÇÃO", "ATIVO"], "PERMISSOES": ["PERMISSÃO", "TÉCNICO", "OPERADOR", "CLIENTE"], "NF_ITENS": ["ID DO AGENDAMENTO", "EMPENHO", "CÓDIGO", "DESCRIÇÃO", "QUANTIDADE", "VALOR UNIT.", "VALOR TOTAL", "DIVERGÊNCIA"], "OCORRENCIA_HIST": ["OCORRÊNCIA", "DATA/HORA", "USUÁRIO", "STATUS", "OBSERVAÇÃO"], "ITENS": ["CÓDIGO", "DESCRIÇÃO", "ATIVO"],
+HEADERS = {"ARQ_CONSUMO": ["EMPENHO", "CÓDIGO DO ITEM", "QTD RECEBIDA (NFs ARQUIVADAS)", "Nº DE NFs"], "CHAT": ["ID", "DATA/HORA", "USUÁRIO", "NOME", "MENSAGEM (apagada após 8 h)"], "FERIADOS": ["DATA", "DESCRIÇÃO", "TIPO", "CADASTRADO POR", "COR"], "EQUIPE": ["NOME", "FUNÇÃO", "ATIVO"], "PERMISSOES": ["PERMISSÃO", "TÉCNICO", "OPERADOR", "CLIENTE"], "NF_ITENS": ["ID DO AGENDAMENTO", "EMPENHO", "CÓDIGO", "DESCRIÇÃO", "QUANTIDADE", "VALOR UNIT.", "VALOR TOTAL", "DIVERGÊNCIA"], "OCORRENCIA_HIST": ["OCORRÊNCIA", "DATA/HORA", "USUÁRIO", "STATUS", "OBSERVAÇÃO"], "ITENS": ["CÓDIGO", "DESCRIÇÃO", "ATIVO"],
            "AUDITORIA": ["DATA/HORA", "USUÁRIO", "ABA", "ID DO REGISTRO", "CAMPO", "VALOR ANTERIOR", "VALOR NOVO", "AÇÃO", "REFERÊNCIA"]}
-MAXROW = {"NF_ITENS": 200000, "AGENDAMENTOS": 30000, "EMPENHOS": 5000, "AUDITORIA": 60000, "OCORRENCIA_HIST": 20000, "ITENS": 30000, "DOCAS": 31,
+MAXROW = {"ARQ_CONSUMO": 20000, "NF_ITENS": 200000, "AGENDAMENTOS": 30000, "EMPENHOS": 5000, "AUDITORIA": 60000, "OCORRENCIA_HIST": 20000, "ITENS": 30000, "DOCAS": 31,
           "FORNECEDORES": 3000, "TRANSPORTADORAS": 3000, "USUARIOS": 201}
 RAW_TABS = {"CONFIG": (24, 80)}
-TTL = {"CHAT": 3600, "FERIADOS": 600, "AGENDAMENTOS": 30, "NF_ITENS": 40, "CHAMADAS_DOCA": 90, "OCORRENCIAS": 40, "OCORRENCIA_HIST": 600, "USUARIOS": 90, "PERMISSOES": 120, "EQUIPE": 120, "EMPENHOS": 60, "VIDA_UTIL": 120, "AUDITORIA": 10 ** 9}
+TTL = {"ARQ_CONSUMO": 600, "CHAT": 3600, "FERIADOS": 600, "AGENDAMENTOS": 30, "NF_ITENS": 40, "CHAMADAS_DOCA": 90, "OCORRENCIAS": 40, "OCORRENCIA_HIST": 600, "USUARIOS": 90, "PERMISSOES": 120, "EQUIPE": 120, "EMPENHOS": 60, "VIDA_UTIL": 120, "AUDITORIA": 10 ** 9}
 WINDOWED = {"AGENDAMENTOS", "NF_ITENS"}      # atualização parcial (só as linhas mais recentes); completa a cada FULL_REFRESH
 WINDOW, FULL_REFRESH = 1500, 1800
 TIPOS_EMP = {"NOTA FISCAL", "BONIFICAÇÃO"}   # só estes tipos usam empenho
@@ -87,6 +88,7 @@ PERMS = {
     "cadastro":      ("Cadastrar fornecedores, transportadoras e itens", 1, 1, 1, 0, 0),
     "feriados":      ("Marcar feriados / dias sem agendamento (apenas indicação)", 1, 1, 0, 0, 0),
     "chat":          ("Usar o mini chat", 1, 1, 1, 1, 0),
+    "relatorios":    ("Gerar relatórios em Excel", 1, 1, 1, 0, 0),
     "financeiro":    ("Informar entrega ao financeiro ($)", 1, 1, 1, 0, 0),
     "agenda_hist":   ("Ver o histórico de cada agendamento", 1, 1, 1, 0, 0),
     "criticidade":   ("Alterar a criticidade do agendamento", 1, 1, 1, 1, 0),
@@ -347,7 +349,7 @@ class DB:
         c = self.__dict__.setdefault("extra", {}); hit = c.get(tab)
         if hit and time.time() - hit[0] < ttl: return hit[1]
         if tab not in self.s.tab_names(): return []
-        keys = SPECS[spec_tab]; raw = self.s.read(tab, len(keys), MAXROW.get(spec_tab, 60000))
+        keys = SPECS[spec_tab]; raw = self.s.read(tab, len(keys), 150000)
         saved = SPECS.get(tab); SPECS[tab] = keys
         try: rows, _ = self._parse(tab, raw)
         finally:
@@ -598,9 +600,10 @@ def set_lines(rid, out):
 
 _CM = {"k": None, "m": {}}
 def consumo_base():
-    k = (db.ver("AGENDAMENTOS"), db.ver("NF_ITENS"))
+    k = (db.ver("AGENDAMENTOS"), db.ver("NF_ITENS"), db.ver("ARQ_CONSUMO"))
     if _CM["k"] != k:
         m = collections.defaultdict(float)
+        for c in db.rows("ARQ_CONSUMO"): m[(norm_emp(c["emp"]), item_cod(c["cod"]))] += num(c["qtd"])
         for a in db.rows("AGENDAMENTOS"):
             if a["status"] in CONSOME:
                 for l in lines_of(a):
@@ -611,6 +614,7 @@ def consumo_base():
 def consumo_split():
     """(emp, item) -> recebido (concluído/coletado), agendado (reservado por NFs ainda em andamento) e as NFs que seguram o saldo."""
     m = collections.defaultdict(lambda: {"rec": 0.0, "ag": 0.0, "nfs": []})
+    for c in db.rows("ARQ_CONSUMO"): m[(norm_emp(c["emp"]), item_cod(c["cod"]))]["rec"] += num(c["qtd"])
     for a in db.rows("AGENDAMENTOS"):
         if a["status"] in CONSOME:
             for l in lines_of(a):
@@ -630,6 +634,7 @@ def consumo_map(ignore=None):
 
 def empenhos_calc():
     cm = consumo_base(); nfs = collections.Counter(); divs = collections.Counter(); split = consumo_split()
+    for c in db.rows("ARQ_CONSUMO"): nfs[(norm_emp(c["emp"]), item_cod(c["cod"]))] += int(num(c["nfs"]))
     for a in db.rows("AGENDAMENTOS"):
         if a["status"] in CONSOME:
             for l in lines_of(a):
@@ -915,6 +920,8 @@ def _sweeper():
     while True:
         try: auto_faltou()
         except Exception as e: app.logger.warning("auto_faltou: %s", e)
+        try: auto_arquivar()
+        except Exception as e: app.logger.warning("auto_arquivar: %s", e)
         try: chat_purge()
         except Exception as e: app.logger.warning("chat_purge: %s", e)
         time.sleep(300)
@@ -1410,24 +1417,161 @@ def historico():
         if len(out) >= 600: break
     return jsonify(rows=out, abas=sorted({r["aba"] for r in base}), users=sorted({r["user"] for r in base}), meses=meses, mes=mes or atual)
 
+ARQ_DIAS = 90   # NFs encerradas há mais de 90 dias vão sozinhas para o arquivo (continuam pesquisáveis e saem nos relatórios)
+def arquivar_ate(corte, user, auto=False, limite=4000):
+    """Move NFs encerradas anteriores a `corte` para AGENDAMENTOS_ARQ / NF_ITENS_ARQ. O arquivo é gravado ANTES de limpar a aba ativa,
+    e o que cada item de empenho já recebeu é somado em ARQ_CONSUMO, para o saldo do empenho continuar correto."""
+    with db.lock:
+        rows = sorted((r for r in db.rows("AGENDAMENTOS") if is_num(r["data"]) and r["data"] < corte and r["status"] not in ATIVOS), key=lambda r: r["data"])[:limite]
+        if not rows: return 0, 0
+        ids = {r["id"] for r in rows}; its = [l for l in db.rows("NF_ITENS") if l["id"] in ids]
+        acc = collections.defaultdict(lambda: [0.0, 0])
+        for r in rows:
+            if r["status"] in CONSOME:
+                for l in lines_of(r):
+                    if l["emp"]: x = acc[(norm_emp(l["emp"]), item_cod(l["cod"]))]; x[0] += num(l["qtd"]); x[1] += 1
+        store.append_rows("AGENDAMENTOS_ARQ", [[r.get(k, "") for k in SPECS["AGENDAMENTOS"]] for r in rows])
+        if its: store.append_rows("NF_ITENS_ARQ", [[l.get(k, "") for k in SPECS["NF_ITENS"]] for l in its])
+        ex = {(norm_emp(c["emp"]), item_cod(c["cod"])): c for c in db.rows("ARQ_CONSUMO")}
+        for k, (q, n) in acc.items():
+            if k in ex: c = dict(ex[k]); c["qtd"] = num(c["qtd"]) + q; c["nfs"] = int(num(c["nfs"])) + n; db.save("ARQ_CONSUMO", c, c["_row"])
+            else: db.add("ARQ_CONSUMO", {"emp": k[0], "cod": k[1], "qtd": q, "nfs": n})
+        for r in rows: db.save("AGENDAMENTOS", {k: "" for k in SPECS["AGENDAMENTOS"]}, r["_row"])
+        for l in its: db.save("NF_ITENS", {k: "" for k in SPECS["NF_ITENS"]}, l["_row"])
+        ex_c = db.__dict__.get("extra", {}); ex_c.pop("AGENDAMENTOS_ARQ", None); ex_c.pop("NF_ITENS_ARQ", None)
+    audit(user, "AGENDAMENTOS", "arquivo", {}, ("AUTOMÁTICO · " if auto else "") + f"ARQUIVAR {len(rows)} NFs anteriores a {ser2date(corte)}", f"{len(its)} itens")
+    return len(rows), len(its)
+
 @app.route("/api/arquivar", methods=["POST"])
 @api("excluir")
 def arquivar():
-    """Move NFs antigas e já encerradas para a aba AGENDAMENTOS_ARQ (e seus itens para NF_ITENS_ARQ) para manter o sistema leve."""
     u = cur(); corte = date2ser(body().get("antes"))
     if corte == "": raise ApiError("Informe a data limite (NFs anteriores a ela serão arquivadas).")
     if corte > today_ser() - 30: raise ApiError("Por segurança só é possível arquivar NFs com mais de 30 dias.")
-    with db.lock:
-        rows = [r for r in db.rows("AGENDAMENTOS") if is_num(r["data"]) and r["data"] < corte and r["status"] not in ATIVOS]
-        if not rows: return jsonify(ok=True, n=0)
-        ids = {r["id"] for r in rows}; its = [l for l in db.rows("NF_ITENS") if l["id"] in ids]
-        store.append_rows("AGENDAMENTOS_ARQ", [[r.get(k, "") for k in SPECS["AGENDAMENTOS"]] for r in rows])
-        if its: store.append_rows("NF_ITENS_ARQ", [[l.get(k, "") for k in SPECS["NF_ITENS"]] for l in its])
-        for r in rows: db.save("AGENDAMENTOS", {k: "" for k in SPECS["AGENDAMENTOS"]}, r["_row"])
-        for l in its: db.save("NF_ITENS", {k: "" for k in SPECS["NF_ITENS"]}, l["_row"])
-        db.__dict__.get("extra", {}).pop("AGENDAMENTOS_ARQ", None)
-    audit(u, "AGENDAMENTOS", "arquivo", {}, f"ARQUIVAR {len(rows)} NFs anteriores a {ser2date(corte)}", f"{len(its)} itens")
-    return jsonify(ok=True, n=len(rows))
+    n, _ = arquivar_ate(corte, u); return jsonify(ok=True, n=n)
+
+_ARQ_AUTO = {"dia": None, "n": 0, "quando": ""}
+def auto_arquivar():
+    n = now()
+    if n.hour < 2 or _ARQ_AUTO["dia"] == n.date(): return
+    _ARQ_AUTO["dia"] = n.date(); tot = 0
+    while True:
+        k, _ = arquivar_ate(today_ser() - ARQ_DIAS, SISTEMA, True)
+        tot += k
+        if k < 4000: break
+    _ARQ_AUTO["n"], _ARQ_AUTO["quando"] = tot, f"{n:%d/%m/%Y %H:%M}"
+
+@app.route("/api/saude")
+@api("historico")
+def saude():
+    """Tamanho das abas ativas e do arquivo (só para o ADM)."""
+    tabs = []
+    for t in ("AGENDAMENTOS", "NF_ITENS", "EMPENHOS", "OCORRENCIAS", "OCORRENCIA_HIST", "VIDA_UTIL", "ARQ_CONSUMO", "FERIADOS"):
+        tabs.append({"aba": t, "linhas": len(db.rows(t)), "colunas": len(SPECS[t])})
+    arq = [{"aba": t, "linhas": len(db.read_extra(t, t[:-4])), "colunas": len(SPECS[t[:-4]])} for t in ("AGENDAMENTOS_ARQ", "NF_ITENS_ARQ")]
+    cel = sum(x["linhas"] * x["colunas"] for x in tabs + arq)
+    return jsonify(ativas=tabs, arquivo=arq, celulas=cel, limite=10_000_000, auto_dias=ARQ_DIAS, auto=_ARQ_AUTO["quando"], auto_n=_ARQ_AUTO["n"], pend=db.pending())
+
+# ---------------------------------------------------------------- relatórios em Excel
+def _xl_val(k, v):
+    if v == "" or v is None: return None
+    if k in DATE_KEYS and is_num(v): return dt.date(1899, 12, 30) + dt.timedelta(days=int(v))
+    if k in TIME_KEYS and is_num(v): s_ = round((v % 1) * 86400); return dt.time(s_ // 3600 % 24, s_ // 60 % 60)
+    if k in NUM_KEYS: return v if is_num(v) else num(v)
+    return v
+
+def _xl_sheet(wb, nome, cab, linhas, fmt=None, first=False):
+    from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+    from openpyxl.utils import get_column_letter as L
+    ws = wb.active if first else wb.create_sheet(); ws.title = nome[:31]; ws.append(cab)
+    for ln in linhas: ws.append(ln)
+    fill = PatternFill("solid", fgColor="0B2A55"); thin = Side(style="thin", color="D5DBE7")
+    for c in ws[1]: c.font = Font(bold=True, color="FFFFFF"); c.fill = fill; c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    ws.row_dimensions[1].height = 32; ws.freeze_panes = "A2"
+    if ws.max_row >= 1: ws.auto_filter.ref = f"A1:{L(len(cab))}{max(ws.max_row, 1)}"
+    fmt = fmt or {}
+    for i, h in enumerate(cab, 1):
+        w = max([len(str(h))] + [len(str(c.value)) for c in ws.iter_cols(min_col=i, max_col=i, min_row=2, max_row=min(ws.max_row, 400)).__next__() if c.value is not None]) if ws.max_row > 1 else len(str(h))
+        ws.column_dimensions[L(i)].width = min(max(w + 3, 10), 46)
+        f = fmt.get(i - 1)
+        for c in ws.iter_cols(min_col=i, max_col=i, min_row=2, max_row=ws.max_row).__next__() if ws.max_row > 1 else []:
+            if f: c.number_format = f
+            c.border = Border(bottom=thin)
+    return ws
+
+@app.route("/api/relatorio.xlsx")
+@api("relatorios")
+def relatorio_xlsx():
+    import io
+    from openpyxl import Workbook
+    q = request.args; u = cur(); cfg = db.config()
+    de, ate = date2ser(q.get("de")), date2ser(q.get("ate"))
+    if de == "" or ate == "" or ate < de: raise ApiError("Informe o período (de / até).")
+    if ate - de > 800: raise ApiError("Período muito grande: escolha no máximo ~2 anos por relatório.")
+    abas = set((q.get("abas") or "ag,it,oc,emp,cons").split(",")); st = q.get("status", ""); pj_ = q.get("proj", ""); gp = q.get("galpao", ""); fq = nm(q.get("forn", ""))
+    ativos = [(r, "Ativo") for r in db.rows("AGENDAMENTOS")]
+    arq = q.get("arq", "1") == "1"
+    if arq: ativos += [(r, "Arquivo") for r in db.read_extra("AGENDAMENTOS_ARQ", "AGENDAMENTOS")]
+    sel = []
+    for r, orig in ativos:
+        if not (is_num(r["data"]) and de <= r["data"] <= ate): continue
+        if st and r["status"] != st: continue
+        if pj_ and nm(r["proj"]) != nm(pj_): continue
+        isb = str(r["galpb"]).upper() == "SIM"
+        if gp == "B" and not isb or gp == "K" and isb: continue
+        if fq and fq not in nm(r["forn"]): continue
+        sel.append((r, orig, isb))
+    sel.sort(key=lambda t: (t[0]["data"], str(t[0]["id"])))
+    wb = Workbook(); first = True; resumo = []
+    if "ag" in abas:
+        ks = [k for k in SPECS["AGENDAMENTOS"] if k != "div_por"] + []
+        cab = [LABELS.get(k, {"id": "ID", "vtotal": "Valor total", "vunit": "Valor unitário", "qtd": "Quantidade", "item": "Item", "st_emp": "Status do empenho", "div": "Divergência", "div_obs": "Obs. da divergência"}.get(k, k.upper())) for k in ks]
+        cab += ["Galpão", "Macro", "Espera (min)", "Conferência (min)", "Análise (min)", "Permanência (min)", "Origem"]
+        lin = []
+        for r, orig, isb in sel:
+            d = derive(r, cfg); lin.append([_xl_val(k, r[k]) for k in ks] + ["B" if isb else "K", d["macro"], d["espera"] or None, d["conf_min"] or None, d["an_min"] or None, d["perm"] or None, orig])
+        fm = {i: "dd/mm/yyyy" for i, k in enumerate(ks) if k in DATE_KEYS}; fm.update({i: "hh:mm" for i, k in enumerate(ks) if k in TIME_KEYS})
+        fm.update({i: "#,##0.00" for i, k in enumerate(ks) if k in ("vunit", "vtotal")}); fm.update({i: "#,##0" for i, k in enumerate(ks) if k in ("vol", "pal", "qtd")})
+        _xl_sheet(wb, "Agendamentos", cab, lin, fm, first); first = False; resumo.append(("Agendamentos", len(lin)))
+    if "it" in abas:
+        ids = {r["id"] for r, _, _ in sel}; ext = collections.defaultdict(list)
+        if arq:
+            for l in db.read_extra("NF_ITENS_ARQ", "NF_ITENS"): ext[l["id"]].append(l)
+        lin = []
+        for r, orig, isb in sel:
+            ls = lines_of(r) if orig == "Ativo" else [{"emp": norm_emp(l["emp"]), "cod": l["cod"], "desc": l["desc"], "qtd": l["qtd"], "vunit": l["vunit"], "vtotal": l["vtotal"], "div": l["div"]} for l in ext.get(r["id"], [])] or \
+                 ([{"emp": norm_emp(r["emp"]), "cod": item_cod(r["item"]), "desc": str(r["item"]).split(" - ", 1)[-1], "qtd": r["qtd"], "vunit": r["vunit"], "vtotal": r["vtotal"], "div": r["div"]}] if r["item"] != "" else [])
+            for l in ls: lin.append([_xl_val("data", r["data"]), r["nf"], r["forn"], r["proj"], r["status"], l["emp"], l["cod"], l["desc"], num(l["qtd"]), num(l["vunit"]), num(l["vtotal"]), l["div"] or None, orig])
+        _xl_sheet(wb, "Itens das NFs", ["Data programada", "Nota fiscal", "Fornecedor", "Projeto", "Status", "Empenho", "Código", "Descrição", "Quantidade", "Valor unitário", "Valor total", "Divergência", "Origem"], lin,
+                  {0: "dd/mm/yyyy", 8: "#,##0", 9: "#,##0.00", 10: "#,##0.00"}, first); first = False; resumo.append(("Itens das NFs", len(lin)))
+    if "oc" in abas:
+        lin = [[_xl_val("data", r["data"]), r["hora"] if r["hora"] == "" else ser2time(r["hora"]), r["id"], r["nf"], r["forn"], r["transp"], r["tipo"], r["grav"], r["desc"], r["acao"], r["status"], _xl_val("prazo", r["prazo"]), _xl_val("dres", r["dres"]), r["por"], r["link"] or None]
+               for r in sorted(db.rows("OCORRENCIAS"), key=lambda r: (r["data"] if is_num(r["data"]) else 0)) if is_num(r["data"]) and de <= r["data"] <= ate]
+        _xl_sheet(wb, "Ocorrências", ["Data", "Hora", "Ocorrência", "NF", "Fornecedor", "Transportadora", "Tipo", "Gravidade", "Descrição", "Ação imediata", "Status", "Prazo", "Resolvida em", "Aberta por", "Link"], lin,
+                  {0: "dd/mm/yyyy", 11: "dd/mm/yyyy", 12: "dd/mm/yyyy"}, first); first = False; resumo.append(("Ocorrências", len(lin)))
+    if "emp" in abas:
+        lin = [[r["emp"], _xl_val("data", r["data"]), r["proj"], r["forn"], r["cod"], r["desc"], r["qtd"], r["recebido"], r["agendado"], r["saldo"], r["vunit"], r["vtotal"], r["vconsumido"], r["pct"], r["situacao"]] for r in empenhos_calc()]
+        _xl_sheet(wb, "Empenhos", ["Empenho", "Data", "Projeto", "Fornecedor", "Código", "Descrição", "Empenhado", "Recebido", "Agendado (reservado)", "Saldo livre", "Valor unitário", "Valor total", "Valor consumido", "% consumido", "Situação"], lin,
+                  {1: "dd/mm/yyyy", 6: "#,##0", 7: "#,##0", 8: "#,##0", 9: "#,##0", 10: "#,##0.00", 11: "#,##0.00", 12: "#,##0.00", 13: "0%"}, first); first = False; resumo.append(("Empenhos (posição atual)", len(lin)))
+    if "cons" in abas:
+        dias = {}
+        for r, _, isb in sel:
+            if r["status"] in ("REAGENDADO", "CANCELADO"): continue
+            x = dias.setdefault(int(r["data"]), [0, 0, 0, 0, 0, 0, 0, 0]); v = num(r["vol"]); x[0] += 1; x[1] += v; x[2 + (2 if isb else 0)] += 1; x[3 + (2 if isb else 0)] += v; x[6] += num(r["pal"])
+            if r["status"] in FECHADOS: x[7] += 1
+        NOMES = ["SEGUNDA", "TERÇA", "QUARTA", "QUINTA", "SEXTA", "SÁBADO", "DOMINGO"]
+        lin = [[_xl_val("data", d), NOMES[(dt.date(1899, 12, 30) + dt.timedelta(days=d)).weekday()]] + x for d, x in sorted(dias.items())]
+        _xl_sheet(wb, "Consolidado diário", ["Data", "Dia", "NFs", "Volumes", "NFs Galpão K", "Vol. Galpão K", "NFs Galpão B", "Vol. Galpão B", "Paletes", "NFs recebidas"], lin, {0: "dd/mm/yyyy", 3: "#,##0", 5: "#,##0", 7: "#,##0"}, first); first = False; resumo.append(("Consolidado diário", len(lin)))
+    if first: raise ApiError("Marque ao menos uma aba para o relatório.")
+    from openpyxl.styles import Font
+    rs = wb.create_sheet("Resumo", 0); rs.append(["RADAR 360 — Relatório"]); rs["A1"].font = Font(bold=True, size=14, color="0B2A55")
+    for t in (["Período", f"{ser2date(de)} a {ser2date(ate)}"], ["Gerado em", f"{now():%d/%m/%Y %H:%M}"], ["Gerado por", u["nome"]], ["Filtros", " · ".join(x for x in (f"status {st}" if st else "", f"projeto {pj_}" if pj_ else "", f"galpão {gp}" if gp else "", f"fornecedor {q.get('forn')}" if fq else "", "com arquivo" if arq else "sem arquivo") if x)], [], ["Aba", "Linhas"]) + tuple(resumo): rs.append(list(t) if not isinstance(t, list) else t)
+    rs.column_dimensions["A"].width = 28; rs.column_dimensions["B"].width = 60
+    for row in rs.iter_rows(min_row=1, max_row=5): row[0].font = Font(bold=True)
+    buf = io.BytesIO(); wb.save(buf); buf.seek(0)
+    audit(u, "RELATORIO", "excel", {}, "EXPORTAR EXCEL", f"{ser2date(de)} a {ser2date(ate)} · {len(sel)} NFs")
+    from flask import send_file
+    return send_file(buf, as_attachment=True, download_name=f"RADAR360_relatorio_{ser2date(de)}_a_{ser2date(ate)}.xlsx", mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 
 # ---------------------------------------------------------------- dashboard / exportação / TV
