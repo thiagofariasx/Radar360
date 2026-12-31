@@ -275,6 +275,19 @@ table.lt{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
 .lt td.la{width:1%}.lt td.la .act,.lt td.la .ibs{flex-wrap:nowrap!important;white-space:nowrap}.lt td.la .act{display:flex}.lt td.la .b{flex:none}
 .lt td.lf{min-width:190px}.lt td.lf b{white-space:normal}
 .lt small.tp{display:block;color:var(--mut);font-size:10.5px;font-weight:700}.lt td:nth-child(5){white-space:nowrap}
+/* ---- lote 7 */
+.calwrap{grid-template-columns:360px minmax(0,1fr)}
+.calbox.mini .cd{min-height:60px;display:flex;flex-direction:column;justify-content:space-between}
+.cd .nm{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;gap:1px}
+.cd .nm b{font-variant-numeric:tabular-nums;font-weight:800}.cd .n1{font-size:13px;color:#1d4ed8}.cd .n2{font-size:10.5px;color:#c2261f}
+[data-t=dark] .cd .n1{color:#7db3ff}[data-t=dark] .cd .n2{color:#ff8a80}
+.lt tr.fal td{background:rgba(229,36,43,.07)}.lt tr.fal:hover td{background:rgba(229,36,43,.12)}
+.pt tr.fal td{background:rgba(229,36,43,.08)!important}
+table.ct{min-width:900px}.ct td{text-align:center;font-variant-numeric:tabular-nums;font-weight:600;cursor:pointer}.ct td.cdw{text-align:left;font-weight:800;font-size:12px;letter-spacing:.03em}.ct td.cdt{font-weight:700}
+.ct tr.cwk td{background:#d6f0f2;color:#476}.ct tr.ctd td{background:#d3efdc;font-weight:800}.ct tr.cam td{background:#ffe3a8}.ct tr.ccr td{background:#ffc9c9}
+[data-t=dark] .ct tr.cwk td{background:#123a40;color:#9cc}[data-t=dark] .ct tr.ctd td{background:#12452a}[data-t=dark] .ct tr.cam td{background:#4a3a0e}[data-t=dark] .ct tr.ccr td{background:#4d1717}
+.ct tr:hover td{filter:brightness(.96)}.ct tfoot td{position:sticky;bottom:0;background:#0b2a55;color:#fff;font-weight:800;text-align:center;padding:11px}.ct tfoot td:first-child{text-align:left}
+.lgd{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px;border:1px solid rgba(0,0,0,.12)}.pop{max-height:calc(100vh - 16px);overflow:auto}.ct td{padding:6px 9px}
 </style></head><body>
 <header><div class="brand"><img src="/static/icon.png" alt=""><span class="bn">RADAR<b>360</b></span></div>
 <nav id="nav"></nav>
@@ -316,15 +329,15 @@ const nowHM=()=>new Date().toTimeString().slice(0,5), g=id=>($('#'+id)||{}).valu
 const anyDlg=()=>$('#dlg').open||$('#dlg2').open;
 const deb=(fn,ms)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms)}};
 
-const ICO={cal:'<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>',oc:'<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',emp:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',vu:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',dash:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',hist:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',pnl:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4M6 12l3-3 3 2 4-5"/>',usr:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6"/>'};
-const VIEWS=[['cal','Calendário'],['pnl','Painel Operacional'],['oc','Ocorrências'],['emp','Empenhos'],['vu','Vida útil'],['dash','Dashboard'],['hist','Histórico'],['usr','Usuários']];
+const ICO={cal:'<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>',oc:'<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',emp:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',vu:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',dash:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',hist:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',cons:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',pnl:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4M6 12l3-3 3 2 4-5"/>',usr:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6"/>'};
+const VIEWS=[['cal','Calendário'],['pnl','Painel Operacional'],['cons','Consolidado'],['oc','Ocorrências'],['emp','Empenhos'],['vu','Vida útil'],['dash','Dashboard'],['hist','Histórico'],['usr','Usuários']];
 const NEED={hist:'historico',usr:'usuarios'};
 function nav(){ $('#nav').innerHTML=VIEWS.filter(([k])=>!NEED[k]||can(NEED[k])).map(([k,t])=>`<a class="${view===k?'on':''}" onclick="go('${k}')"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg><span>${t}</span></a>`).join('') }
 function go(v){view=v;S.vtok='';nav();render()}
 async function init(){B=await api('/bootstrap');S.date=S.sel=B.today;const [y,m]=B.today.split('-');S.cal={y:+y,m:+m-1};
   $('#av').textContent=ini(B.user.nome);$('#un').textContent=B.user.nome;$('#up').textContent=B.user.perfil+(B.demo?' · DEMO':'');nav();render();
   setInterval(()=>{if(!anyDlg()&&!document.hidden&&view==='cal')refresh(true)},25000);setInterval(syncTick,2500);setInterval(()=>{if(view==='pnl'&&!anyDlg()&&!document.hidden)pnlLoad(true)},8000)}
-function render(){({cal:calView,oc:ocView,emp:empView,vu:vuView,hist:histView,dash:dashView,usr:usrView,pnl:pnlView})[view]()}
+function render(){({cal:calView,oc:ocView,emp:empView,vu:vuView,hist:histView,dash:dashView,usr:usrView,pnl:pnlView,cons:consView})[view]()}
 function refresh(q){view==='cal'?loadCal(q):render()}
 const find=id=>S.pool[id];
 function rebuildPool(){S.pool={};S.rows.forEach(r=>S.pool[r.id]=r);(S.cres||[]).forEach(r=>S.pool[r.id]=r)}
@@ -353,6 +366,27 @@ function fases(r){const f2=r.chegada||['RECEPÇÃO','RECEBENDO','CONCLUÍDO','RE
   return `<div class="fases"><span class="fs ok">① Agendamento</span><span class="fs ${f2?'ok':''}">② Chegada da NF${r.chegada?' · '+r.chegada:''}</span><span class="fs ${f3?'ok':c3?'on':''}">③ Recebimento${f3&&r.fim?' · '+r.fim:''}</span></div>`}
 /* ações da linha: botão principal + ícones com cor/dica + menus flutuantes (nunca cortados) */
 const ib=(ic,tip,fn,cls)=>`<button class="ib ${cls}" title="${tip}" aria-label="${tip}" onclick="${fn}">${ic}</button>`;
+function acPrim(r){const a=[],b=(t,fn,c='')=>`<button class="b ${c}" onclick="${fn}">${t}</button>`,id=r.id,I=B.inicial;
+  if(r.status===I&&pode('RECEPÇÃO'))a.push(b('Acusar chegada',`dlgChegada('${id}')`,'pri'));
+  if(r.status==='RECEPÇÃO'&&canF3())a.push(b('Iniciar recebimento',`dlgReceb('${id}')`,'pri'));
+  if(r.status==='RECEBENDO'&&canF3())a.push(b('Concluir',`dlgReceb('${id}')`,'ok'));
+  if(r.status==='RETIDA'&&canF3())a.push(b('Retomar',`dlgReceb('${id}')`,'pri'));
+  return a.join('')}
+function menuItems(r){const m=[],id=r.id,L=lockN(r);
+  if(canF1()&&L===0)m.push(['✏️','Editar agendamento',`dlgAg('${id}')`,'']);
+  if(canF2()&&L===0)m.push(['🚚','Dados da chegada',`dlgChegada('${id}')`,'']);
+  if(canF3())m.push(['📋',L===2?'Análise técnica':'Dados do recebimento',`dlgReceb('${id}',1)`,'']);
+  if(can('financeiro')&&L===2)m.push(['$',r.fin==='ENTREGUE'?'Financeiro — entregue a '+esc(r.fin_para||''):'Informar entrega ao financeiro',`dlgFin('${id}')`,'']);
+  if(can('agenda_hist'))m.push(['🕘','Histórico do agendamento',`dlgHistAg('${id}')`,'']);
+  if(can('criticidade')&&!canF1())m.push(['🚩','Alterar criticidade',`dlgCrit('${id}')`,'']);
+  if(reagOk(r))m.push(['📅','Reagendar',`dlgResch('${id}')`,'']);
+  return m.concat(moreOpts(r))}
+function acoesTb(r){if(r.arq)return `<div class="act"><span class="badge s-AGUARDANDO-RECOLHIMENTO">ARQUIVO · somente leitura</span></div>`;
+  return `<div class="act">${acPrim(r)}<button class="ib i-more" title="Todas as ações" aria-label="Ações" onclick="menuAll(this,'${r.id}')">⋯</button></div>`}
+function menuAll(btn,id){const r=find(id),it=menuItems(r),st=statusOpts(r);
+  popOpen(btn,it.filter(x=>x[3]!=='danger').map(([ic,t,fn])=>`<button onclick="popClose();${fn}"><span class="mi">${ic}</span>${t}</button>`).join('')
+   +(st.length?`<hr><div class="ph">Mudar status para</div>`+st.map(x=>`<button onclick="popClose();dlgStatus('${id}','${x}')"><i class="dot d-${slug(x)}"></i>${x[0]+x.slice(1).toLowerCase()}</button>`).join(''):'')
+   +it.filter(x=>x[3]==='danger').map(([ic,t,fn,c])=>`<hr><button class="danger" onclick="popClose();${fn}"><span class="mi">${ic}</span>${t}</button>`).join(''))}
 function acoes(r){if(r.arq)return `<div class="act"><span class="badge s-AGUARDANDO-RECOLHIMENTO">ARQUIVO · somente leitura</span></div>`;
   const a=[],b=(t,fn,c='')=>`<button class="b ${c}" onclick="${fn}">${t}</button>`,id=r.id,I=B.inicial;
   if(r.status===I&&pode('RECEPÇÃO'))a.push(b('Acusar chegada',`dlgChegada('${id}')`,'pri'));
@@ -451,10 +485,10 @@ function toggleArq(on){S.arq=on;S.vtok='';if(S.cq.trim().length>=2)doSearch();lo
 function toggleRow(id){S.open=S.open===id?null:id;drawCal()}
 function drawCal(keepFocus){const src=S.cres||S.rows.filter(r=>r.status!=='REAGENDADO'),by={};src.forEach(r=>(by[r.data]=by[r.data]||[]).push(r));const {y,m}=S.cal;
   const sc0=$('.dlist'),st0=sc0?sc0.scrollTop:0;
-  const cells=S.days.map(d=>{const L=(by[d]||[]).slice().sort((a,b)=>prio(a)-prio(b)),pal=L.reduce((a,r)=>a+(+r.pal||0),0),dt=new Date(d+'T12:00:00');
+  const cells=S.days.map(d=>{const L=(by[d]||[]).slice().sort((a,b)=>prio(a)-prio(b)),pal=L.reduce((a,r)=>a+(+r.pal||0),0),vol=L.filter(r=>r.status!=='CANCELADO').reduce((a,r)=>a+(+r.vol||0),0),dt=new Date(d+'T12:00:00');
     return `<div class="cd ${dt.getMonth()!==m?'oth':''} ${d===B.today?'tod':''} ${d===S.sel?'sel':''} ${S.cres&&L.length?'hit':''}" onclick="selDay('${d}')" ondblclick="${can('agenda_criar')?`dlgAg(null,'${d}')`:''}">
-    <div class="cn"><b>${dt.getDate()}</b><span class="cnt">${L.length||''}</span></div>
-    <div class="dots">${L.slice(0,8).map(r=>`<i style="background:${(PST[r.status]||['#94a3b8'])[0]}"></i>`).join('')}</div></div>`}).join('');
+    <div class="cn"><b>${dt.getDate()}</b></div>
+    ${L.length?`<div class="nm"><b class="n1" title="${L.length} NF(s)">${L.length}</b><b class="n2" title="${nf0(vol)} volumes">${nf0(vol)}</b></div>`:''}</div>`}).join('');
   const all=(by[S.sel]||[]),cnt={};all.forEach(r=>cnt[r.status]=(cnt[r.status]||0)+1);
   const ql=(S.cl||'').toLowerCase().trim(),projs=[...new Set(all.map(r=>r.proj).filter(Boolean))].sort();
   const L=all.filter(r=>(!S.cfs||r.status===S.cfs)&&(!S.cfp||r.proj===S.cfp)&&(!ql||ql.split(/\s+/).every(w=>[r.nf,r.forn,r.transp,r.mot,r.proj,r.item,r.emp,r.conf,r.tec,r.resp,r.notas].join(' ').toLowerCase().includes(w)))).sort((a,b)=>prio(a)-prio(b)||String(a.id).localeCompare(b.id));
@@ -477,8 +511,9 @@ function drawCal(keepFocus){const src=S.cres||S.rows.filter(r=>r.status!=='REAGE
 const tags=r=>`${r.oc?` <span class="ocb" title="${r.oc} ocorrência(s) em aberto nesta NF">⚠ ${r.oc}</span>`:''}${r.div?` <span class="ocb dv" title="${esc(r.div)}">≠</span>`:''}`;
 const kv=(k,v)=>v===''||v==null||v===false?'':`<div class="kv"><small>${k}</small><span>${v}</span></div>`;
 const itemTxt=r=>r.n_itens>1?`${r.n_itens} itens`:esc(trunc(String(r.item||'').replace(/^\d+ ITENS: /,''),34));
+const nf0=n=>(+n||0).toLocaleString('pt-BR');
 function rowTb(r){const open=S.open===r.id,cl=(PST[r.status]||['#94a3b8'])[0];
-  return `<tr class="lr ${open?'op':''}" onclick="toggleRow('${r.id}')"><td class="lh" style="box-shadow:inset 4px 0 ${cl}">${esc(r.chegada)||'<span class="mut">—</span>'}</td><td class="lf"><span class="car">${open?'▾':'▸'}</span><b>${esc(r.forn)}</b><small>NF ${esc(r.nf)||'—'}${tags(r)}${r.transp?' · '+esc(trunc(r.transp,28)):''}</small></td><td>${pj(r.proj)}</td><td class="mono">${esc(r.emp)||'<span class="mut">—</span>'}${r.tipo&&r.tipo!=='NOTA FISCAL'?`<small class="tp">${esc(r.tipo)}</small>`:''}</td><td class="nw">${r.pal||0} pal${r.vol?' · '+esc(r.vol)+' vol':''}</td><td>${critChip(r.crit,0)}</td><td class="nw">${bd(r.status)} ${bd(r.alerta)} ${finChip(r)}</td><td class="la" onclick="event.stopPropagation()">${acoes(r)}</td></tr>${open?`<tr class="ld"><td colspan="8">${det(r)}</td></tr>`:''}`}
+  return `<tr class="lr ${open?'op':''} ${r.status==='FALTOU'?'fal':''}" onclick="toggleRow('${r.id}')"><td class="lh" style="box-shadow:inset 4px 0 ${cl}">${esc(r.chegada)||'<span class="mut">—</span>'}</td><td class="lf"><span class="car">${open?'▾':'▸'}</span><b>${esc(r.forn)}</b><small>NF ${esc(r.nf)||'—'}${tags(r)}${r.transp?' · '+esc(trunc(r.transp,28)):''}</small></td><td>${pj(r.proj)}</td><td class="mono">${esc(r.emp)||'<span class="mut">—</span>'}${r.tipo&&r.tipo!=='NOTA FISCAL'?`<small class="tp">${esc(r.tipo)}</small>`:''}</td><td class="nw">${r.pal||0} pal${r.vol?' · '+esc(r.vol)+' vol':''}</td><td>${critChip(r.crit,0)}</td><td class="nw">${bd(r.status)} ${bd(r.alerta)} ${finChip(r)}</td><td class="la" onclick="event.stopPropagation()">${acoesTb(r)}</td></tr>${open?`<tr class="ld"><td colspan="8">${det(r)}</td></tr>`:''}`}
 function rowAg(r){const open=S.open===r.id;
   return `<div class="rw c-${slug(esc(r.status))}"><div class="rw-h" onclick="toggleRow('${r.id}')"><div class="rw-m"><div class="rw-t"><span class="car">${open?'▾':'▸'}</span><b>${esc(r.forn)}</b><span class="nfn">NF ${esc(r.nf)||'—'}</span>${tags(r)}</div></div><div class="rw-b">${critChip(r.crit,1)} ${finChip(r)} ${bd(r.status)} ${bd(r.alerta)}</div></div>
    <div class="kvg rw-k">${kv('Tipo',esc(r.tipo))}${kv('Projeto',pj(r.proj))}${kv('Transportadora',esc(r.transp))}${kv('Carga',(r.pal||0)+' pal'+(r.vol?' · '+esc(r.vol)+' vol':''))}${kv('Item',itemTxt(r))}${kv('Chegada',esc(r.chegada))}</div>
@@ -683,7 +718,7 @@ async function pnlView(){S.pd=S.pd||B.today;S.pg=S.pg||'';
    <div id="pdocas"></div><div id="pchips" class="legend" style="gap:6px;margin:12px 0"></div><div class="tw ptw"><table class="pt" id="ptab"></table></div>`;
   await pnlLoad()}
 function pnlDia(n){const d=new Date(S.pd+'T12:00:00');d.setDate(d.getDate()+n);S.pd=iso(d);pnlLoad()}
-async function pnlLoad(quiet){try{const j=await api('/painel?data='+S.pd);S.prow=j.rows;S.pocup=j.ocupadas;S.pnow=j.agora;pnlDraw();if(!quiet)setSync(0)}catch(e){if(!quiet)showErr(e)}}
+async function pnlLoad(quiet){const pe=$('#pdt');if(pe&&pe.value!==S.pd)pe.value=S.pd;try{const j=await api('/painel?data='+S.pd);S.prow=j.rows;S.pocup=j.ocupadas;S.pnow=j.agora;pnlDraw();if(!quiet)setSync(0)}catch(e){if(!quiet)showErr(e)}}
 function pnlDraw(){if(view!=='pnl')return;const R=S.prow||[],f=S.pf||'',L=f?R.filter(r=>r.status===f):R;
   const mxw=Math.max(0,...R.filter(r=>r.status==='RECEPÇÃO'&&r.espera!=='').map(r=>r.espera));
   const cnt={};R.forEach(r=>cnt[r.status]=(cnt[r.status]||0)+1);
@@ -697,6 +732,24 @@ function pnlDraw(){if(view!=='pnl')return;const R=S.prow||[],f=S.pf||'',L=f?R.fi
   else body=L.map(pnlRow).join('');
   $('#ptab').innerHTML=`<thead><tr>${H.map((h,i)=>`<th class="h${i}">${h}</th>`).join('')}</tr></thead><tbody>${body||'<tr><td colspan="17" class="empty">Nenhuma NF neste dia.</td></tr>'}${L.length?pnlTot('Total geral',L,'tot'):''}</tbody>`}
 
+/* ---- CONSOLIDADO por dia */
+const MESN=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'],DSEM=['SEGUNDA','TERÇA','QUARTA','QUINTA','SEXTA','SÁBADO','DOMINGO'];
+async function consView(){S.cm=S.cm||B.today.slice(0,7);
+  $('#main').innerHTML=`<div class="pgh"><div><h2>Consolidado</h2><p id="cinfo">Carregando…</p></div>
+   <div class="bar" style="margin:0"><button class="b" onclick="consMes(-1)">‹</button><input type="month" id="cmes" value="${S.cm}" onchange="S.cm=this.value;consLoad()"><button class="b" onclick="consMes(1)">›</button><button class="b" onclick="S.cm=B.today.slice(0,7);consLoad()">Hoje</button></div></div>
+   <div class="tw ptw"><table class="pt ct" id="ctab"></table></div>
+   <div class="legend" style="margin-top:12px;gap:14px"><span><b class="lgd" style="background:#d6f0f2"></b>Fim de semana</span><span><b class="lgd" style="background:#d3efdc"></b>Hoje</span><span><b class="lgd" style="background:#ffe3a8"></b>Acima de 80% da capacidade</span><span><b class="lgd" style="background:#ffc9c9"></b>Acima da capacidade</span><span class="mut">Clique no dia para abrir no calendário</span></div>`;
+  await consLoad()}
+function consMes(n){const [y,m]=S.cm.split('-').map(Number);S.cm=iso(new Date(y,m-1+n,1)).slice(0,7);consLoad()}
+async function consLoad(){const e=$('#cmes');if(e&&e.value!==S.cm)e.value=S.cm;if(!S.cm)return;try{consDraw(await api('/consolidado?mes='+S.cm))}catch(x){showErr(x)}}
+function consDraw(j){const T={nfs:0,vol:0,nf_k:0,vol_k:0,nf_b:0,vol_b:0,pal:0,rec:0,vol_rec:0},[y,m]=j.mes.split('-').map(Number);
+  const H=[['Dia','#3d3d3d'],['Data','#3d3d3d'],['NFs prog.','#6aa84f'],['Volumes','#222'],['NF K','#34a853'],['Vol. K','#34a853'],['NF B','#46bdc6'],['Vol. B','#46bdc6'],['Paletes','#3d3d3d'],['NFs recebidas','#0b2a55'],['Vol. recebidos','#0b2a55']];
+  const body=j.rows.map(r=>{Object.keys(T).forEach(k=>T[k]+=r[k]);const lot=Math.max(j.max_p>0?r.pal/j.max_p:0,j.max_v>0?r.nfs/j.max_v:0);
+    const cl=r.data===B.today?'ctd':lot>1?'ccr':lot>=.8?'cam':r.dow>=5?'cwk':'',z=v=>v?nf0(v):'<span class="mut">0</span>';
+    return `<tr class="${cl}" onclick="consAbrir('${r.data}')"><td class="cdw">${DSEM[r.dow]}</td><td class="cdt">${fmtD(r.data)}</td><td>${z(r.nfs)}</td><td>${z(r.vol)}</td><td>${z(r.nf_k)}</td><td>${z(r.vol_k)}</td><td>${z(r.nf_b)}</td><td>${z(r.vol_b)}</td><td>${z(r.pal)}</td><td>${z(r.rec)}</td><td>${z(r.vol_rec)}</td></tr>`}).join('');
+  $('#ctab').innerHTML=`<thead><tr>${H.map(([t,c])=>`<th style="background:${c};color:#fff">${t}</th>`).join('')}</tr></thead><tbody>${body}</tbody><tfoot><tr><td colspan="2">Total do mês</td>${['nfs','vol','nf_k','vol_k','nf_b','vol_b','pal','rec','vol_rec'].map(k=>`<td>${nf0(T[k])}</td>`).join('')}</tr></tfoot>`;
+  $('#cinfo').textContent=`${MESN[m-1]} de ${y} · ${nf0(T.nfs)} NFs · ${nf0(T.vol)} volumes · ${nf0(T.pal)} paletes`}
+function consAbrir(d){const [y,m]=d.split('-');S.sel=d;S.cal={y:+y,m:+m-1};view='cal';S.vtok='';nav();render()}
 /* ------------------------------------------------ VIDA ÚTIL (3 cálculos independentes; só calcula, não grava) */
 const DAY=86400000, pd=v=>v?Date.UTC(+v.slice(0,4),+v.slice(5,7)-1,+v.slice(8,10)):null, dd=(a,b)=>Math.round((b-a)/DAY);
 const VMIN={MEDICAMENTO:.75,MATERIAL:.70}, VNOME={MEDICAMENTO:'Medicamento',MATERIAL:'Material',DIETA:'Dieta'};

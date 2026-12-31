@@ -109,3 +109,10 @@ Hora de saída do veículo (check-out), cadastro de fornecedores/docas pelo site
 - Criticidade sem a opção "D" (D0, D+1, D+2, D+3).
 - Painel Operacional não lista NFs "Aguardando chegada"; indicadores trocados por uma linha simples.
 - Calendário compacto à esquerda e lista do dia em tabela (como o Painel), com detalhes ao clicar na linha.
+
+## lote 7 (31/12)
+- Painel Operacional: o campo de data acompanha as setas ‹ ›.
+- Lista do calendário: botão principal + um único "⋯" com todas as ações e a troca de status.
+- "Atrasada" removida; NF que não chegou no dia vira FALTOU sozinha (a cada 5 min; registrado no histórico como SISTEMA) e a linha fica com fundo vermelho sutil.
+- Calendário mostra, em cada dia, NFs (azul) e volumes (vermelho).
+- Nova aba "Consolidado": um dia por linha (NFs, volumes, galpão K/B, paletes, recebidas), total do mês, cores por fim de semana/hoje/capacidade (CONFIG max paletes e max agendamentos); clicar no dia abre o calendário.

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """RADAR 360 - Agendamento e recebimento (RV Ímola). Flask + Google Sheets como BD (com cache em memória e gravação em segundo plano)."""
-import os, io, csv, json, re, time, hmac, atexit, queue, hashlib, threading, collections, datetime as dt
+import calendar, os, io, csv, json, re, time, hmac, atexit, queue, hashlib, threading, collections, datetime as dt
 from zoneinfo import ZoneInfo
 from flask import Flask, request, session, jsonify, render_template, redirect, Response
 
@@ -467,7 +467,7 @@ def ensure_db():
     try:
         store = MemoryStore() if DEMO else SheetsStore()
         db, INIT_ERR = DB(store), ""
-        threading.Thread(target=db.warm, daemon=True).start()
+        threading.Thread(target=db.warm, daemon=True).start(); threading.Thread(target=_sweeper, daemon=True).start()
     except Exception as e:
         INIT_ERR = str(e); app.logger.error("init planilha: %s", e)
     return db
@@ -489,7 +489,6 @@ def derive(r, cfg, n=None):
     ends = [x for x in (f, fa) if is_num(x)]
     if is_num(c) and ends: out["perm"] = round(((max(ends) - c) % 1) * 1440)
     if r["status"] == "RECEPÇÃO" and out["espera"] != "" and out["espera"] > cfg["espera_crit"] and not is_num(i): out["alerta"] = "ESPERA CRÍTICA"
-    elif r["status"] == INICIAL and is_num(r["data"]) and int(r["data"]) < td: out["alerta"] = "ATRASADA"
     return out
 
 def full(r, cfg, oc=None):
@@ -824,6 +823,42 @@ def buscar():
             if teste(r): o = pub(r); o.update(derive(r, cfg)); o.update(oc=0, n_itens=0, arq=True); found.append(o)
     found.sort(key=lambda r: (r["data"], r["id"]), reverse=True)
     return jsonify(rows=found[:400], total=len(found), nao_encontradas=[" ".join(g) for i, g in enumerate(grupos) if i not in hit])
+
+SISTEMA = {"usuario": "SISTEMA", "nome": "Sistema", "perfil": "ADM"}
+def auto_faltou():
+    """Dia encerrado e a NF não chegou: passa sozinha para FALTOU (registrado no histórico)."""
+    td = today_ser(); feitos = []
+    with db.lock:
+        for r in list(db.rows("AGENDAMENTOS")):
+            if r["status"] == INICIAL and is_num(r["data"]) and int(r["data"]) < td and len(feitos) < 300:
+                n = dict(r); n["status"] = "FALTOU"; db.save("AGENDAMENTOS", n, n["_row"]); feitos.append(n)
+    for n in feitos: audit(SISTEMA, "AGENDAMENTOS", n["id"], {"status": (INICIAL, "FALTOU")}, "AUTOMÁTICO · NÃO CHEGOU NO DIA", ref_ag(n))
+    return len(feitos)
+
+def _sweeper():
+    time.sleep(25)
+    while True:
+        try: auto_faltou()
+        except Exception as e: app.logger.warning("auto_faltou: %s", e)
+        time.sleep(300)
+
+@app.route("/api/consolidado")
+@api()
+def consolidado():
+    """Um dia por linha: NFs e volumes programados (total, galpão K, galpão B), paletes e o que já foi recebido."""
+    mes = request.args.get("mes") or now().strftime("%Y-%m")
+    if not re.fullmatch(r"\d{4}-\d{2}", mes) or not 1 <= int(mes[5:]) <= 12: raise ApiError("Mês inválido.")
+    y, m = int(mes[:4]), int(mes[5:]); first = int(date2ser(f"{mes}-01")); cfg = db.config()
+    z = lambda: {"nfs": 0, "vol": 0, "nf_k": 0, "vol_k": 0, "nf_b": 0, "vol_b": 0, "pal": 0, "rec": 0, "vol_rec": 0}
+    dias = {first + i: z() for i in range(calendar.monthrange(y, m)[1])}
+    num = lambda v: v if is_num(v) else 0
+    for r in db.rows("AGENDAMENTOS"):
+        if not is_num(r["data"]) or int(r["data"]) not in dias or r["status"] in ("REAGENDADO", "CANCELADO"): continue
+        x = dias[int(r["data"])]; v = num(r["vol"]); b = str(r["galpb"]).upper() == "SIM"
+        x["nfs"] += 1; x["vol"] += v; x["pal"] += num(r["pal"]); x["nf_b" if b else "nf_k"] += 1; x["vol_b" if b else "vol_k"] += v
+        if r["status"] in FECHADOS: x["rec"] += 1; x["vol_rec"] += v
+    rows = [dict(data=ser2date(d), dow=dt.date(1899, 12, 30).__add__(dt.timedelta(days=d)).weekday(), **x) for d, x in dias.items()]
+    return jsonify(rows=rows, max_p=cfg["max_p"], max_v=cfg["max_v"], mes=mes)
 
 @app.route("/api/capacidade")
 @api()
