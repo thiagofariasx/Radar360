@@ -76,14 +76,16 @@
     const tipo = await espera(() => byLabel('Tipo Entrada'), 15000); if (!tipo) falha('A tela "NF de entrada" não abriu. O WMS está ativo no seu usuário?');
     if (!setSel(tipo, P.tipo)) falha('Tipo de entrada "' + P.tipo + '" não existe no CLIF.'); say('✔ Tipo: ' + P.tipo);
     if (!setSel(byLabel('Cliente'), P.cliente)) falha('Cliente não encontrado.'); say('✔ Cliente');
-    const prj = byLabel('Projeto');
-    if (!await espera(() => prj && prj.options.length > 2, 25000)) { // o CLIF só carrega após um "change" real
-      const c = byLabel('Cliente'); c.focus(); c.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); fire(c, ['change']);
-      if (!await espera(() => prj.options.length > 2, 15000)) falha('A lista de projetos não carregou. Tente de novo.');
+    const cliEl = () => byLabel('Cliente'), prjEl = () => byLabel('Projeto'), uniEl = () => byLabel('Unidade');
+    const carregou = (get, min) => () => { const x = get(); return x && x.options.length >= min; };
+    if (!await espera(carregou(prjEl, 3), 10000)) { // o CLIF só carrega os projetos após um "change" real no Cliente
+      const c = cliEl(); c.focus(); fire(c, ['input', 'change']); c.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowDown', bubbles: true }));
+      if (!await espera(carregou(prjEl, 3), 20000)) falha('A lista de projetos não carregou. Tente de novo.');
     }
-    if (!setSel(prj, P.projeto)) falha('Projeto "' + P.projeto + '" não existe no CLIF. Ajuste o projeto do agendamento.'); say('✔ Projeto: ' + P.projeto);
-    const uni = byLabel('Unidade'); await espera(() => uni && uni.options.length > 1, 10000);
-    if (!setSel(uni, P.unidade)) falha('Unidade "' + P.unidade + '" não encontrada.'); say('✔ Unidade');
+    await sleep(400);
+    if (!setSel(prjEl(), P.projeto)) falha('Projeto "' + P.projeto + '" não existe no CLIF. Ajuste o projeto do agendamento.'); say('✔ Projeto: ' + P.projeto);
+    await espera(carregou(uniEl, 2), 10000); await sleep(300);
+    if (!setSel(uniEl(), P.unidade)) falha('Unidade "' + P.unidade + '" não encontrada.'); say('✔ Unidade');
 
     // remetente (busca por nome na lupa)
     const rem = byPh('Remetente'); if (!rem) falha('Campo Remetente não encontrado.');

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "RADAR 360 → CLIF",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Faz o Input (NF de entrada) no CLIF automaticamente a partir do RADAR 360, no login de quem está usando.",
   "permissions": ["storage", "tabs"],
   "host_permissions": ["https://sesce.clif.rvimola.com.br/*"],
